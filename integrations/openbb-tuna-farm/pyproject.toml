@@ -1,0 +1,13 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openbb-tuna-farm"
+version = "0.1.0"
+description = "Local Tuna Farm ETF research for OpenBB Python"
+requires-python = ">=3.11,<4"
+dependencies = ["openbb-core>=2.0.1,<2.1"]
+
+[project.entry-points.openbb_core_extension]
+tuna_farm = "openbb_tuna_farm.router:router"

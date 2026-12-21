@@ -1,0 +1,13 @@
+{
+  "kind": "note",
+  "id": "demo-note-1",
+  "run_id": "demo-post-v1",
+  "owner": "demo-pm",
+  "origin": "human",
+  "resource_ids": ["demo-liquidity-v1"],
+  "finding": "합성 예시에서 CCC의 일 거래대금이 9억 원에서 3억 원으로 줄었다.",
+  "hypothesis": "신규 편입에 따른 거래 수요가 발표 직후에 집중됐을 수 있다.",
+  "counterargument": "같은 업종 전체의 거래가 위축됐을 가능성도 있다.",
+  "next_check": "동일 기간 비편입 종목의 일 거래대금과 종가 동시호가 변화를 대조한다.",
+  "source_refs": ["quotes-04", "quotes-11", "notice-1"]
+}

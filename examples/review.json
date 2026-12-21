@@ -1,0 +1,8 @@
+{
+  "kind": "review",
+  "id": "demo-review-1",
+  "target_id": "demo-note-1",
+  "owner": "demo-reviewer",
+  "outcome": "unresolved",
+  "comment": "비편입 대조군 자료가 없어 거래대금 감소 원인 판단은 보류한다."
+}

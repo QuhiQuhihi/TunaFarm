@@ -1,0 +1,101 @@
+# Synthetic, single-user Windows pilot. Paths resolve under runs/checks/finos.
+name: tuna-farm-finos-check
+x-backend: &backend
+  image: finos/workspace-backend:v0.1.0-alpha.1@sha256:3d6f3e905fcb0ea12e1ed84b174e1ec64eeb6ab0e25bcd85272a6e1373e6d689
+  platform: linux/amd64
+  restart: "no"
+  env_file: [runtime.env]
+  environment:
+    DATABASE_TYPE: sqlite
+    DB_PATH: /opt/code/local_storage/tuna_farm.db
+    REDIS_HOST: valkey
+    REDIS_PASS: ""
+    MODE: local
+    FRONTENDURL: http://localhost:3000
+    APPURL: http://localhost:3000
+    SELFURL: http://localhost:8000
+    BACKEND_CORS_ORIGINS: '["http://localhost:3000","http://127.0.0.1:3000"]'
+    PROMETHEUS: "0"
+    STORAGE_PROVIDER: folder
+    FOLDER_STORAGE_PATH: /opt/code/local_storage
+    WORKERS: "1"
+    DISABLE_REGISTRATION: "1"
+    DEFAULT_MCP_SERVERS: "[]"
+    SUPPRESSED_API_ROUTERS: "[]"
+    SUPPRESSED_API_ROUTES: "[]"
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  volumes:
+    - storage:/opt/code/local_storage
+    - ./user_create.json:/opt/code/user_create.json
+    - ./cfgs:/opt/code/scripts/cfgs:ro
+
+services:
+  valkey:
+    image: valkey/valkey:9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  init:
+    <<: *backend
+    command:
+      - python
+      - -c
+      - |
+        import subprocess,sys
+        subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
+        subprocess.run([sys.executable, "-m", "scripts.init_users"], check=True)
+    depends_on:
+      valkey: {condition: service_healthy}
+
+  api:
+    <<: *backend
+    # This release caps SQLite at one connection even when /app/session
+    # needs a second connection. Limit the workaround to the local API's
+    # writable container layer. The image and the database are untouched.
+    command:
+      - python
+      - -c
+      - |
+        from pathlib import Path
+        import hashlib, os, sys
+        path = Path("utilities/config.py")
+        original = path.read_bytes()
+        old = b'engine_kwargs["max_overflow"] = 0'
+        new = b'engine_kwargs["max_overflow"] = 3'
+        pristine = original.replace(new, old)
+        if (hashlib.sha256(pristine).hexdigest() != "a7f3d9962b3933b078db55175d99cba1bef2bfb8bd32416d0e579cf19f9c189b"
+                or pristine.count(old) != 1):
+            raise RuntimeError("Review the SQLite pool setting for this FINOS release")
+        if pristine == original:
+            path.write_bytes(original.replace(old, new))
+        os.execv(sys.executable, [sys.executable, "api_entrypoint.py"])
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      init: {condition: service_completed_successfully}
+
+  web:
+    image: finos/workspace-web:v0.1.0-alpha.1@sha256:99eb352fe276072d964391738b57afe6df148dc2f6fa39ea8ee3e3653e6d3488
+    platform: linux/amd64
+    restart: "no"
+    environment:
+      BACKEND_URL: http://localhost:8000
+      AI_API_URL: http://localhost:7777
+      AI_COPILOT_ENABLED: "false"
+      ALLOW_HTML_JS_EXECUTION: "false"
+      UI_SHOW_COMPANION_MCP_MODE: "false"
+    ports: ["127.0.0.1:3000:8080"]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  storage:

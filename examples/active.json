@@ -1,0 +1,964 @@
+{
+  "case_id": "DEMO-active-202612",
+  "run_id": "demo-active-v1",
+  "context": {
+    "currency": "KRW",
+    "benchmark_id": "KOREA 100 TR",
+    "fund_id": "KR-A100",
+    "fund_name": "코리아 퀄리티 액티브",
+    "strategy": "active",
+    "data_kind": "synthetic",
+    "phase": "monitor",
+    "mandate": "수익성·현금흐름이 우수한 국내 주식으로 비교지수 초과수익 추구",
+    "hedge_policy": "없음",
+    "owner": "demo-active",
+    "reviewer": "demo-reviewer",
+    "as_of": "2026-12-15T18:00:00+09:00",
+    "input_ref": "synthetic-active-v1"
+  },
+  "portfolio": {
+    "currency": "KRW",
+    "benchmark_id": "KOREA 100 TR",
+    "source_ref": "active-positions-v1",
+    "observed_at": "2026-12-15T15:30:00+09:00",
+    "available_at": "2026-12-15T18:00:00+09:00",
+    "rows": [
+      {
+        "security_id": "K101",
+        "name": "다온반도체",
+        "sector": "정보기술",
+        "issuer_id": "issuer-K101",
+        "is_cash": false,
+        "fund_weight": 0.25,
+        "benchmark_weight": 0.22,
+        "target_weight": 0.24,
+        "rationale": "현금흐름 개선 기대를 유지하되 단일 종목 집중도를 낮춘다."
+      },
+      {
+        "security_id": "K102",
+        "name": "새빛전기",
+        "sector": "정보기술",
+        "issuer_id": "issuer-K102",
+        "is_cash": false,
+        "fund_weight": 0.17,
+        "benchmark_weight": 0.165,
+        "target_weight": 0.17,
+        "rationale": "수주 잔고가 매출로 전환되는지 확인하며 비중을 유지한다."
+      },
+      {
+        "security_id": "K103",
+        "name": "한울모빌리티",
+        "sector": "경기소비재",
+        "issuer_id": "issuer-K103",
+        "is_cash": false,
+        "fund_weight": 0.08,
+        "benchmark_weight": 0.1365,
+        "target_weight": 0.08,
+        "rationale": "판촉비 증가에 따른 수익성 하락 위험을 반영한다."
+      },
+      {
+        "security_id": "K104",
+        "name": "누리금융",
+        "sector": "금융",
+        "issuer_id": "issuer-K104",
+        "is_cash": false,
+        "fund_weight": 0.1,
+        "benchmark_weight": 0.123,
+        "target_weight": 0.09,
+        "rationale": "대손비용 증가 가능성을 반영해 비중 축소를 검토한다."
+      },
+      {
+        "security_id": "K105",
+        "name": "온결바이오",
+        "sector": "헬스케어",
+        "issuer_id": "issuer-K105",
+        "is_cash": false,
+        "fund_weight": 0.15,
+        "benchmark_weight": 0.1228,
+        "target_weight": 0.16,
+        "rationale": "반복 매출 비중 확대를 가정해 추가 편입을 검토한다."
+      },
+      {
+        "security_id": "K106",
+        "name": "이음소프트",
+        "sector": "정보기술",
+        "issuer_id": "issuer-K106",
+        "is_cash": false,
+        "fund_weight": 0.12,
+        "benchmark_weight": 0.1043,
+        "target_weight": 0.13,
+        "rationale": "구독 갱신율 상승이 이어지면 영업이익률 개선을 기대한다."
+      },
+      {
+        "security_id": "K107",
+        "name": "해솔에너지",
+        "sector": "에너지",
+        "issuer_id": "issuer-K107",
+        "is_cash": false,
+        "fund_weight": 0.03,
+        "benchmark_weight": 0.0649,
+        "target_weight": 0.03,
+        "rationale": "원재료 가격 민감도를 줄이기 위해 낮은 비중을 유지한다."
+      },
+      {
+        "security_id": "K108",
+        "name": "가람신소재",
+        "sector": "소재",
+        "issuer_id": "issuer-K108",
+        "is_cash": false,
+        "fund_weight": 0.0,
+        "benchmark_weight": 0.0,
+        "target_weight": 0.0,
+        "rationale": "원가 부담이 완화될 때까지 재편입을 보류한다."
+      },
+      {
+        "security_id": "K109",
+        "name": "온샘로보틱스",
+        "sector": "산업재",
+        "issuer_id": "issuer-K109",
+        "is_cash": false,
+        "fund_weight": 0.08,
+        "benchmark_weight": 0.0635,
+        "target_weight": 0.08,
+        "rationale": "자동화 수요 증가를 가정하되 신규 수주 추이를 확인한다."
+      },
+      {
+        "security_id": "CASH",
+        "name": "원화 현금",
+        "sector": "현금",
+        "issuer_id": "issuer-CASH",
+        "is_cash": true,
+        "fund_weight": 0.02,
+        "benchmark_weight": 0.0,
+        "target_weight": 0.02,
+        "rationale": "환매 대응을 위한 현금 비중을 유지한다."
+      }
+    ]
+  },
+  "etf": {
+    "currency": "KRW",
+    "source_ref": "active-etf-v1",
+    "max_age_hours": 4,
+    "snapshots": [
+      {
+        "observed_at": "2026-10-30T15:30:00+09:00",
+        "available_at": "2026-10-30T17:45:00+09:00",
+        "nav_per_share": 10000,
+        "market_price": 9990,
+        "bid": 9980,
+        "ask": 10000,
+        "shares_outstanding": 19800000,
+        "daily_value": 4095900000
+      },
+      {
+        "observed_at": "2026-11-02T15:30:00+09:00",
+        "available_at": "2026-11-02T17:45:00+09:00",
+        "nav_per_share": 10030,
+        "market_price": 10035,
+        "bid": 10020,
+        "ask": 10050,
+        "shares_outstanding": 19900000,
+        "daily_value": 5093073585
+      },
+      {
+        "observed_at": "2026-11-03T15:30:00+09:00",
+        "available_at": "2026-11-03T17:45:00+09:00",
+        "nav_per_share": 9978,
+        "market_price": 9970,
+        "bid": 9960,
+        "ask": 9980,
+        "shares_outstanding": 19950000,
+        "daily_value": 6032468140
+      },
+      {
+        "observed_at": "2026-11-04T15:30:00+09:00",
+        "available_at": "2026-11-04T17:45:00+09:00",
+        "nav_per_share": 10040,
+        "market_price": 10045,
+        "bid": 10035,
+        "ask": 10055,
+        "shares_outstanding": 19850000,
+        "daily_value": 7057546685
+      },
+      {
+        "observed_at": "2026-11-05T15:30:00+09:00",
+        "available_at": "2026-11-05T17:45:00+09:00",
+        "nav_per_share": 10141,
+        "market_price": 10130,
+        "bid": 10120,
+        "ask": 10140,
+        "shares_outstanding": 20000000,
+        "daily_value": 8105256120
+      },
+      {
+        "observed_at": "2026-11-06T15:30:00+09:00",
+        "available_at": "2026-11-06T17:45:00+09:00",
+        "nav_per_share": 10107,
+        "market_price": 10110,
+        "bid": 10100,
+        "ask": 10120,
+        "shares_outstanding": 19950000,
+        "daily_value": 9075292050
+      },
+      {
+        "observed_at": "2026-11-09T15:30:00+09:00",
+        "available_at": "2026-11-09T17:45:00+09:00",
+        "nav_per_share": 10175,
+        "market_price": 10160,
+        "bid": 10150,
+        "ask": 10170,
+        "shares_outstanding": 20050000,
+        "daily_value": 10111089760
+      },
+      {
+        "observed_at": "2026-11-10T15:30:00+09:00",
+        "available_at": "2026-11-10T17:45:00+09:00",
+        "nav_per_share": 10134,
+        "market_price": 10135,
+        "bid": 10125,
+        "ask": 10145,
+        "shares_outstanding": 20100000,
+        "daily_value": 4182886795
+      },
+      {
+        "observed_at": "2026-11-11T15:30:00+09:00",
+        "available_at": "2026-11-11T17:45:00+09:00",
+        "nav_per_share": 10191,
+        "market_price": 10205,
+        "bid": 10190,
+        "ask": 10220,
+        "shares_outstanding": 20000000,
+        "daily_value": 5207080840
+      },
+      {
+        "observed_at": "2026-11-12T15:30:00+09:00",
+        "available_at": "2026-11-12T17:45:00+09:00",
+        "nav_per_share": 10263,
+        "market_price": 10260,
+        "bid": 10250,
+        "ask": 10270,
+        "shares_outstanding": 20050000,
+        "daily_value": 6235812540
+      },
+      {
+        "observed_at": "2026-11-13T15:30:00+09:00",
+        "available_at": "2026-11-13T17:45:00+09:00",
+        "nav_per_share": 10237,
+        "market_price": 10250,
+        "bid": 10240,
+        "ask": 10260,
+        "shares_outstanding": 20150000,
+        "daily_value": 7229427500
+      },
+      {
+        "observed_at": "2026-11-16T15:30:00+09:00",
+        "available_at": "2026-11-16T17:45:00+09:00",
+        "nav_per_share": 10123,
+        "market_price": 10120,
+        "bid": 10110,
+        "ask": 10130,
+        "shares_outstanding": 19950000,
+        "daily_value": 8124750920
+      },
+      {
+        "observed_at": "2026-11-17T15:30:00+09:00",
+        "available_at": "2026-11-17T17:45:00+09:00",
+        "nav_per_share": 10182,
+        "market_price": 10190,
+        "bid": 10180,
+        "ask": 10200,
+        "shares_outstanding": 19900000,
+        "daily_value": 9174790680
+      },
+      {
+        "observed_at": "2026-11-18T15:30:00+09:00",
+        "available_at": "2026-11-18T17:45:00+09:00",
+        "nav_per_share": 10097,
+        "market_price": 10090,
+        "bid": 10080,
+        "ask": 10100,
+        "shares_outstanding": 20000000,
+        "daily_value": 10068841270
+      },
+      {
+        "observed_at": "2026-11-19T15:30:00+09:00",
+        "available_at": "2026-11-19T17:45:00+09:00",
+        "nav_per_share": 10133,
+        "market_price": 10140,
+        "bid": 10130,
+        "ask": 10150,
+        "shares_outstanding": 20100000,
+        "daily_value": 4212500760
+      },
+      {
+        "observed_at": "2026-11-20T15:30:00+09:00",
+        "available_at": "2026-11-20T17:45:00+09:00",
+        "nav_per_share": 10231,
+        "market_price": 10225,
+        "bid": 10210,
+        "ask": 10240,
+        "shares_outstanding": 20150000,
+        "daily_value": 5245067125
+      },
+      {
+        "observed_at": "2026-11-23T15:30:00+09:00",
+        "available_at": "2026-11-23T17:45:00+09:00",
+        "nav_per_share": 10326,
+        "market_price": 10330,
+        "bid": 10320,
+        "ask": 10340,
+        "shares_outstanding": 20250000,
+        "daily_value": 6306423680
+      },
+      {
+        "observed_at": "2026-11-24T15:30:00+09:00",
+        "available_at": "2026-11-24T17:45:00+09:00",
+        "nav_per_share": 10256,
+        "market_price": 10245,
+        "bid": 10235,
+        "ask": 10255,
+        "shares_outstanding": 20100000,
+        "daily_value": 7253736615
+      },
+      {
+        "observed_at": "2026-11-25T15:30:00+09:00",
+        "available_at": "2026-11-25T17:45:00+09:00",
+        "nav_per_share": 10310,
+        "market_price": 10315,
+        "bid": 10305,
+        "ask": 10325,
+        "shares_outstanding": 20150000,
+        "daily_value": 8309330770
+      },
+      {
+        "observed_at": "2026-11-26T15:30:00+09:00",
+        "available_at": "2026-11-26T17:45:00+09:00",
+        "nav_per_share": 10356,
+        "market_price": 10345,
+        "bid": 10335,
+        "ask": 10355,
+        "shares_outstanding": 20200000,
+        "daily_value": 9342455705
+      },
+      {
+        "observed_at": "2026-11-27T15:30:00+09:00",
+        "available_at": "2026-11-27T17:45:00+09:00",
+        "nav_per_share": 10398,
+        "market_price": 10400,
+        "bid": 10390,
+        "ask": 10410,
+        "shares_outstanding": 20300000,
+        "daily_value": 10406448000
+      },
+      {
+        "observed_at": "2026-11-30T15:30:00+09:00",
+        "available_at": "2026-11-30T17:45:00+09:00",
+        "nav_per_share": 10321,
+        "market_price": 10305,
+        "bid": 10295,
+        "ask": 10315,
+        "shares_outstanding": 20200000,
+        "daily_value": 4309046055
+      },
+      {
+        "observed_at": "2026-12-01T15:30:00+09:00",
+        "available_at": "2026-12-01T17:45:00+09:00",
+        "nav_per_share": 10266,
+        "market_price": 10265,
+        "bid": 10250,
+        "ask": 10280,
+        "shares_outstanding": 20150000,
+        "daily_value": 5293475730
+      },
+      {
+        "observed_at": "2026-12-02T15:30:00+09:00",
+        "available_at": "2026-12-02T17:45:00+09:00",
+        "nav_per_share": 10280,
+        "market_price": 10295,
+        "bid": 10285,
+        "ask": 10305,
+        "shares_outstanding": 20250000,
+        "daily_value": 6313027835
+      },
+      {
+        "observed_at": "2026-12-03T15:30:00+09:00",
+        "available_at": "2026-12-03T17:45:00+09:00",
+        "nav_per_share": 10373,
+        "market_price": 10370,
+        "bid": 10360,
+        "ask": 10380,
+        "shares_outstanding": 20200000,
+        "daily_value": 7370415280
+      },
+      {
+        "observed_at": "2026-12-04T15:30:00+09:00",
+        "available_at": "2026-12-04T17:45:00+09:00",
+        "nav_per_share": 10364,
+        "market_price": 10375,
+        "bid": 10365,
+        "ask": 10385,
+        "shares_outstanding": 20300000,
+        "daily_value": 8385853125
+      },
+      {
+        "observed_at": "2026-12-07T15:30:00+09:00",
+        "available_at": "2026-12-07T17:45:00+09:00",
+        "nav_per_share": 10465,
+        "market_price": 10460,
+        "bid": 10450,
+        "ask": 10470,
+        "shares_outstanding": 20350000,
+        "daily_value": 9474730760
+      },
+      {
+        "observed_at": "2026-12-08T15:30:00+09:00",
+        "available_at": "2026-12-08T17:45:00+09:00",
+        "nav_per_share": 10513,
+        "market_price": 10525,
+        "bid": 10515,
+        "ask": 10535,
+        "shares_outstanding": 20400000,
+        "daily_value": 10560121925
+      },
+      {
+        "observed_at": "2026-12-09T15:30:00+09:00",
+        "available_at": "2026-12-09T17:45:00+09:00",
+        "nav_per_share": 10459,
+        "market_price": 10455,
+        "bid": 10445,
+        "ask": 10465,
+        "shares_outstanding": 20300000,
+        "daily_value": 4400174940
+      },
+      {
+        "observed_at": "2026-12-10T15:30:00+09:00",
+        "available_at": "2026-12-10T17:45:00+09:00",
+        "nav_per_share": 10412,
+        "market_price": 10420,
+        "bid": 10405,
+        "ask": 10435,
+        "shares_outstanding": 20200000,
+        "daily_value": 5401717580
+      },
+      {
+        "observed_at": "2026-12-11T15:30:00+09:00",
+        "available_at": "2026-12-11T17:45:00+09:00",
+        "nav_per_share": 10505,
+        "market_price": 10495,
+        "bid": 10485,
+        "ask": 10505,
+        "shares_outstanding": 20200000,
+        "daily_value": 6464185350
+      },
+      {
+        "observed_at": "2026-12-14T15:30:00+09:00",
+        "available_at": "2026-12-14T17:45:00+09:00",
+        "nav_per_share": 10437,
+        "market_price": 10445,
+        "bid": 10435,
+        "ask": 10455,
+        "shares_outstanding": 20250000,
+        "daily_value": 7452100145
+      },
+      {
+        "observed_at": "2026-12-15T15:30:00+09:00",
+        "available_at": "2026-12-15T17:45:00+09:00",
+        "nav_per_share": 10475,
+        "market_price": 10465,
+        "bid": 10455,
+        "ask": 10475,
+        "shares_outstanding": 20350000,
+        "daily_value": 8487031280
+      }
+    ]
+  },
+  "tracking": {
+    "currency": "KRW",
+    "benchmark_id": "KOREA 100 TR",
+    "source_ref": "active-returns-v1",
+    "basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음",
+    "frequency": "daily",
+    "periods_per_year": 252,
+    "nav_returns": [
+      {
+        "start_at": "2026-10-30T15:30:00+09:00",
+        "end_at": "2026-11-02T15:30:00+09:00",
+        "available_at": "2026-11-02T17:45:00+09:00",
+        "return": 0.003
+      },
+      {
+        "start_at": "2026-11-02T15:30:00+09:00",
+        "end_at": "2026-11-03T15:30:00+09:00",
+        "available_at": "2026-11-03T17:45:00+09:00",
+        "return": -0.00518444666002
+      },
+      {
+        "start_at": "2026-11-03T15:30:00+09:00",
+        "end_at": "2026-11-04T15:30:00+09:00",
+        "available_at": "2026-11-04T17:45:00+09:00",
+        "return": 0.00621367007416
+      },
+      {
+        "start_at": "2026-11-04T15:30:00+09:00",
+        "end_at": "2026-11-05T15:30:00+09:00",
+        "available_at": "2026-11-05T17:45:00+09:00",
+        "return": 0.01005976095618
+      },
+      {
+        "start_at": "2026-11-05T15:30:00+09:00",
+        "end_at": "2026-11-06T15:30:00+09:00",
+        "available_at": "2026-11-06T17:45:00+09:00",
+        "return": -0.00335272655557
+      },
+      {
+        "start_at": "2026-11-06T15:30:00+09:00",
+        "end_at": "2026-11-09T15:30:00+09:00",
+        "available_at": "2026-11-09T17:45:00+09:00",
+        "return": 0.0067280102899
+      },
+      {
+        "start_at": "2026-11-09T15:30:00+09:00",
+        "end_at": "2026-11-10T15:30:00+09:00",
+        "available_at": "2026-11-10T17:45:00+09:00",
+        "return": -0.00402948402948
+      },
+      {
+        "start_at": "2026-11-10T15:30:00+09:00",
+        "end_at": "2026-11-11T15:30:00+09:00",
+        "available_at": "2026-11-11T17:45:00+09:00",
+        "return": 0.00562462995856
+      },
+      {
+        "start_at": "2026-11-11T15:30:00+09:00",
+        "end_at": "2026-11-12T15:30:00+09:00",
+        "available_at": "2026-11-12T17:45:00+09:00",
+        "return": 0.00706505740359
+      },
+      {
+        "start_at": "2026-11-12T15:30:00+09:00",
+        "end_at": "2026-11-13T15:30:00+09:00",
+        "available_at": "2026-11-13T17:45:00+09:00",
+        "return": -0.00253337230829
+      },
+      {
+        "start_at": "2026-11-13T15:30:00+09:00",
+        "end_at": "2026-11-16T15:30:00+09:00",
+        "available_at": "2026-11-16T17:45:00+09:00",
+        "return": -0.01113607502198
+      },
+      {
+        "start_at": "2026-11-16T15:30:00+09:00",
+        "end_at": "2026-11-17T15:30:00+09:00",
+        "available_at": "2026-11-17T17:45:00+09:00",
+        "return": 0.00582831176529
+      },
+      {
+        "start_at": "2026-11-17T15:30:00+09:00",
+        "end_at": "2026-11-18T15:30:00+09:00",
+        "available_at": "2026-11-18T17:45:00+09:00",
+        "return": -0.00834806521312
+      },
+      {
+        "start_at": "2026-11-18T15:30:00+09:00",
+        "end_at": "2026-11-19T15:30:00+09:00",
+        "available_at": "2026-11-19T17:45:00+09:00",
+        "return": 0.00356541546994
+      },
+      {
+        "start_at": "2026-11-19T15:30:00+09:00",
+        "end_at": "2026-11-20T15:30:00+09:00",
+        "available_at": "2026-11-20T17:45:00+09:00",
+        "return": 0.00967137076878
+      },
+      {
+        "start_at": "2026-11-20T15:30:00+09:00",
+        "end_at": "2026-11-23T15:30:00+09:00",
+        "available_at": "2026-11-23T17:45:00+09:00",
+        "return": 0.00928550483824
+      },
+      {
+        "start_at": "2026-11-23T15:30:00+09:00",
+        "end_at": "2026-11-24T15:30:00+09:00",
+        "available_at": "2026-11-24T17:45:00+09:00",
+        "return": -0.00677900445477
+      },
+      {
+        "start_at": "2026-11-24T15:30:00+09:00",
+        "end_at": "2026-11-25T15:30:00+09:00",
+        "available_at": "2026-11-25T17:45:00+09:00",
+        "return": 0.00526521060842
+      },
+      {
+        "start_at": "2026-11-25T15:30:00+09:00",
+        "end_at": "2026-11-26T15:30:00+09:00",
+        "available_at": "2026-11-26T17:45:00+09:00",
+        "return": 0.00446168768186
+      },
+      {
+        "start_at": "2026-11-26T15:30:00+09:00",
+        "end_at": "2026-11-27T15:30:00+09:00",
+        "available_at": "2026-11-27T17:45:00+09:00",
+        "return": 0.00405561993048
+      },
+      {
+        "start_at": "2026-11-27T15:30:00+09:00",
+        "end_at": "2026-11-30T15:30:00+09:00",
+        "available_at": "2026-11-30T17:45:00+09:00",
+        "return": -0.00740527024428
+      },
+      {
+        "start_at": "2026-11-30T15:30:00+09:00",
+        "end_at": "2026-12-01T15:30:00+09:00",
+        "available_at": "2026-12-01T17:45:00+09:00",
+        "return": -0.00532894099409
+      },
+      {
+        "start_at": "2026-12-01T15:30:00+09:00",
+        "end_at": "2026-12-02T15:30:00+09:00",
+        "available_at": "2026-12-02T17:45:00+09:00",
+        "return": 0.0013637249172
+      },
+      {
+        "start_at": "2026-12-02T15:30:00+09:00",
+        "end_at": "2026-12-03T15:30:00+09:00",
+        "available_at": "2026-12-03T17:45:00+09:00",
+        "return": 0.009046692607
+      },
+      {
+        "start_at": "2026-12-03T15:30:00+09:00",
+        "end_at": "2026-12-04T15:30:00+09:00",
+        "available_at": "2026-12-04T17:45:00+09:00",
+        "return": -0.00086763713487
+      },
+      {
+        "start_at": "2026-12-04T15:30:00+09:00",
+        "end_at": "2026-12-07T15:30:00+09:00",
+        "available_at": "2026-12-07T17:45:00+09:00",
+        "return": 0.00974527209572
+      },
+      {
+        "start_at": "2026-12-07T15:30:00+09:00",
+        "end_at": "2026-12-08T15:30:00+09:00",
+        "available_at": "2026-12-08T17:45:00+09:00",
+        "return": 0.0045867176302
+      },
+      {
+        "start_at": "2026-12-08T15:30:00+09:00",
+        "end_at": "2026-12-09T15:30:00+09:00",
+        "available_at": "2026-12-09T17:45:00+09:00",
+        "return": -0.00513649766955
+      },
+      {
+        "start_at": "2026-12-09T15:30:00+09:00",
+        "end_at": "2026-12-10T15:30:00+09:00",
+        "available_at": "2026-12-10T17:45:00+09:00",
+        "return": -0.004493737451
+      },
+      {
+        "start_at": "2026-12-10T15:30:00+09:00",
+        "end_at": "2026-12-11T15:30:00+09:00",
+        "available_at": "2026-12-11T17:45:00+09:00",
+        "return": 0.00893200153669
+      },
+      {
+        "start_at": "2026-12-11T15:30:00+09:00",
+        "end_at": "2026-12-14T15:30:00+09:00",
+        "available_at": "2026-12-14T17:45:00+09:00",
+        "return": -0.00647310804379
+      },
+      {
+        "start_at": "2026-12-14T15:30:00+09:00",
+        "end_at": "2026-12-15T15:30:00+09:00",
+        "available_at": "2026-12-15T17:45:00+09:00",
+        "return": 0.00364089297691
+      }
+    ],
+    "index_returns": [
+      {
+        "start_at": "2026-10-30T15:30:00+09:00",
+        "end_at": "2026-11-02T15:30:00+09:00",
+        "available_at": "2026-11-02T17:00:00+09:00",
+        "return": 0.0042
+      },
+      {
+        "start_at": "2026-11-02T15:30:00+09:00",
+        "end_at": "2026-11-03T15:30:00+09:00",
+        "available_at": "2026-11-03T17:00:00+09:00",
+        "return": -0.00597490539733
+      },
+      {
+        "start_at": "2026-11-03T15:30:00+09:00",
+        "end_at": "2026-11-04T15:30:00+09:00",
+        "available_at": "2026-11-04T17:00:00+09:00",
+        "return": 0.00470847525546
+      },
+      {
+        "start_at": "2026-11-04T15:30:00+09:00",
+        "end_at": "2026-11-05T15:30:00+09:00",
+        "available_at": "2026-11-05T17:00:00+09:00",
+        "return": 0.00807657792402
+      },
+      {
+        "start_at": "2026-11-05T15:30:00+09:00",
+        "end_at": "2026-11-06T15:30:00+09:00",
+        "available_at": "2026-11-06T17:00:00+09:00",
+        "return": -0.00197823936696
+      },
+      {
+        "start_at": "2026-11-06T15:30:00+09:00",
+        "end_at": "2026-11-09T15:30:00+09:00",
+        "available_at": "2026-11-09T17:00:00+09:00",
+        "return": 0.00614469772052
+      },
+      {
+        "start_at": "2026-11-09T15:30:00+09:00",
+        "end_at": "2026-11-10T15:30:00+09:00",
+        "available_at": "2026-11-10T17:00:00+09:00",
+        "return": -0.00315208825847
+      },
+      {
+        "start_at": "2026-11-10T15:30:00+09:00",
+        "end_at": "2026-11-11T15:30:00+09:00",
+        "available_at": "2026-11-11T17:00:00+09:00",
+        "return": 0.00711462450593
+      },
+      {
+        "start_at": "2026-11-11T15:30:00+09:00",
+        "end_at": "2026-11-12T15:30:00+09:00",
+        "available_at": "2026-11-12T17:00:00+09:00",
+        "return": 0.00382653061224
+      },
+      {
+        "start_at": "2026-11-12T15:30:00+09:00",
+        "end_at": "2026-11-13T15:30:00+09:00",
+        "available_at": "2026-11-13T17:00:00+09:00",
+        "return": -0.00371420193529
+      },
+      {
+        "start_at": "2026-11-13T15:30:00+09:00",
+        "end_at": "2026-11-16T15:30:00+09:00",
+        "available_at": "2026-11-16T17:00:00+09:00",
+        "return": -0.00892769547729
+      },
+      {
+        "start_at": "2026-11-16T15:30:00+09:00",
+        "end_at": "2026-11-17T15:30:00+09:00",
+        "available_at": "2026-11-17T17:00:00+09:00",
+        "return": 0.00425658285488
+      },
+      {
+        "start_at": "2026-11-17T15:30:00+09:00",
+        "end_at": "2026-11-18T15:30:00+09:00",
+        "available_at": "2026-11-18T17:00:00+09:00",
+        "return": -0.00729423361262
+      },
+      {
+        "start_at": "2026-11-18T15:30:00+09:00",
+        "end_at": "2026-11-19T15:30:00+09:00",
+        "available_at": "2026-11-19T17:00:00+09:00",
+        "return": 0.001290835071
+      },
+      {
+        "start_at": "2026-11-19T15:30:00+09:00",
+        "end_at": "2026-11-20T15:30:00+09:00",
+        "available_at": "2026-11-20T17:00:00+09:00",
+        "return": 0.00833002776676
+      },
+      {
+        "start_at": "2026-11-20T15:30:00+09:00",
+        "end_at": "2026-11-23T15:30:00+09:00",
+        "available_at": "2026-11-23T17:00:00+09:00",
+        "return": 0.01062155782848
+      },
+      {
+        "start_at": "2026-11-23T15:30:00+09:00",
+        "end_at": "2026-11-24T15:30:00+09:00",
+        "available_at": "2026-11-24T17:00:00+09:00",
+        "return": -0.00622810432075
+      },
+      {
+        "start_at": "2026-11-24T15:30:00+09:00",
+        "end_at": "2026-11-25T15:30:00+09:00",
+        "available_at": "2026-11-25T17:00:00+09:00",
+        "return": 0.00274187230709
+      },
+      {
+        "start_at": "2026-11-25T15:30:00+09:00",
+        "end_at": "2026-11-26T15:30:00+09:00",
+        "available_at": "2026-11-26T17:00:00+09:00",
+        "return": 0.00498046875
+      },
+      {
+        "start_at": "2026-11-26T15:30:00+09:00",
+        "end_at": "2026-11-27T15:30:00+09:00",
+        "available_at": "2026-11-27T17:00:00+09:00",
+        "return": 0.00252647944806
+      },
+      {
+        "start_at": "2026-11-27T15:30:00+09:00",
+        "end_at": "2026-11-30T15:30:00+09:00",
+        "available_at": "2026-11-30T17:00:00+09:00",
+        "return": -0.00513715227295
+      },
+      {
+        "start_at": "2026-11-30T15:30:00+09:00",
+        "end_at": "2026-12-01T15:30:00+09:00",
+        "available_at": "2026-12-01T17:00:00+09:00",
+        "return": -0.00477396726422
+      },
+      {
+        "start_at": "2026-12-01T15:30:00+09:00",
+        "end_at": "2026-12-02T15:30:00+09:00",
+        "available_at": "2026-12-02T17:00:00+09:00",
+        "return": 0.00225159079785
+      },
+      {
+        "start_at": "2026-12-02T15:30:00+09:00",
+        "end_at": "2026-12-03T15:30:00+09:00",
+        "available_at": "2026-12-03T17:00:00+09:00",
+        "return": 0.00722797421371
+      },
+      {
+        "start_at": "2026-12-03T15:30:00+09:00",
+        "end_at": "2026-12-04T15:30:00+09:00",
+        "available_at": "2026-12-04T17:00:00+09:00",
+        "return": -0.00368502715283
+      },
+      {
+        "start_at": "2026-12-04T15:30:00+09:00",
+        "end_at": "2026-12-07T15:30:00+09:00",
+        "available_at": "2026-12-07T17:00:00+09:00",
+        "return": 0.01021997274674
+      },
+      {
+        "start_at": "2026-12-07T15:30:00+09:00",
+        "end_at": "2026-12-08T15:30:00+09:00",
+        "available_at": "2026-12-08T17:00:00+09:00",
+        "return": 0.00211966470758
+      },
+      {
+        "start_at": "2026-12-08T15:30:00+09:00",
+        "end_at": "2026-12-09T15:30:00+09:00",
+        "available_at": "2026-12-09T17:00:00+09:00",
+        "return": -0.00336506105182
+      },
+      {
+        "start_at": "2026-12-09T15:30:00+09:00",
+        "end_at": "2026-12-10T15:30:00+09:00",
+        "available_at": "2026-12-10T17:00:00+09:00",
+        "return": -0.00511286899479
+      },
+      {
+        "start_at": "2026-12-10T15:30:00+09:00",
+        "end_at": "2026-12-11T15:30:00+09:00",
+        "available_at": "2026-12-11T17:00:00+09:00",
+        "return": 0.00639968971201
+      },
+      {
+        "start_at": "2026-12-11T15:30:00+09:00",
+        "end_at": "2026-12-14T15:30:00+09:00",
+        "available_at": "2026-12-14T17:00:00+09:00",
+        "return": -0.00433567781096
+      },
+      {
+        "start_at": "2026-12-14T15:30:00+09:00",
+        "end_at": "2026-12-15T15:30:00+09:00",
+        "available_at": "2026-12-15T17:00:00+09:00",
+        "return": 0.00212889491001
+      }
+    ]
+  },
+  "attribution": {
+    "currency": "KRW",
+    "benchmark_id": "KOREA 100 TR",
+    "source_ref": "active-attribution-v1",
+    "basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음",
+    "start_at": "2026-10-30T15:30:00+09:00",
+    "end_at": "2026-12-15T15:30:00+09:00",
+    "available_at": "2026-12-15T18:00:00+09:00",
+    "nav_return": 0.0475,
+    "benchmark_return": 0.0356,
+    "rows": [
+      {
+        "security_id": "K101",
+        "name": "다온반도체",
+        "sector": "정보기술",
+        "fund_weight": 0.26,
+        "benchmark_weight": 0.22,
+        "total_return": 0.09
+      },
+      {
+        "security_id": "K102",
+        "name": "새빛전기",
+        "sector": "정보기술",
+        "fund_weight": 0.18,
+        "benchmark_weight": 0.16,
+        "total_return": 0.04
+      },
+      {
+        "security_id": "K103",
+        "name": "한울모빌리티",
+        "sector": "경기소비재",
+        "fund_weight": 0.09,
+        "benchmark_weight": 0.14,
+        "total_return": 0.01
+      },
+      {
+        "security_id": "K104",
+        "name": "누리금융",
+        "sector": "금융",
+        "fund_weight": 0.1,
+        "benchmark_weight": 0.13,
+        "total_return": -0.02
+      },
+      {
+        "security_id": "K105",
+        "name": "온결바이오",
+        "sector": "헬스케어",
+        "fund_weight": 0.14,
+        "benchmark_weight": 0.12,
+        "total_return": 0.06
+      },
+      {
+        "security_id": "K106",
+        "name": "이음소프트",
+        "sector": "정보기술",
+        "fund_weight": 0.12,
+        "benchmark_weight": 0.1,
+        "total_return": 0.08
+      },
+      {
+        "security_id": "K107",
+        "name": "해솔에너지",
+        "sector": "에너지",
+        "fund_weight": 0.04,
+        "benchmark_weight": 0.07,
+        "total_return": -0.04
+      },
+      {
+        "security_id": "K108",
+        "name": "가람신소재",
+        "sector": "소재",
+        "fund_weight": 0.02,
+        "benchmark_weight": 0.06,
+        "total_return": -0.03
+      },
+      {
+        "security_id": "K109",
+        "name": "온샘로보틱스",
+        "sector": "산업재",
+        "fund_weight": 0.03,
+        "benchmark_weight": 0.0,
+        "total_return": 0.095
+      },
+      {
+        "security_id": "CASH",
+        "name": "원화 현금",
+        "sector": "현금",
+        "fund_weight": 0.02,
+        "benchmark_weight": 0.0,
+        "total_return": 0.0015
+      }
+    ]
+  }
+}

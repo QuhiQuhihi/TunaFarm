@@ -1,0 +1,10 @@
+{
+  "kind": "resource",
+  "id": "demo-liquidity-v1",
+  "category": "skill",
+  "title": "합성 예시 · 거래대금과 종가 동시호가 비교",
+  "version": "1",
+  "owner": "demo-pm",
+  "scope": "DEMO-INDEX-KRW-NTR",
+  "location_ref": "example-only/market-comparison"
+}

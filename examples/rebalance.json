@@ -1,0 +1,77 @@
+{
+  "case_id": "DEMO-202612",
+  "run_id": "demo-post-v1",
+  "context": {
+    "data_kind": "synthetic",
+    "phase": "post",
+    "fund_id": "DEMO-ETF-KRW",
+    "benchmark_id": "DEMO-INDEX-KRW-NTR",
+    "mandate": "가상 국내 주식 완전복제형 ETF · 현금 및 설정·환매 없음",
+    "hedge_policy": "없음",
+    "currency": "KRW",
+    "owner": "demo-pm",
+    "reviewer": "demo-reviewer",
+    "as_of": "2026-12-15T18:00:00+09:00",
+    "announcement_at": "2026-12-04T16:00:00+09:00",
+    "effective_at": "2026-12-11T15:30:00+09:00",
+    "input_ref": "synthetic-bundle-v1"
+  },
+  "index": {
+    "valuation_basis": "동일한 가상 평가 가격 기준, 비편입 확인 시 0",
+    "prior_drifted": {"available_at":"2026-12-11T15:35:00+09:00","source_ref":"prior-1","weights":{"AAA":0.60,"BBB":0.40,"CCC":0}},
+    "forecast": {"available_at":"2026-12-03T14:00:00+09:00","source_ref":"forecast-1","weights":{"AAA":0.57,"BBB":0,"CCC":0.43}},
+    "announced": {"available_at":"2026-12-04T16:00:00+09:00","source_ref":"notice-1","weights":{"AAA":0.54,"BBB":0,"CCC":0.46}},
+    "corrected": {"available_at":"2026-12-07T10:00:00+09:00","source_ref":"notice-2","weights":{"AAA":0.55,"BBB":0,"CCC":0.45}},
+    "effective": {"available_at":"2026-12-11T15:35:00+09:00","source_ref":"effective-1","weights":{"AAA":0.55,"BBB":0,"CCC":0.45}}
+  },
+  "market": {
+    "currency": "KRW",
+    "baseline_at": "2026-12-04T16:00:00+09:00",
+    "basket_available_at": "2026-12-11T14:30:00+09:00",
+    "current_at": "2026-12-11T16:00:00+09:00",
+    "max_age_hours": 2,
+    "participation_rate": 0.1,
+    "basket": [
+      {"security_id":"AAA","weight":0.55,"trade_value":-5000000},
+      {"security_id":"BBB","weight":0,"trade_value":-40000000},
+      {"security_id":"CCC","weight":0.45,"trade_value":45000000}
+    ],
+    "observations": [
+      {"security_id":"AAA","observed_at":"2026-12-04T15:30:00+09:00","available_at":"2026-12-04T15:35:00+09:00","source_ref":"quotes-04","price":49000,"daily_value":500000000,"bid":48950,"ask":49050,"volatility":0.21,"auction_value":60000000},
+      {"security_id":"BBB","observed_at":"2026-12-04T15:30:00+09:00","available_at":"2026-12-04T15:35:00+09:00","source_ref":"quotes-04","price":42000,"daily_value":800000000,"bid":41950,"ask":42050,"volatility":0.23,"auction_value":70000000},
+      {"security_id":"CCC","observed_at":"2026-12-04T15:30:00+09:00","available_at":"2026-12-04T15:35:00+09:00","source_ref":"quotes-04","price":28000,"daily_value":900000000,"bid":27950,"ask":28050,"volatility":0.19,"auction_value":120000000},
+      {"security_id":"AAA","observed_at":"2026-12-11T15:30:00+09:00","available_at":"2026-12-11T15:35:00+09:00","source_ref":"quotes-11","price":50000,"daily_value":400000000,"bid":49950,"ask":50050,"volatility":0.22,"auction_value":50000000},
+      {"security_id":"BBB","observed_at":"2026-12-11T15:30:00+09:00","available_at":"2026-12-11T15:35:00+09:00","source_ref":"quotes-11","price":40000,"daily_value":600000000,"bid":39950,"ask":40050,"volatility":0.26,"auction_value":80000000},
+      {"security_id":"CCC","observed_at":"2026-12-11T15:30:00+09:00","available_at":"2026-12-11T15:35:00+09:00","source_ref":"quotes-11","price":30000,"daily_value":300000000,"bid":29900,"ask":30100,"volatility":0.32,"auction_value":60000000}
+    ]
+  },
+  "execution": {
+    "currency":"KRW", "nav":100000000, "benchmark":"가상 효력일 종가",
+    "reference_available_at":"2026-12-11T18:00:00+09:00",
+    "estimate_frozen_at":"2026-12-11T14:30:00+09:00",
+    "orders":[
+      {"order_id":"o1","security_id":"AAA","side":"sell","quantity":100,"reference_price":50000,"estimated_cost_bps":8},
+      {"order_id":"o2","security_id":"BBB","side":"sell","quantity":1000,"reference_price":40000,"estimated_cost_bps":8},
+      {"order_id":"o3","security_id":"CCC","side":"buy","quantity":1500,"reference_price":30000,"estimated_cost_bps":12}
+    ],
+    "fills_complete":true,
+    "fills":[
+      {"fill_id":"f1","order_id":"o1","quantity":100,"price":49950,"fees":1000,"executed_at":"2026-12-11T15:00:00+09:00","available_at":"2026-12-11T15:02:00+09:00"},
+      {"fill_id":"f2","order_id":"o2","quantity":1000,"price":40050,"fees":8000,"executed_at":"2026-12-11T15:02:00+09:00","available_at":"2026-12-11T15:03:00+09:00"},
+      {"fill_id":"f3","order_id":"o3","quantity":1500,"price":30050,"fees":9000,"executed_at":"2026-12-11T15:05:00+09:00","available_at":"2026-12-11T15:06:00+09:00"}
+    ]
+  },
+  "tracking": {
+    "currency":"KRW","benchmark_id":"DEMO-INDEX-KRW-NTR",
+    "frequency":"daily","periods_per_year":252,"source_ref":"returns-1",
+    "basis":"가상 NAV 및 지수 순총수익률, 동일 종가·분배금 재투자 기준",
+    "nav_returns":[
+      {"start_at":"2026-12-10T15:30:00+09:00","end_at":"2026-12-11T15:30:00+09:00","available_at":"2026-12-11T18:00:00+09:00","return":0.005},
+      {"start_at":"2026-12-11T15:30:00+09:00","end_at":"2026-12-14T15:30:00+09:00","available_at":"2026-12-14T18:00:00+09:00","return":-0.002}
+    ],
+    "index_returns":[
+      {"start_at":"2026-12-10T15:30:00+09:00","end_at":"2026-12-11T15:30:00+09:00","available_at":"2026-12-11T17:00:00+09:00","return":0.0052},
+      {"start_at":"2026-12-11T15:30:00+09:00","end_at":"2026-12-14T15:30:00+09:00","available_at":"2026-12-14T17:00:00+09:00","return":-0.0017}
+    ]
+  }
+}

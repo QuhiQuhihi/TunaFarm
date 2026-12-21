@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Tuna Farm · ETF 운용</title>
+<link rel="icon" href="data:,">
+<style>/*CSS*/</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 42 38" width="38" height="36" aria-hidden="true">
+      <path fill="#62e6b3" d="M2 33 15 5h9L11 33zM16 33 29 5h9L25 33z"/>
+      <path fill="#fff" d="M30 33 38 16v17z"/>
+    </svg>Tuna Farm
+  </div>
+  <div class="eyebrow">ETF WORKSPACE</div>
+  <nav id="nav" aria-label="분석 메뉴"></nav>
+  <div class="sidefoot"><div class="live"><b></b><span id="mode"></span></div><span>연구 초안 · 검토 대기</span></div>
+</aside>
+<div class="workspace">
+  <header>
+    <div class="crumb">ETF 운용 <span> / </span> <strong id="section"></strong></div>
+    <div class="tools">
+      <button id="import"><span id="importIcon"></span>자료 열기</button>
+      <input id="file" type="file" hidden accept=".json,application/json">
+      <button id="download" class="primary"><span id="downloadIcon"></span>보고서 저장</button>
+    </div>
+  </header>
+  <main>
+    <section class="fundhead">
+      <div>
+        <div class="fundtitle"><select id="fund" aria-label="펀드 선택"></select><span class="arrow">⌄</span><span id="strategy" class="pill"></span></div>
+        <div id="detail"></div>
+      </div>
+      <div class="stamp"><div id="status"></div><div id="date"></div></div>
+    </section>
+    <div id="alerts"></div>
+    <div id="body"></div>
+    <footer id="foot"></footer>
+  </main>
+</div>
+<dialog id="noteDialog">
+  <form id="noteForm">
+    <div class="panelhead"><h2>운용 메모 작성</h2><button type="button" class="quiet" id="cancel">닫기</button></div>
+    <label>작성자<input required name="owner" maxlength="80"></label>
+    <label>관찰한 사실<textarea required name="finding"></textarea></label>
+    <label>원인 가설<textarea required name="hypothesis"></textarea></label>
+    <label>다른 설명<input required name="counterargument"></label>
+    <label>다음 확인 사항<input required name="next_check"></label>
+    <label>근거 자료<select name="source"></select></label>
+    <div class="hint" id="noteHint"></div>
+    <button class="primary" id="saveNote"></button>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

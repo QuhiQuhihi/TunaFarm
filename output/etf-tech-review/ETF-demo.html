@@ -1,0 +1,1533 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Tuna Farm · ETF 운용</title>
+<link rel="icon" href="data:,">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #152738;
+  --paper: #fff;
+  --line: #e2e8ed;
+  --muted: #657689;
+  --green: #007d64;
+  --nav: #101f31;
+  --bg: #f4f7f9;
+  --neg: #3565c6;
+  --pos: #c54341;
+  --rail: 212px;
+}
+body {
+  margin: 0;
+  font:
+    14px/1.55 "Segoe UI",
+    "Malgun Gothic",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 15px;
+  background: white;
+  border: 1px solid #d8e0e6;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+button:hover {
+  background: #eef4f5;
+}
+button.primary {
+  background: var(--nav);
+  color: white;
+  border-color: var(--nav);
+}
+button.primary:hover {
+  background: #21405b;
+}
+button svg,
+.tools span {
+  display: block;
+}
+:focus-visible {
+  outline: 3px solid #30b990;
+  outline-offset: 2px;
+}
+aside {
+  width: var(--rail);
+  height: 100vh;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  inset: 0 auto 0 0;
+  background: var(--nav);
+  color: #c4cfdb;
+  padding: 0 16px 22px;
+}
+.brand {
+  font:
+    700 21px/1 "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 25px 4px 44px;
+}
+.eyebrow {
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #879bad;
+  margin: 0 14px 14px;
+}
+nav button {
+  border: none;
+  justify-content: flex-start;
+  background: none;
+  font-size: 14px;
+  width: 100%;
+  color: #bdcbd9;
+  padding: 13px 15px;
+  gap: 13px;
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+nav button:hover {
+  background: #1a3044;
+}
+nav button.selected {
+  background: #1b3c44;
+  color: #76ebbf;
+  font-weight: 700;
+}
+.sidefoot {
+  margin-top: auto;
+  padding: 20px 11px 0;
+  border-top: 1px solid #2d3d4e;
+  color: #92a5b9;
+  font-size: 12px;
+}
+.live {
+  color: #d3dfea;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.live b,
+.dot {
+  display: inline-block;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: #55d7ae;
+  vertical-align: 2px;
+}
+.workspace {
+  margin-left: var(--rail);
+}
+header {
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0 3.6%;
+  min-height: 70px;
+}
+.crumb {
+  color: var(--muted);
+  font-size: 13px;
+}
+.crumb span {
+  color: #b9c2ca;
+  margin: 0 11px;
+}
+.crumb strong {
+  color: var(--ink);
+}
+.tools {
+  display: flex;
+  gap: 9px;
+}
+main {
+  margin: auto;
+  max-width: 1570px;
+  padding: 28px 3.6%;
+}
+.fundhead,
+.panelhead,
+.fundtitle,
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fundhead {
+  margin-bottom: 22px;
+}
+.fundtitle {
+  justify-content: flex-start;
+  position: relative;
+  gap: 9px;
+}
+#fund {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  font-size: 27px;
+  max-width: min(58vw, 560px);
+  padding: 0 28px 0 0;
+}
+#fund option {
+  font-size: 16px;
+}
+.arrow {
+  pointer-events: none;
+  margin-left: -32px;
+  margin-right: 5px;
+  font-size: 21px;
+  transform: translateY(-3px);
+}
+.pill {
+  font-size: 12px;
+  background: #e0f4ed;
+  color: #06785e;
+  font-weight: 650;
+  border-radius: 6px;
+  padding: 3px 9px;
+}
+.pill.active {
+  background: #e8eafc;
+  color: #574db6;
+}
+.stamp {
+  text-align: right;
+}
+#detail,
+#date,
+footer,
+.hint,
+.legend,
+.meta,
+.stamp {
+  color: var(--muted);
+  font-size: 12px;
+}
+#detail,
+#date {
+  margin-top: 5px;
+}
+#status {
+  font-weight: 600;
+  color: #546779;
+}
+#detail span {
+  margin: 0 9px;
+  color: #a9b4bf;
+}
+.panel,
+.metrics {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 2px 4px #203c5503;
+  min-width: 0;
+}
+.panel {
+  padding: 21px 23px;
+  overflow: hidden;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 21px 0;
+}
+.metric {
+  padding: 0 24px;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+}
+.metric:first-child {
+  border: 0;
+}
+.metric .title {
+  font-weight: 600;
+  color: #536579;
+  font-size: 13px;
+}
+.metric strong {
+  display: block;
+  font-size: clamp(21px, 1.9vw, 29px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+  margin: 6px 0;
+}
+.metric small {
+  color: var(--muted);
+  font-size: 12px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.pos {
+  color: var(--pos);
+}
+.neg {
+  color: var(--neg);
+}
+#body,
+.stack {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(305px, 1fr);
+  gap: 18px;
+}
+.panelhead {
+  margin-bottom: 17px;
+  min-height: 27px;
+  flex-wrap: wrap;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+h3 {
+  font-size: 14px;
+}
+.quiet {
+  border: none;
+  color: var(--green);
+  font-size: 12px;
+  padding: 4px 5px;
+}
+.segment {
+  display: flex;
+  gap: 2px;
+  background: #f1f4f7;
+  border-radius: 7px;
+  padding: 3px;
+}
+.segment button {
+  background: none;
+  border: 0;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #64768a;
+  border-radius: 5px;
+}
+.segment .on {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 3px #2f46591f;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  flex-wrap: wrap;
+}
+.legend .dot {
+  background: var(--green);
+}
+.legend .bench {
+  background: #c99146;
+}
+.chart {
+  position: relative;
+  margin-top: 9px;
+  color: var(--muted);
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.chart .tip {
+  position: absolute;
+  pointer-events: none;
+  top: 4px;
+  background: var(--nav);
+  color: white;
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 9px 12px;
+  box-shadow: 0 3px 8px #11223320;
+}
+.barline {
+  display: grid;
+  grid-template-columns: minmax(62px, 1.1fr) 2.2fr 68px;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+  min-height: 31px;
+}
+.barline strong {
+  text-align: right;
+  font-weight: 600;
+}
+.barline label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track {
+  position: relative;
+  background: #eff3f5;
+  height: 9px;
+  border-radius: 3px;
+}
+.track div {
+  height: 100%;
+  border-radius: 3px;
+  position: absolute;
+}
+.bargroup {
+  display: grid;
+  gap: 5px;
+}
+.tablewrap {
+  overflow: auto;
+  max-height: 560px;
+}
+table {
+  border-collapse: collapse;
+  white-space: nowrap;
+  width: 100%;
+  font-size: 13px;
+}
+th,
+td {
+  text-align: right;
+  padding: 11px 12px;
+  border-bottom: 1px solid #edf0f3;
+  font-weight: 500;
+}
+th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  background: #f6f8fa;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+td:first-child {
+  font-weight: 600;
+}
+td.text {
+  text-align: left;
+  max-width: 340px;
+  white-space: normal;
+  min-width: 140px;
+}
+tbody tr:hover {
+  background: #f7fbfa;
+}
+tr:last-child td {
+  border: 0;
+}
+.line {
+  border-bottom: 1px solid #edf0f3;
+  padding: 11px 0;
+  font-size: 13px;
+}
+.line:last-child {
+  border: 0;
+}
+.line span {
+  color: var(--muted);
+}
+.line b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.hint {
+  margin-top: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.empty {
+  padding: 24px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer {
+  margin: 22px 0 0;
+  overflow-wrap: anywhere;
+}
+details {
+  color: #655128;
+  background: #fff9ec;
+  border: 1px solid #f1e5c7;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details.failed {
+  background: #fff1ec;
+  border-color: #efc3b8;
+  color: #8b3925;
+}
+details p {
+  margin: 6px 0;
+}
+.meta {
+  overflow-wrap: anywhere;
+}
+textarea,
+input,
+dialog select {
+  border-radius: 7px;
+  border: 1px solid #d5dee6;
+  padding: 8px 11px;
+  min-width: 0;
+  background: #fff;
+}
+input[type="search"] {
+  max-width: 100%;
+  font-size: 13px;
+  padding: 6px 12px;
+}
+dialog {
+  border: 0;
+  border-radius: 16px;
+  padding: 26px;
+  width: min(92vw, 510px);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #0a18296b;
+}
+dialog label {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+dialog label > * {
+  font-weight: 400;
+  width: 100%;
+}
+dialog .primary {
+  margin-top: 14px;
+  width: 100%;
+}
+#toast {
+  position: fixed;
+  z-index: 10;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: var(--nav);
+  color: white;
+  box-shadow: 0 8px 20px #10233526;
+  max-width: 90vw;
+  padding: 15px 22px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1170px) {
+  :root {
+    --rail: 176px;
+  }
+  aside {
+    padding-inline: 11px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1.48fr) minmax(290px, 1fr);
+  }
+  .metric {
+    padding: 0 16px;
+  }
+  main {
+    padding-inline: 2.6%;
+  }
+}
+@media (max-width: 1010px) {
+  :root {
+    --rail: 0px;
+  }
+  aside {
+    width: 100%;
+    height: auto;
+    position: relative;
+    padding: 0;
+    display: block;
+  }
+  .brand {
+    font-size: 22px;
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    margin: 0;
+  }
+  .brand svg {
+    width: 29px;
+  }
+  .eyebrow,
+  .sidefoot,
+  .crumb {
+    display: none;
+  }
+  header {
+    min-height: 52px;
+    position: absolute;
+    right: 10px;
+    top: 0;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  header button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  header button.primary {
+    background: #305166;
+  }
+  nav {
+    padding: 54px 10px 8px;
+    display: flex;
+    overflow: auto;
+    gap: 6px;
+  }
+  nav button {
+    width: auto;
+    gap: 7px;
+    padding: 9px 12px;
+    margin: 0;
+    font-size: 13px;
+  }
+  main {
+    padding-top: 22px;
+  }
+}
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 17px;
+  }
+  .metric:nth-child(3) {
+    border-left: 0;
+  }
+  .panel {
+    padding: 16px;
+  }
+  #body,
+  .grid {
+    gap: 12px;
+  }
+  #fund {
+    font-size: 22px;
+  }
+  .fundhead {
+    align-items: start;
+    flex-direction: column;
+    margin-bottom: 15px;
+  }
+  .stamp {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #date {
+    margin: 0;
+  }
+  .panelhead {
+    margin-bottom: 11px;
+  }
+  main {
+    padding-inline: 14px;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+  .metric strong {
+    font-size: 20px;
+  }
+  .hint {
+    margin-top: 9px;
+  }
+  .legend {
+    gap: 9px;
+  }
+  .barline {
+    min-height: 26px;
+  }
+  .metrics {
+    padding: 16px 0;
+  }
+  #detail {
+    font-size: 11px;
+  }
+}
+@media (max-width: 410px) {
+  .brand {
+    font-size: 17px;
+    gap: 4px;
+    left: 10px;
+  }
+  .tools span {
+    display: none;
+  }
+}
+@media print {
+  aside,
+  header,
+  button,
+  .segment {
+    display: none !important;
+  }
+  .workspace {
+    margin: 0;
+  }
+  .grid {
+    display: block;
+  }
+  .panel {
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+  .tablewrap {
+    max-height: none;
+  }
+}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 42 38" width="38" height="36" aria-hidden="true">
+      <path fill="#62e6b3" d="M2 33 15 5h9L11 33zM16 33 29 5h9L25 33z"/>
+      <path fill="#fff" d="M30 33 38 16v17z"/>
+    </svg>Tuna Farm
+  </div>
+  <div class="eyebrow">ETF WORKSPACE</div>
+  <nav id="nav" aria-label="분석 메뉴"></nav>
+  <div class="sidefoot"><div class="live"><b></b><span id="mode"></span></div><span>연구 초안 · 검토 대기</span></div>
+</aside>
+<div class="workspace">
+  <header>
+    <div class="crumb">ETF 운용 <span> / </span> <strong id="section"></strong></div>
+    <div class="tools">
+      <button id="import"><span id="importIcon"></span>자료 열기</button>
+      <input id="file" type="file" hidden accept=".json,application/json">
+      <button id="download" class="primary"><span id="downloadIcon"></span>보고서 저장</button>
+    </div>
+  </header>
+  <main>
+    <section class="fundhead">
+      <div>
+        <div class="fundtitle"><select id="fund" aria-label="펀드 선택"></select><span class="arrow">⌄</span><span id="strategy" class="pill"></span></div>
+        <div id="detail"></div>
+      </div>
+      <div class="stamp"><div id="status"></div><div id="date"></div></div>
+    </section>
+    <div id="alerts"></div>
+    <div id="body"></div>
+    <footer id="foot"></footer>
+  </main>
+</div>
+<dialog id="noteDialog">
+  <form id="noteForm">
+    <div class="panelhead"><h2>운용 메모 작성</h2><button type="button" class="quiet" id="cancel">닫기</button></div>
+    <label>작성자<input required name="owner" maxlength="80"></label>
+    <label>관찰한 사실<textarea required name="finding"></textarea></label>
+    <label>원인 가설<textarea required name="hypothesis"></textarea></label>
+    <label>다른 설명<input required name="counterargument"></label>
+    <label>다음 확인 사항<input required name="next_check"></label>
+    <label>근거 자료<select name="source"></select></label>
+    <div class="hint" id="noteHint"></div>
+    <button class="primary" id="saveNote"></button>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="data">{"token": null, "items": [{"result": {"case_id": "DEMO-passive-202612", "run_id": "demo-passive-v1", "context": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "fund_id": "KR-P100", "fund_name": "코리아 코어 100", "strategy": "passive", "data_kind": "synthetic", "phase": "post", "mandate": "국내 주식 총수익지수 추종 및 리밸런싱 비용 관리", "hedge_policy": "없음", "owner": "demo-passive", "reviewer": "demo-reviewer", "as_of": "2026-12-15T18:00:00+09:00", "input_ref": "synthetic-passive-v1", "announcement_at": "2026-12-04T16:00:00+09:00", "effective_at": "2026-12-11T15:30:00+09:00"}, "version": "0.2.0", "input_sha256": "284a0ab431839acd7b0fb76f2e42cffa1c2a75b4953bb4fadae7e1e7ec73ebbf", "checks_failed": {}, "warnings": ["Reported and modeled returns differ. Residual causes require independent evidence."], "review_status": "pending", "portfolio": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "source_ref": "passive-positions-v1", "observed_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T18:00:00+09:00", "strategy": "passive", "rows": [{"security_id": "K101", "name": "다온반도체", "sector": "정보기술", "issuer_id": "issuer-K101", "is_cash": false, "fund_weight": 0.2197, "benchmark_weight": 0.22, "active_weight": -0.0003, "target_gap": null}, {"security_id": "K102", "name": "새빛전기", "sector": "정보기술", "issuer_id": "issuer-K102", "is_cash": false, "fund_weight": 0.1648, "benchmark_weight": 0.165, "active_weight": -0.0002, "target_gap": null}, {"security_id": "K103", "name": "한울모빌리티", "sector": "경기소비재", "issuer_id": "issuer-K103", "is_cash": false, "fund_weight": 0.1367, "benchmark_weight": 0.1365, "active_weight": 0.0002, "target_gap": null}, {"security_id": "K104", "name": "누리금융", "sector": "금융", "issuer_id": "issuer-K104", "is_cash": false, "fund_weight": 0.1228, "benchmark_weight": 0.123, "active_weight": -0.0002, "target_gap": null}, {"security_id": "K105", "name": "온결바이오", "sector": "헬스케어", "issuer_id": "issuer-K105", "is_cash": false, "fund_weight": 0.1224, "benchmark_weight": 0.1228, "active_weight": -0.0004, "target_gap": null}, {"security_id": "K106", "name": "이음소프트", "sector": "정보기술", "issuer_id": "issuer-K106", "is_cash": false, "fund_weight": 0.1041, "benchmark_weight": 0.1043, "active_weight": -0.0002, "target_gap": null}, {"security_id": "K107", "name": "해솔에너지", "sector": "에너지", "issuer_id": "issuer-K107", "is_cash": false, "fund_weight": 0.0647, "benchmark_weight": 0.0649, "active_weight": -0.0002, "target_gap": null}, {"security_id": "K108", "name": "가람신소재", "sector": "소재", "issuer_id": "issuer-K108", "is_cash": false, "fund_weight": 0.0, "benchmark_weight": 0.0, "active_weight": 0.0, "target_gap": null}, {"security_id": "K109", "name": "온샘로보틱스", "sector": "산업재", "issuer_id": "issuer-K109", "is_cash": false, "fund_weight": 0.0636, "benchmark_weight": 0.0635, "active_weight": 0.0001, "target_gap": null}, {"security_id": "CASH", "name": "원화 현금", "sector": "현금", "issuer_id": "issuer-CASH", "is_cash": true, "fund_weight": 0.0012, "benchmark_weight": 0.0, "active_weight": 0.0012, "target_gap": null}], "summary": {"active_share": 0.0015, "overlap": 0.9985, "top_issuer_id": "issuer-K101", "top_issuer_weight": 0.2197, "cash_weight": 0.0012, "benchmark_cash_weight": 0.0, "holding_count": 8, "target_turnover": null}, "sectors": [{"sector": "정보기술", "fund_weight": 0.4886, "benchmark_weight": 0.4893, "active_weight": -0.0007}, {"sector": "경기소비재", "fund_weight": 0.1367, "benchmark_weight": 0.1365, "active_weight": 0.0002}, {"sector": "금융", "fund_weight": 0.1228, "benchmark_weight": 0.123, "active_weight": -0.0002}, {"sector": "헬스케어", "fund_weight": 0.1224, "benchmark_weight": 0.1228, "active_weight": -0.0004}, {"sector": "에너지", "fund_weight": 0.0647, "benchmark_weight": 0.0649, "active_weight": -0.0002}, {"sector": "산업재", "fund_weight": 0.0636, "benchmark_weight": 0.0635, "active_weight": 0.0001}, {"sector": "현금", "fund_weight": 0.0012, "benchmark_weight": 0.0, "active_weight": 0.0012}, {"sector": "소재", "fund_weight": 0.0, "benchmark_weight": 0.0, "active_weight": 0.0}], "issuers": [{"issuer_id": "issuer-K101", "fund_weight": 0.2197, "benchmark_weight": 0.22, "active_weight": -0.0003}, {"issuer_id": "issuer-K102", "fund_weight": 0.1648, "benchmark_weight": 0.165, "active_weight": -0.0002}, {"issuer_id": "issuer-K103", "fund_weight": 0.1367, "benchmark_weight": 0.1365, "active_weight": 0.0002}, {"issuer_id": "issuer-K104", "fund_weight": 0.1228, "benchmark_weight": 0.123, "active_weight": -0.0002}, {"issuer_id": "issuer-K105", "fund_weight": 0.1224, "benchmark_weight": 0.1228, "active_weight": -0.0004}, {"issuer_id": "issuer-K106", "fund_weight": 0.1041, "benchmark_weight": 0.1043, "active_weight": -0.0002}, {"issuer_id": "issuer-K107", "fund_weight": 0.0647, "benchmark_weight": 0.0649, "active_weight": -0.0002}, {"issuer_id": "issuer-K109", "fund_weight": 0.0636, "benchmark_weight": 0.0635, "active_weight": 0.0001}, {"issuer_id": "issuer-K108", "fund_weight": 0.0, "benchmark_weight": 0.0, "active_weight": 0.0}], "warnings": []}, "etf": {"source_ref": "passive-etf-v1", "currency": "KRW", "max_age_hours": 4, "rows": [{"observed_at": "2026-10-30T15:30:00+09:00", "available_at": "2026-10-30T17:45:00+09:00", "nav_per_share": 10000, "market_price": 9995, "bid": 9990, "ask": 10000, "shares_outstanding": 19600000, "daily_value": 4097950000, "premium_bps": -5.0, "spread_bps": 10.005002501250626, "net_assets": 196000000000.0, "shares_change": null, "estimated_flow": null, "nav_effect": null, "aum_residual": null}, {"observed_at": "2026-11-02T15:30:00+09:00", "available_at": "2026-11-02T17:45:00+09:00", "nav_per_share": 10041.6, "market_price": 10045, "bid": 10035, "ask": 10055, "shares_outstanding": 19700000, "daily_value": 5098148895, "premium_bps": 3.3859145952836203, "spread_bps": 19.91040318566451, "net_assets": 197819520000.0, "shares_change": 100000.0, "estimated_flow": 1004160000.0, "nav_effect": 815360000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-03T15:30:00+09:00", "available_at": "2026-11-03T17:45:00+09:00", "nav_per_share": 9981.4, "market_price": 9975, "bid": 9970, "ask": 9980, "shares_outstanding": 19750000, "daily_value": 6035493450, "premium_bps": -6.411926182699822, "spread_bps": 10.025062656641603, "net_assets": 197132650000.0, "shares_change": 50000.0, "estimated_flow": 499070000.0, "nav_effect": -1185940000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-04T15:30:00+09:00", "available_at": "2026-11-04T17:45:00+09:00", "nav_per_share": 10028.9, "market_price": 10030, "bid": 10025, "ask": 10035, "shares_outstanding": 19650000, "daily_value": 7047007790, "premium_bps": 1.0968301608351863, "spread_bps": 9.970089730807578, "net_assets": 197067885000.0, "shares_change": -100000.0, "estimated_flow": -1002890000.0, "nav_effect": 938125000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-05T15:30:00+09:00", "available_at": "2026-11-05T17:45:00+09:00", "nav_per_share": 10109.7, "market_price": 10105, "bid": 10100, "ask": 10110, "shares_outstanding": 19800000, "daily_value": 8085253020, "premium_bps": -4.6490004649000465, "spread_bps": 9.896091044037606, "net_assets": 200172060000.0, "shares_change": 150000.0, "estimated_flow": 1516455000.0, "nav_effect": 1587720000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-06T15:30:00+09:00", "available_at": "2026-11-06T17:45:00+09:00", "nav_per_share": 10089, "market_price": 10090, "bid": 10085, "ask": 10095, "shares_outstanding": 19750000, "daily_value": 9057338950, "premium_bps": 0.9911785112498761, "spread_bps": 9.910802775024777, "net_assets": 199257750000.0, "shares_change": -50000.0, "estimated_flow": -504450000.0, "nav_effect": -409860000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-09T15:30:00+09:00", "available_at": "2026-11-09T17:45:00+09:00", "nav_per_share": 10151.3, "market_price": 10145, "bid": 10140, "ask": 10150, "shares_outstanding": 19850000, "daily_value": 10096161970, "premium_bps": -6.206101681558027, "spread_bps": 9.857072449482503, "net_assets": 201503305000.0, "shares_change": 100000.0, "estimated_flow": 1015130000.0, "nav_effect": 1230425000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-10T15:30:00+09:00", "available_at": "2026-11-10T17:45:00+09:00", "nav_per_share": 10118.7, "market_price": 10120, "bid": 10115, "ask": 10125, "shares_outstanding": 19900000, "daily_value": 4176696040, "premium_bps": 1.2847500172947117, "spread_bps": 9.881422924901186, "net_assets": 201362130000.0, "shares_change": 50000.0, "estimated_flow": 505935000.0, "nav_effect": -647110000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-11T15:30:00+09:00", "available_at": "2026-11-11T17:45:00+09:00", "nav_per_share": 10190.4, "market_price": 10195, "bid": 10185, "ask": 10205, "shares_outstanding": 19800000, "daily_value": 5201978360, "premium_bps": 4.514052441513582, "spread_bps": 19.6174595389897, "net_assets": 201769920000.0, "shares_change": -100000.0, "estimated_flow": -1019040000.0, "nav_effect": 1426830000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-12T15:30:00+09:00", "available_at": "2026-11-12T17:45:00+09:00", "nav_per_share": 10229.6, "market_price": 10230, "bid": 10225, "ask": 10235, "shares_outstanding": 19850000, "daily_value": 6217579170, "premium_bps": 0.3910221318526629, "spread_bps": 9.775171065493646, "net_assets": 203057560000.0, "shares_change": 50000.0, "estimated_flow": 511480000.0, "nav_effect": 776160000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-13T15:30:00+09:00", "available_at": "2026-11-13T17:45:00+09:00", "nav_per_share": 10191, "market_price": 10195, "bid": 10190, "ask": 10200, "shares_outstanding": 19950000, "daily_value": 7190635450, "premium_bps": 3.9250318908841133, "spread_bps": 9.80872976949485, "net_assets": 203310450000.0, "shares_change": 100000.0, "estimated_flow": 1019100000.0, "nav_effect": -766210000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-16T15:30:00+09:00", "available_at": "2026-11-16T17:45:00+09:00", "nav_per_share": 10100.4, "market_price": 10100, "bid": 10095, "ask": 10105, "shares_outstanding": 19750000, "daily_value": 8108694100, "premium_bps": -0.3960239198447586, "spread_bps": 9.900990099009901, "net_assets": 199482900000.0, "shares_change": -200000.0, "estimated_flow": -2020080000.0, "nav_effect": -1807470000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-17T15:30:00+09:00", "available_at": "2026-11-17T17:45:00+09:00", "nav_per_share": 10143.6, "market_price": 10150, "bid": 10145, "ask": 10155, "shares_outstanding": 19700000, "daily_value": 9138775800, "premium_bps": 6.309397058243621, "spread_bps": 9.852216748768473, "net_assets": 199828920000.0, "shares_change": -50000.0, "estimated_flow": -507180000.0, "nav_effect": 853200000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-18T15:30:00+09:00", "available_at": "2026-11-18T17:45:00+09:00", "nav_per_share": 10069.5, "market_price": 10065, "bid": 10060, "ask": 10070, "shares_outstanding": 19800000, "daily_value": 10043893695, "premium_bps": -4.468940861015939, "spread_bps": 9.935419771485344, "net_assets": 199376100000.0, "shares_change": 100000.0, "estimated_flow": 1006950000.0, "nav_effect": -1459770000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-19T15:30:00+09:00", "available_at": "2026-11-19T17:45:00+09:00", "nav_per_share": 10082, "market_price": 10085, "bid": 10080, "ask": 10090, "shares_outstanding": 19900000, "daily_value": 4189651890, "premium_bps": 2.9756000793493356, "spread_bps": 9.91571641051066, "net_assets": 200631800000.0, "shares_change": 100000.0, "estimated_flow": 1008200000.0, "nav_effect": 247500000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-20T15:30:00+09:00", "available_at": "2026-11-20T17:45:00+09:00", "nav_per_share": 10166.1, "market_price": 10160, "bid": 10150, "ask": 10170, "shares_outstanding": 19950000, "daily_value": 5211724400, "premium_bps": -6.000334444870698, "spread_bps": 19.68503937007874, "net_assets": 202813695000.0, "shares_change": 50000.0, "estimated_flow": 508305000.0, "nav_effect": 1673590000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-23T15:30:00+09:00", "available_at": "2026-11-23T17:45:00+09:00", "nav_per_share": 10273.5, "market_price": 10275, "bid": 10270, "ask": 10280, "shares_outstanding": 20050000, "daily_value": 6272846400, "premium_bps": 1.4600671630895021, "spread_bps": 9.732360097323602, "net_assets": 205983675000.0, "shares_change": 100000.0, "estimated_flow": 1027350000.0, "nav_effect": 2142630000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-24T15:30:00+09:00", "available_at": "2026-11-24T17:45:00+09:00", "nav_per_share": 10209.1, "market_price": 10205, "bid": 10200, "ask": 10210, "shares_outstanding": 19900000, "daily_value": 7225415535, "premium_bps": -4.016024918944863, "spread_bps": 9.799118079372857, "net_assets": 203161090000.0, "shares_change": -150000.0, "estimated_flow": -1531365000.0, "nav_effect": -1291220000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-25T15:30:00+09:00", "available_at": "2026-11-25T17:45:00+09:00", "nav_per_share": 10237.3, "market_price": 10240, "bid": 10235, "ask": 10245, "shares_outstanding": 19950000, "daily_value": 8248913920, "premium_bps": 2.6374141619372296, "spread_bps": 9.765625, "net_assets": 204234135000.0, "shares_change": 50000.0, "estimated_flow": 511865000.0, "nav_effect": 561180000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-26T15:30:00+09:00", "available_at": "2026-11-26T17:45:00+09:00", "nav_per_share": 10288.8, "market_price": 10285, "bid": 10280, "ask": 10290, "shares_outstanding": 20000000, "daily_value": 9288270365, "premium_bps": -3.693336443511391, "spread_bps": 9.722897423432183, "net_assets": 205776000000.0, "shares_change": 50000.0, "estimated_flow": 514440000.0, "nav_effect": 1027425000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-27T15:30:00+09:00", "available_at": "2026-11-27T17:45:00+09:00", "nav_per_share": 10314.4, "market_price": 10315, "bid": 10310, "ask": 10320, "shares_outstanding": 20100000, "daily_value": 10321395300, "premium_bps": 0.581711005972233, "spread_bps": 9.694619486185168, "net_assets": 207319440000.0, "shares_change": 100000.0, "estimated_flow": 1031440000.0, "nav_effect": 512000000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-30T15:30:00+09:00", "available_at": "2026-11-30T17:45:00+09:00", "nav_per_share": 10261, "market_price": 10255, "bid": 10250, "ask": 10260, "shares_outstanding": 20000000, "daily_value": 4288138505, "premium_bps": -5.847383295975051, "spread_bps": 9.751340809361286, "net_assets": 205220000000.0, "shares_change": -100000.0, "estimated_flow": -1026100000.0, "nav_effect": -1073340000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-01T15:30:00+09:00", "available_at": "2026-12-01T17:45:00+09:00", "nav_per_share": 10212.4, "market_price": 10210, "bid": 10200, "ask": 10220, "shares_outstanding": 19950000, "daily_value": 5265113220, "premium_bps": -2.350084211350907, "spread_bps": 19.58863858961802, "net_assets": 203737380000.0, "shares_change": -50000.0, "estimated_flow": -510620000.0, "nav_effect": -972000000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-02T15:30:00+09:00", "available_at": "2026-12-02T17:45:00+09:00", "nav_per_share": 10235.2, "market_price": 10240, "bid": 10235, "ask": 10245, "shares_outstanding": 20050000, "daily_value": 6279301120, "premium_bps": 4.689698296076286, "spread_bps": 9.765625, "net_assets": 205215760000.0, "shares_change": 100000.0, "estimated_flow": 1023520000.0, "nav_effect": 454860000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-03T15:30:00+09:00", "available_at": "2026-12-03T17:45:00+09:00", "nav_per_share": 10308.8, "market_price": 10310, "bid": 10305, "ask": 10315, "shares_outstanding": 20000000, "daily_value": 7327770640, "premium_bps": 1.1640540121061618, "spread_bps": 9.699321047526674, "net_assets": 206176000000.0, "shares_change": -50000.0, "estimated_flow": -515440000.0, "nav_effect": 1475680000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T17:45:00+09:00", "nav_per_share": 10270.4, "market_price": 10275, "bid": 10270, "ask": 10280, "shares_outstanding": 20100000, "daily_value": 8305025625, "premium_bps": 4.4788907929584045, "spread_bps": 9.732360097323602, "net_assets": 206435040000.0, "shares_change": 100000.0, "estimated_flow": 1027040000.0, "nav_effect": -768000000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-07T15:30:00+09:00", "available_at": "2026-12-07T17:45:00+09:00", "nav_per_share": 10375.9, "market_price": 10375, "bid": 10370, "ask": 10380, "shares_outstanding": 20150000, "daily_value": 9397737250, "premium_bps": -0.8673946356460644, "spread_bps": 9.63855421686747, "net_assets": 209074385000.0, "shares_change": 50000.0, "estimated_flow": 518795000.0, "nav_effect": 2120550000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-08T15:30:00+09:00", "available_at": "2026-12-08T17:45:00+09:00", "nav_per_share": 10397.8, "market_price": 10405, "bid": 10400, "ask": 10410, "shares_outstanding": 20200000, "daily_value": 10439721485, "premium_bps": 6.9245417299813425, "spread_bps": 9.61076405574243, "net_assets": 210035560000.0, "shares_change": 50000.0, "estimated_flow": 519890000.0, "nav_effect": 441285000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-09T15:30:00+09:00", "available_at": "2026-12-09T17:45:00+09:00", "nav_per_share": 10362.2, "market_price": 10360, "bid": 10355, "ask": 10365, "shares_outstanding": 20100000, "daily_value": 4360192480, "premium_bps": -2.123101271930671, "spread_bps": 9.652509652509652, "net_assets": 208280220000.0, "shares_change": -100000.0, "estimated_flow": -1036220000.0, "nav_effect": -719120000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-10T15:30:00+09:00", "available_at": "2026-12-10T17:45:00+09:00", "nav_per_share": 10309.5, "market_price": 10315, "bid": 10305, "ask": 10325, "shares_outstanding": 20000000, "daily_value": 5347285685, "premium_bps": 5.334885299966051, "spread_bps": 19.389238972370336, "net_assets": 206190000000.0, "shares_change": -100000.0, "estimated_flow": -1030950000.0, "nav_effect": -1059270000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T17:45:00+09:00", "nav_per_share": 10375, "market_price": 10370, "bid": 10365, "ask": 10375, "shares_outstanding": 20000000, "daily_value": 6387194100, "premium_bps": -4.819277108433735, "spread_bps": 9.643201542912246, "net_assets": 207500000000.0, "shares_change": 0.0, "estimated_flow": 0.0, "nav_effect": 1310000000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-14T15:30:00+09:00", "available_at": "2026-12-14T17:45:00+09:00", "nav_per_share": 10329.4, "market_price": 10330, "bid": 10325, "ask": 10335, "shares_outstanding": 20050000, "daily_value": 7370052130, "premium_bps": 0.5808662652235367, "spread_bps": 9.68054211035818, "net_assets": 207104470000.0, "shares_change": 50000.0, "estimated_flow": 516470000.0, "nav_effect": -912000000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T17:45:00+09:00", "nav_per_share": 10351, "market_price": 10345, "bid": 10340, "ask": 10350, "shares_outstanding": 20150000, "daily_value": 8389712240, "premium_bps": -5.796541396966477, "spread_bps": 9.666505558240695, "net_assets": 208572650000.0, "shares_change": 100000.0, "estimated_flow": 1035100000.0, "nav_effect": 433080000.0, "aum_residual": 0.0}], "warnings": []}, "tracking": {"basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음", "source_ref": "passive-returns-v1", "frequency": "daily", "periods_per_year": 252, "count": 32, "start_at": "2026-10-30T15:30:00+09:00", "end_at": "2026-12-15T15:30:00+09:00", "nav_return": 0.03509999999999369, "index_return": 0.03560000000001495, "series": [{"at": "2026-10-30T15:30:00+09:00", "fund": 0, "benchmark": 0}, {"at": "2026-11-02T15:30:00+09:00", "fund": 0.0041599999999999415, "benchmark": 0.0041999999999999815}, {"at": "2026-11-03T15:30:00+09:00", "fund": -0.0018600000000003059, "benchmark": -0.0017999999999988026}, {"at": "2026-11-04T15:30:00+09:00", "fund": 0.0028899999999971726, "benchmark": 0.002900000000001457}, {"at": "2026-11-05T15:30:00+09:00", "fund": 0.010969999999998814, "benchmark": 0.011000000000001009}, {"at": "2026-11-06T15:30:00+09:00", "fund": 0.008899999999995023, "benchmark": 0.00900000000000456}, {"at": "2026-11-09T15:30:00+09:00", "fund": 0.01512999999999809, "benchmark": 0.015200000000009206}, {"at": "2026-11-10T15:30:00+09:00", "fund": 0.01186999999999827, "benchmark": 0.012000000000010447}, {"at": "2026-11-11T15:30:00+09:00", "fund": 0.019039999999995727, "benchmark": 0.019200000000011652}, {"at": "2026-11-12T15:30:00+09:00", "fund": 0.02295999999999765, "benchmark": 0.023100000000006782}, {"at": "2026-11-13T15:30:00+09:00", "fund": 0.019099999999995898, "benchmark": 0.01930000000001142}, {"at": "2026-11-16T15:30:00+09:00", "fund": 0.010039999999998495, "benchmark": 0.010200000000009535}, {"at": "2026-11-17T15:30:00+09:00", "fund": 0.014359999999995043, "benchmark": 0.014500000000009283}, {"at": "2026-11-18T15:30:00+09:00", "fund": 0.006949999999992684, "benchmark": 0.007100000000006101}, {"at": "2026-11-19T15:30:00+09:00", "fund": 0.008199999999989327, "benchmark": 0.008400000000010177}, {"at": "2026-11-20T15:30:00+09:00", "fund": 0.01660999999999002, "benchmark": 0.01680000000001103}, {"at": "2026-11-23T15:30:00+09:00", "fund": 0.027349999999989993, "benchmark": 0.027600000000009617}, {"at": "2026-11-24T15:30:00+09:00", "fund": 0.02090999999998755, "benchmark": 0.02120000000000677}, {"at": "2026-11-25T15:30:00+09:00", "fund": 0.023729999999991813, "benchmark": 0.024000000000007127}, {"at": "2026-11-26T15:30:00+09:00", "fund": 0.028879999999991357, "benchmark": 0.02910000000000701}, {"at": "2026-11-27T15:30:00+09:00", "fund": 0.03143999999999636, "benchmark": 0.03170000000000561}, {"at": "2026-11-30T15:30:00+09:00", "fund": 0.026099999999999346, "benchmark": 0.026400000000003088}, {"at": "2026-12-01T15:30:00+09:00", "fund": 0.021239999999999037, "benchmark": 0.021500000000007624}, {"at": "2026-12-02T15:30:00+09:00", "fund": 0.023519999999995767, "benchmark": 0.023800000000011368}, {"at": "2026-12-03T15:30:00+09:00", "fund": 0.030879999999995578, "benchmark": 0.031200000000007666}, {"at": "2026-12-04T15:30:00+09:00", "fund": 0.02703999999999529, "benchmark": 0.027400000000009417}, {"at": "2026-12-07T15:30:00+09:00", "fund": 0.03758999999999624, "benchmark": 0.03790000000001026}, {"at": "2026-12-08T15:30:00+09:00", "fund": 0.03977999999999415, "benchmark": 0.040100000000007574}, {"at": "2026-12-09T15:30:00+09:00", "fund": 0.036219999999997254, "benchmark": 0.036600000000009514}, {"at": "2026-12-10T15:30:00+09:00", "fund": 0.030949999999993816, "benchmark": 0.0313000000000101}, {"at": "2026-12-11T15:30:00+09:00", "fund": 0.03749999999999698, "benchmark": 0.03790000000000604}, {"at": "2026-12-14T15:30:00+09:00", "fund": 0.03293999999999864, "benchmark": 0.03340000000001053}, {"at": "2026-12-15T15:30:00+09:00", "fund": 0.03509999999999369, "benchmark": 0.03560000000001495}], "difference_bps": -5.000000000212612, "annual_error_bps": 6.1100183444314276}, "attribution": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "source_ref": "passive-attribution-v1", "basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음", "start_at": "2026-10-30T15:30:00+09:00", "end_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T18:00:00+09:00", "rows": [{"security_id": "K101", "name": "다온반도체", "sector": "정보기술", "fund_weight": 0.2197, "benchmark_weight": 0.22, "total_return": 0.09, "active_contribution_bps": -0.27}, {"security_id": "K102", "name": "새빛전기", "sector": "정보기술", "fund_weight": 0.1598, "benchmark_weight": 0.16, "total_return": 0.04, "active_contribution_bps": -0.08}, {"security_id": "K103", "name": "한울모빌리티", "sector": "경기소비재", "fund_weight": 0.1402, "benchmark_weight": 0.14, "total_return": 0.01, "active_contribution_bps": 0.02}, {"security_id": "K104", "name": "누리금융", "sector": "금융", "fund_weight": 0.1298, "benchmark_weight": 0.13, "total_return": -0.02, "active_contribution_bps": 0.04}, {"security_id": "K105", "name": "온결바이오", "sector": "헬스케어", "fund_weight": 0.1196, "benchmark_weight": 0.12, "total_return": 0.06, "active_contribution_bps": -0.24}, {"security_id": "K106", "name": "이음소프트", "sector": "정보기술", "fund_weight": 0.0998, "benchmark_weight": 0.1, "total_return": 0.08, "active_contribution_bps": -0.16}, {"security_id": "K107", "name": "해솔에너지", "sector": "에너지", "fund_weight": 0.0698, "benchmark_weight": 0.07, "total_return": -0.04, "active_contribution_bps": 0.08}, {"security_id": "K108", "name": "가람신소재", "sector": "소재", "fund_weight": 0.0601, "benchmark_weight": 0.06, "total_return": -0.03, "active_contribution_bps": -0.03}, {"security_id": "K109", "name": "온샘로보틱스", "sector": "산업재", "fund_weight": 0.0, "benchmark_weight": 0.0, "total_return": 0.095, "active_contribution_bps": 0.0}, {"security_id": "CASH", "name": "원화 현금", "sector": "현금", "fund_weight": 0.0012, "benchmark_weight": 0.0, "total_return": 0.0015, "active_contribution_bps": 0.018}], "sectors": [{"sector": "경기소비재", "active_contribution_bps": 0.02}, {"sector": "금융", "active_contribution_bps": 0.04}, {"sector": "산업재", "active_contribution_bps": 0.0}, {"sector": "소재", "active_contribution_bps": -0.03}, {"sector": "에너지", "active_contribution_bps": 0.08}, {"sector": "정보기술", "active_contribution_bps": -0.51}, {"sector": "헬스케어", "active_contribution_bps": -0.24}, {"sector": "현금", "active_contribution_bps": 0.018}], "summary": {"nav_return": 0.0351, "benchmark_return": 0.0356, "fund_coverage": 1.0, "benchmark_coverage": 1.0, "fund_modeled_return": 0.0355378, "benchmark_modeled_return": 0.0356, "excess_bps": -5.0, "explained_bps": -0.622, "fund_residual_bps": -4.378, "benchmark_residual_bps": 0.0, "residual_bps": -4.378}, "warnings": ["Reported and modeled returns differ. Residual causes require independent evidence."]}, "index": {"valuation_basis": "동일한 가상 평가 가격 기준, 비편입 확인 시 0", "target": "effective", "sources": {"prior_drifted": {"ref": "core-prior_drifted-v1", "available_at": "2026-12-11T15:35:00+09:00"}, "forecast": {"ref": "core-forecast-v1", "available_at": "2026-12-03T14:00:00+09:00"}, "announced": {"ref": "core-announced-v1", "available_at": "2026-12-04T16:00:00+09:00"}, "corrected": {"ref": "core-corrected-v1", "available_at": "2026-12-07T10:00:00+09:00"}, "effective": {"ref": "core-effective-v1", "available_at": "2026-12-11T15:35:00+09:00"}}, "rows": [{"security_id": "K101", "action": "reweight", "change": -0.0116, "weights": {"prior_drifted": 0.2316, "forecast": 0.223, "announced": 0.218, "corrected": 0.22, "effective": 0.22}}, {"security_id": "K102", "action": "reweight", "change": 0.004299999999999998, "weights": {"prior_drifted": 0.1607, "forecast": 0.164, "announced": 0.165, "corrected": 0.165, "effective": 0.165}}, {"security_id": "K103", "action": "unchanged", "change": 0.0, "weights": {"prior_drifted": 0.1365, "forecast": 0.1365, "announced": 0.1365, "corrected": 0.1365, "effective": 0.1365}}, {"security_id": "K104", "action": "unchanged", "change": 0.0, "weights": {"prior_drifted": 0.123, "forecast": 0.123, "announced": 0.123, "corrected": 0.123, "effective": 0.123}}, {"security_id": "K105", "action": "unchanged", "change": 0.0, "weights": {"prior_drifted": 0.1228, "forecast": 0.1228, "announced": 0.1228, "corrected": 0.1228, "effective": 0.1228}}, {"security_id": "K106", "action": "unchanged", "change": 0.0, "weights": {"prior_drifted": 0.1043, "forecast": 0.1043, "announced": 0.1043, "corrected": 0.1043, "effective": 0.1043}}, {"security_id": "K107", "action": "unchanged", "change": 0.0, "weights": {"prior_drifted": 0.0649, "forecast": 0.0649, "announced": 0.0649, "corrected": 0.0649, "effective": 0.0649}}, {"security_id": "K108", "action": "deletion", "change": -0.0562, "weights": {"prior_drifted": 0.0562, "forecast": 0.0, "announced": 0.0, "corrected": 0.0, "effective": 0.0}}, {"security_id": "K109", "action": "addition", "change": 0.0635, "weights": {"prior_drifted": 0.0, "forecast": 0.0615, "announced": 0.0655, "corrected": 0.0635, "effective": 0.0635}}], "one_way_turnover": 0.0678}, "market": {"currency": "KRW", "baseline_at": "2026-12-04T16:00:00+09:00", "current_at": "2026-12-11T16:00:00+09:00", "participation_rate": 0.1, "max_age_hours": 2, "summary": {"gross_trade_value": 28137000000.0, "covered_weight": 1.0, "covered_trade_value": 28137000000.0, "trade_coverage": 1.0, "weighted_price_return": 0.010070668658483968, "weighted_spread_change_bps": 1.8824700300261648, "days_trade_coverage": 1.0, "max_days_to_trade": 1.667879746835443, "stress_max_days_to_trade": 3.335759493670886}, "rows": [{"security_id": "K101", "weight": 0.22, "trade_value": -2407000000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 49000, "daily_value": 480000000000, "bid": 48950, "ask": 49050, "volatility": 0.22, "auction_value": 48000000000, "spread_bps": 20.408163265306126, "days_to_trade": 0.050145833333333334, "stress_days_to_trade": 0.10029166666666667}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 50000, "daily_value": 530000000000, "bid": 49950, "ask": 50050, "volatility": 0.23, "auction_value": 79500000000, "spread_bps": 20.0, "days_to_trade": 0.045415094339622646, "stress_days_to_trade": 0.09083018867924529}, "price_return": 0.020408163265306145, "daily_value_change": 0.10416666666666674, "auction_value_change": 0.65625, "spread_change_bps": -0.40816326530612557, "volatility_change": 0.010000000000000009, "days_to_trade_change": -0.004730738993710688}, {"security_id": "K102", "weight": 0.165, "trade_value": 892250000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 25800, "daily_value": 320000000000, "bid": 25750, "ask": 25850, "volatility": 0.28, "auction_value": 32000000000, "spread_bps": 38.75968992248062, "days_to_trade": 0.0278828125, "stress_days_to_trade": 0.055765625}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 25000, "daily_value": 290000000000, "bid": 24950, "ask": 25050, "volatility": 0.31, "auction_value": 43500000000, "spread_bps": 40.0, "days_to_trade": 0.030767241379310344, "stress_days_to_trade": 0.06153448275862069}, "price_return": -0.03100775193798455, "daily_value_change": -0.09375, "auction_value_change": 0.359375, "spread_change_bps": 1.240310077519382, "volatility_change": 0.02999999999999997, "days_to_trade_change": 0.0028844288793103447}, {"security_id": "K103", "weight": 0.1365, "trade_value": 0, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 78000, "daily_value": 245000000000, "bid": 77900, "ask": 78100, "volatility": 0.21, "auction_value": 24500000000, "spread_bps": 25.641025641025642, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 79000, "daily_value": 260000000000, "bid": 78900, "ask": 79100, "volatility": 0.21, "auction_value": 39000000000, "spread_bps": 25.31645569620253, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "price_return": 0.012820512820512775, "daily_value_change": 0.061224489795918435, "auction_value_change": 0.5918367346938775, "spread_change_bps": -0.32456994482311075, "volatility_change": 0.0, "days_to_trade_change": 0.0}, {"security_id": "K104", "weight": 0.123, "trade_value": 0, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 37200, "daily_value": 152000000000, "bid": 37150, "ask": 37250, "volatility": 0.16, "auction_value": 15200000000, "spread_bps": 26.881720430107528, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 36400, "daily_value": 138000000000, "bid": 36350, "ask": 36450, "volatility": 0.18, "auction_value": 20700000000, "spread_bps": 27.472527472527474, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "price_return": -0.021505376344086002, "daily_value_change": -0.09210526315789469, "auction_value_change": 0.36184210526315796, "spread_change_bps": 0.5908070424199465, "volatility_change": 0.01999999999999999, "days_to_trade_change": 0.0}, {"security_id": "K105", "weight": 0.1228, "trade_value": 0, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 81400, "daily_value": 188000000000, "bid": 81300, "ask": 81500, "volatility": 0.32, "auction_value": 18800000000, "spread_bps": 24.570024570024568, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 85800, "daily_value": 227000000000, "bid": 85700, "ask": 85900, "volatility": 0.35, "auction_value": 34050000000, "spread_bps": 23.31002331002331, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "price_return": 0.054054054054053946, "daily_value_change": 0.20744680851063824, "auction_value_change": 0.8111702127659575, "spread_change_bps": -1.260001260001257, "volatility_change": 0.02999999999999997, "days_to_trade_change": 0.0}, {"security_id": "K106", "weight": 0.1043, "trade_value": 0, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 43500, "daily_value": 183000000000, "bid": 43450, "ask": 43550, "volatility": 0.27, "auction_value": 18300000000, "spread_bps": 22.988505747126435, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 44100, "daily_value": 196000000000, "bid": 44050, "ask": 44150, "volatility": 0.28, "auction_value": 29400000000, "spread_bps": 22.675736961451246, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "price_return": 0.01379310344827589, "daily_value_change": 0.0710382513661203, "auction_value_change": 0.6065573770491803, "spread_change_bps": -0.31276878567518906, "volatility_change": 0.010000000000000009, "days_to_trade_change": 0.0}, {"security_id": "K107", "weight": 0.0649, "trade_value": 0, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 55200, "daily_value": 124000000000, "bid": 55100, "ask": 55300, "volatility": 0.24, "auction_value": 12400000000, "spread_bps": 36.231884057971016, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 54000, "daily_value": 115000000000, "bid": 53900, "ask": 54100, "volatility": 0.22, "auction_value": 17250000000, "spread_bps": 37.03703703703704, "days_to_trade": 0.0, "stress_days_to_trade": 0.0}, "price_return": -0.021739130434782594, "daily_value_change": -0.07258064516129037, "auction_value_change": 0.3911290322580645, "spread_change_bps": 0.8051529790660226, "volatility_change": -0.01999999999999999, "days_to_trade_change": 0.0}, {"security_id": "K108", "weight": 0.0, "trade_value": -11661500000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 21000, "daily_value": 125000000000, "bid": 20980, "ask": 21020, "volatility": 0.27, "auction_value": 12500000000, "spread_bps": 19.047619047619047, "days_to_trade": 0.93292, "stress_days_to_trade": 1.86584}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 20000, "daily_value": 148000000000, "bid": 19950, "ask": 20050, "volatility": 0.33, "auction_value": 22200000000, "spread_bps": 50.0, "days_to_trade": 0.7879391891891891, "stress_days_to_trade": 1.5758783783783783}, "price_return": -0.04761904761904767, "daily_value_change": 0.18399999999999994, "auction_value_change": 0.776, "spread_change_bps": 30.952380952380953, "volatility_change": 0.06, "days_to_trade_change": -0.14498081081081082}, {"security_id": "K109", "weight": 0.0635, "trade_value": 13176250000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "core-quotes-2026-12-04", "price": 58000, "daily_value": 176000000000, "bid": 57900, "ask": 58100, "volatility": 0.33, "auction_value": 17600000000, "spread_bps": 34.48275862068965, "days_to_trade": 0.7486505681818181, "stress_days_to_trade": 1.4973011363636362}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "core-quotes-2026-12-11", "price": 62500, "daily_value": 79000000000, "bid": 62300, "ask": 62700, "volatility": 0.44, "auction_value": 11850000000, "spread_bps": 64.0, "days_to_trade": 1.667879746835443, "stress_days_to_trade": 3.335759493670886}, "price_return": 0.07758620689655182, "daily_value_change": -0.5511363636363636, "auction_value_change": -0.3267045454545454, "spread_change_bps": 29.51724137931035, "volatility_change": 0.10999999999999999, "days_to_trade_change": 0.9192291786536249}], "exceptions": [], "basket_available_at": "2026-12-11T14:30:00+09:00"}, "execution": {"currency": "KRW", "nav": 207500000000, "benchmark": "가상 효력일 종가", "estimate_frozen_at": "2026-12-11T14:30:00+09:00", "reference_available_at": "2026-12-11T18:00:00+09:00", "status": "complete", "fills_complete": true, "excluded_fills": 0, "orders": [{"order_id": "o0", "security_id": "K101", "side": "sell", "quantity": 48140.0, "reference_price": 50000.0, "estimated_cost_bps": 6.0, "reference_notional": 2407000000.0, "estimated_cost": 1444200.0, "filled_quantity": 48140.0, "filled_reference_notional": 2407000000.0, "matched_estimated_cost": 1444200.0, "slippage": 2407000.0, "fees": 361050.0, "realized_cost": 2768050.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": 1323850.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 0.0696, "matched_estimated_cost_nav_bps": 0.0696, "realized_cost_nav_bps": 0.1334, "cost_variance_nav_bps": 0.0638}, {"order_id": "o1", "security_id": "K102", "side": "buy", "quantity": 35690.0, "reference_price": 25000.0, "estimated_cost_bps": 6.0, "reference_notional": 892250000.0, "estimated_cost": 535350.0, "filled_quantity": 35690.0, "filled_reference_notional": 892250000.0, "matched_estimated_cost": 535350.0, "slippage": 0.0, "fees": 133838.0, "realized_cost": 133838.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": -401512.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 0.0258, "matched_estimated_cost_nav_bps": 0.0258, "realized_cost_nav_bps": 0.006450024096385542, "cost_variance_nav_bps": -0.01934997590361446}, {"order_id": "o7", "security_id": "K108", "side": "sell", "quantity": 583075.0, "reference_price": 20000.0, "estimated_cost_bps": 12.0, "reference_notional": 11661500000.0, "estimated_cost": 13993800.0, "filled_quantity": 583075.0, "filled_reference_notional": 11661500000.0, "matched_estimated_cost": 13993800.0, "slippage": 0.0, "fees": 1749225.0, "realized_cost": 1749225.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": -12244575.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 0.6744, "matched_estimated_cost_nav_bps": 0.6744, "realized_cost_nav_bps": 0.0843, "cost_variance_nav_bps": -0.5901}, {"order_id": "o8", "security_id": "K109", "side": "buy", "quantity": 210820.0, "reference_price": 62500.0, "estimated_cost_bps": 14.0, "reference_notional": 13176250000.0, "estimated_cost": 18446750.0, "filled_quantity": 210820.0, "filled_reference_notional": 13176250000.0, "matched_estimated_cost": 18446750.0, "slippage": 21082000.0, "fees": 1976437.0, "realized_cost": 23058437.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": 4611687.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 0.889, "matched_estimated_cost_nav_bps": 0.889, "realized_cost_nav_bps": 1.1112499759036145, "cost_variance_nav_bps": 0.22224997590361445}], "totals": {"reference_notional": 28137000000.0, "filled_reference_notional": 28137000000.0, "estimated_cost": 34420100.0, "matched_estimated_cost": 34420100.0, "slippage": 23489000.0, "fees": 4220550.0, "realized_cost": 27709550.0, "coverage_pct": 100.0, "cost_variance": -6710550.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 1.6588, "matched_estimated_cost_nav_bps": 1.6588, "realized_cost_nav_bps": 1.3354, "cost_variance_nav_bps": -0.3234}}}, "report": "# ETF 운용 분석 · 패시브 · 코리아 코어 100 (KR-P100) · 사후 평가\n\n**연구 초안 · 담당자 검토 대기 · 합성 예시**\n\n추적 차이 -5.00 bp · 추적오차 6.11 bp · 단일 기간 기여도 잔차 -4.38 bp · 액티브 셰어 0.15% · 마지막 관측 괴리율 -5.80 bp · 추종지수 편도 회전율 6.78% · 관측 종목 최장 소요 기간 1.67거래일 · 체결분 실현−예상 비용 -0.32 bp (NAV)\n\n분석 기준 2026-12-15T18:00:00+09:00 · 발표 2026-12-04T16:00:00+09:00 · 효력 발생 2026-12-11T15:30:00+09:00\n\n추종지수 KOREA 100 TR · 운용 목적 국내 주식 총수익지수 추종 및 리밸런싱 비용 관리 · 통화 KRW · 환헤지 없음\n\n작성 demo-passive · 검토 demo-reviewer\n\n**해당 항목 판단 보류.** 검토자는 아래 예외의 영향과 누락 자료를 확인해 주세요.\n\n- 주의 · Reported and modeled returns differ. Residual causes require independent evidence.\n\n금액은 보고 통화 기준입니다. — 표시는 자료가 없거나 산출할 수 없는 값입니다.\n\n## 포트폴리오 구성\n\n관측 2026-12-15T15:30:00+09:00 · 근거 passive-positions-v1\n\n현금 제외 보유 종목은 8개입니다. 현금 비중은 펀드 0.12%, 추종지수 0.00%입니다. 현금을 포함한 종목별 비중 차이의 절댓값 합계 절반(액티브 셰어)은 **0.15%**, 중복 비중은 **99.85%**입니다.\n\n최대 비중 발행사는 issuer-K101이며 펀드 비중은 21.97%입니다.\n\n| 업종 | 펀드 | 추종지수 | 펀드−지수 |\n|---|---|---|---|\n| 정보기술 | 48.86% | 48.93% | -0.07%p |\n| 경기소비재 | 13.67% | 13.65% | +0.02%p |\n| 금융 | 12.28% | 12.30% | -0.02%p |\n| 헬스케어 | 12.24% | 12.28% | -0.04%p |\n| 에너지 | 6.47% | 6.49% | -0.02%p |\n| 산업재 | 6.36% | 6.35% | +0.01%p |\n| 현금 | 0.12% | 0.00% | +0.12%p |\n| 소재 | 0.00% | 0.00% | +0.00%p |\n\n| 종목 | 식별자 | 업종 | 펀드 | 추종지수 | 펀드−지수 |\n|---|---|---|---|---|---|\n| 다온반도체 | K101 | 정보기술 | 21.97% | 22.00% | -0.03%p |\n| 새빛전기 | K102 | 정보기술 | 16.48% | 16.50% | -0.02%p |\n| 한울모빌리티 | K103 | 경기소비재 | 13.67% | 13.65% | +0.02%p |\n| 누리금융 | K104 | 금융 | 12.28% | 12.30% | -0.02%p |\n| 온결바이오 | K105 | 헬스케어 | 12.24% | 12.28% | -0.04%p |\n| 이음소프트 | K106 | 정보기술 | 10.41% | 10.43% | -0.02%p |\n| 해솔에너지 | K107 | 에너지 | 6.47% | 6.49% | -0.02%p |\n| 가람신소재 | K108 | 소재 | 0.00% | 0.00% | +0.00%p |\n| 온샘로보틱스 | K109 | 산업재 | 6.36% | 6.35% | +0.01%p |\n| 원화 현금 | CASH | 현금 | 0.12% | 0.00% | +0.12%p |\n\n## ETF 거래 여건과 자금 흐름\n\n근거 passive-etf-v1 · 자료 유효 기간 4.00시간\n\n괴리율은 시장가격과 좌당 NAV의 차이를 NAV로 나눈 값입니다. 양수는 할증, 음수는 할인을 뜻합니다. 호가 스프레드는 매수·매도 호가 중간값 기준입니다.\n\n| 관측 시각 | 좌당 NAV | 시장가격 | 괴리율 | 호가 스프레드 | 일 거래대금 |\n|---|---|---|---|---|---|\n| 2026-10-30T15:30:00+09:00 | 10,000 | 9,995 | -5.00 bp | 10.01 bp | 4,097,950,000 |\n| 2026-11-02T15:30:00+09:00 | 10,041.60 | 10,045 | +3.39 bp | 19.91 bp | 5,098,148,895 |\n| 2026-11-03T15:30:00+09:00 | 9,981.40 | 9,975 | -6.41 bp | 10.03 bp | 6,035,493,450 |\n| 2026-11-04T15:30:00+09:00 | 10,028.90 | 10,030 | +1.10 bp | 9.97 bp | 7,047,007,790 |\n| 2026-11-05T15:30:00+09:00 | 10,109.70 | 10,105 | -4.65 bp | 9.90 bp | 8,085,253,020 |\n| 2026-11-06T15:30:00+09:00 | 10,089 | 10,090 | +0.99 bp | 9.91 bp | 9,057,338,950 |\n| 2026-11-09T15:30:00+09:00 | 10,151.30 | 10,145 | -6.21 bp | 9.86 bp | 10,096,161,970 |\n| 2026-11-10T15:30:00+09:00 | 10,118.70 | 10,120 | +1.28 bp | 9.88 bp | 4,176,696,040 |\n| 2026-11-11T15:30:00+09:00 | 10,190.40 | 10,195 | +4.51 bp | 19.62 bp | 5,201,978,360 |\n| 2026-11-12T15:30:00+09:00 | 10,229.60 | 10,230 | +0.39 bp | 9.78 bp | 6,217,579,170 |\n| 2026-11-13T15:30:00+09:00 | 10,191 | 10,195 | +3.93 bp | 9.81 bp | 7,190,635,450 |\n| 2026-11-16T15:30:00+09:00 | 10,100.40 | 10,100 | -0.40 bp | 9.90 bp | 8,108,694,100 |\n| 2026-11-17T15:30:00+09:00 | 10,143.60 | 10,150 | +6.31 bp | 9.85 bp | 9,138,775,800 |\n| 2026-11-18T15:30:00+09:00 | 10,069.50 | 10,065 | -4.47 bp | 9.94 bp | 10,043,893,695 |\n| 2026-11-19T15:30:00+09:00 | 10,082 | 10,085 | +2.98 bp | 9.92 bp | 4,189,651,890 |\n| 2026-11-20T15:30:00+09:00 | 10,166.10 | 10,160 | -6.00 bp | 19.69 bp | 5,211,724,400 |\n| 2026-11-23T15:30:00+09:00 | 10,273.50 | 10,275 | +1.46 bp | 9.73 bp | 6,272,846,400 |\n| 2026-11-24T15:30:00+09:00 | 10,209.10 | 10,205 | -4.02 bp | 9.80 bp | 7,225,415,535 |\n| 2026-11-25T15:30:00+09:00 | 10,237.30 | 10,240 | +2.64 bp | 9.77 bp | 8,248,913,920 |\n| 2026-11-26T15:30:00+09:00 | 10,288.80 | 10,285 | -3.69 bp | 9.72 bp | 9,288,270,365 |\n| 2026-11-27T15:30:00+09:00 | 10,314.40 | 10,315 | +0.58 bp | 9.69 bp | 10,321,395,300 |\n| 2026-11-30T15:30:00+09:00 | 10,261 | 10,255 | -5.85 bp | 9.75 bp | 4,288,138,505 |\n| 2026-12-01T15:30:00+09:00 | 10,212.40 | 10,210 | -2.35 bp | 19.59 bp | 5,265,113,220 |\n| 2026-12-02T15:30:00+09:00 | 10,235.20 | 10,240 | +4.69 bp | 9.77 bp | 6,279,301,120 |\n| 2026-12-03T15:30:00+09:00 | 10,308.80 | 10,310 | +1.16 bp | 9.70 bp | 7,327,770,640 |\n| 2026-12-04T15:30:00+09:00 | 10,270.40 | 10,275 | +4.48 bp | 9.73 bp | 8,305,025,625 |\n| 2026-12-07T15:30:00+09:00 | 10,375.90 | 10,375 | -0.87 bp | 9.64 bp | 9,397,737,250 |\n| 2026-12-08T15:30:00+09:00 | 10,397.80 | 10,405 | +6.92 bp | 9.61 bp | 10,439,721,485 |\n| 2026-12-09T15:30:00+09:00 | 10,362.20 | 10,360 | -2.12 bp | 9.65 bp | 4,360,192,480 |\n| 2026-12-10T15:30:00+09:00 | 10,309.50 | 10,315 | +5.33 bp | 19.39 bp | 5,347,285,685 |\n| 2026-12-11T15:30:00+09:00 | 10,375 | 10,370 | -4.82 bp | 9.64 bp | 6,387,194,100 |\n| 2026-12-14T15:30:00+09:00 | 10,329.40 | 10,330 | +0.58 bp | 9.68 bp | 7,370,052,130 |\n| 2026-12-15T15:30:00+09:00 | 10,351 | 10,345 | -5.80 bp | 9.67 bp | 8,389,712,240 |\n\n연속한 두 관측 시점 간 상장 좌수 변화에 기말 좌당 NAV를 곱해 순유입액을 추정합니다. 분할 등으로 좌수 기준이 달라졌는지 확인하세요. 실제 설정·환매액은 별도 대사가 필요합니다. 좌당 NAV 변동 효과에는 분배락이 포함될 수 있습니다.\n\n| 관측 시각 | 상장 좌수 | 순자산 | 좌수 변화 | 추정 순유입 | 좌당 NAV 변동 효과 | 잔차 |\n|---|---|---|---|---|---|---|\n| 2026-10-30T15:30:00+09:00 | 19,600,000 | 196,000,000,000 | — | — | — | — |\n| 2026-11-02T15:30:00+09:00 | 19,700,000 | 197,819,520,000 | +100,000 | +1,004,160,000 | +815,360,000 | +0 |\n| 2026-11-03T15:30:00+09:00 | 19,750,000 | 197,132,650,000 | +50,000 | +499,070,000 | -1,185,940,000 | +0 |\n| 2026-11-04T15:30:00+09:00 | 19,650,000 | 197,067,885,000 | -100,000 | -1,002,890,000 | +938,125,000 | +0 |\n| 2026-11-05T15:30:00+09:00 | 19,800,000 | 200,172,060,000 | +150,000 | +1,516,455,000 | +1,587,720,000 | +0 |\n| 2026-11-06T15:30:00+09:00 | 19,750,000 | 199,257,750,000 | -50,000 | -504,450,000 | -409,860,000 | +0 |\n| 2026-11-09T15:30:00+09:00 | 19,850,000 | 201,503,305,000 | +100,000 | +1,015,130,000 | +1,230,425,000 | +0 |\n| 2026-11-10T15:30:00+09:00 | 19,900,000 | 201,362,130,000 | +50,000 | +505,935,000 | -647,110,000 | +0 |\n| 2026-11-11T15:30:00+09:00 | 19,800,000 | 201,769,920,000 | -100,000 | -1,019,040,000 | +1,426,830,000 | +0 |\n| 2026-11-12T15:30:00+09:00 | 19,850,000 | 203,057,560,000 | +50,000 | +511,480,000 | +776,160,000 | +0 |\n| 2026-11-13T15:30:00+09:00 | 19,950,000 | 203,310,450,000 | +100,000 | +1,019,100,000 | -766,210,000 | +0 |\n| 2026-11-16T15:30:00+09:00 | 19,750,000 | 199,482,900,000 | -200,000 | -2,020,080,000 | -1,807,470,000 | +0 |\n| 2026-11-17T15:30:00+09:00 | 19,700,000 | 199,828,920,000 | -50,000 | -507,180,000 | +853,200,000 | +0 |\n| 2026-11-18T15:30:00+09:00 | 19,800,000 | 199,376,100,000 | +100,000 | +1,006,950,000 | -1,459,770,000 | +0 |\n| 2026-11-19T15:30:00+09:00 | 19,900,000 | 200,631,800,000 | +100,000 | +1,008,200,000 | +247,500,000 | +0 |\n| 2026-11-20T15:30:00+09:00 | 19,950,000 | 202,813,695,000 | +50,000 | +508,305,000 | +1,673,590,000 | +0 |\n| 2026-11-23T15:30:00+09:00 | 20,050,000 | 205,983,675,000 | +100,000 | +1,027,350,000 | +2,142,630,000 | +0 |\n| 2026-11-24T15:30:00+09:00 | 19,900,000 | 203,161,090,000 | -150,000 | -1,531,365,000 | -1,291,220,000 | +0 |\n| 2026-11-25T15:30:00+09:00 | 19,950,000 | 204,234,135,000 | +50,000 | +511,865,000 | +561,180,000 | +0 |\n| 2026-11-26T15:30:00+09:00 | 20,000,000 | 205,776,000,000 | +50,000 | +514,440,000 | +1,027,425,000 | +0 |\n| 2026-11-27T15:30:00+09:00 | 20,100,000 | 207,319,440,000 | +100,000 | +1,031,440,000 | +512,000,000 | +0 |\n| 2026-11-30T15:30:00+09:00 | 20,000,000 | 205,220,000,000 | -100,000 | -1,026,100,000 | -1,073,340,000 | +0 |\n| 2026-12-01T15:30:00+09:00 | 19,950,000 | 203,737,380,000 | -50,000 | -510,620,000 | -972,000,000 | +0 |\n| 2026-12-02T15:30:00+09:00 | 20,050,000 | 205,215,760,000 | +100,000 | +1,023,520,000 | +454,860,000 | +0 |\n| 2026-12-03T15:30:00+09:00 | 20,000,000 | 206,176,000,000 | -50,000 | -515,440,000 | +1,475,680,000 | +0 |\n| 2026-12-04T15:30:00+09:00 | 20,100,000 | 206,435,040,000 | +100,000 | +1,027,040,000 | -768,000,000 | +0 |\n| 2026-12-07T15:30:00+09:00 | 20,150,000 | 209,074,385,000 | +50,000 | +518,795,000 | +2,120,550,000 | +0 |\n| 2026-12-08T15:30:00+09:00 | 20,200,000 | 210,035,560,000 | +50,000 | +519,890,000 | +441,285,000 | +0 |\n| 2026-12-09T15:30:00+09:00 | 20,100,000 | 208,280,220,000 | -100,000 | -1,036,220,000 | -719,120,000 | +0 |\n| 2026-12-10T15:30:00+09:00 | 20,000,000 | 206,190,000,000 | -100,000 | -1,030,950,000 | -1,059,270,000 | +0 |\n| 2026-12-11T15:30:00+09:00 | 20,000,000 | 207,500,000,000 | +0 | +0 | +1,310,000,000 | +0 |\n| 2026-12-14T15:30:00+09:00 | 20,050,000 | 207,104,470,000 | +50,000 | +516,470,000 | -912,000,000 | +0 |\n| 2026-12-15T15:30:00+09:00 | 20,150,000 | 208,572,650,000 | +100,000 | +1,035,100,000 | +433,080,000 | +0 |\n\n## 벤치마크 추적\n\n2026-10-30T15:30:00+09:00 → 2026-12-15T15:30:00+09:00 · 원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음 · daily 32개 구간 · 연 252회 기준 · 근거 passive-returns-v1\n\n누적수익률은 NAV 기준 3.51%, 지수 기준 3.56%입니다. **추적 차이(NAV−지수) -5.00 bp**\n\n**추적오차 6.11 bp** · 각 구간의 펀드와 지수 수익률 차이에 대한 표본 표준편차를 연율화했습니다.\n\n## 단일 기간 추적 차이 기여도\n\n2026-10-30T15:30:00+09:00 → 2026-12-15T15:30:00+09:00 · 원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음 · 근거 passive-attribution-v1\n\nNAV 수익률 3.51% · 지수 수익률 3.56% · **추적 차이(NAV−지수) -5.00 bp**\n\n기초 비중 차이로 설명되는 기여도는 -0.62 bp, 잔차는 -4.38 bp입니다.\n\n자료가 있는 기초 비중은 현금을 포함해 펀드 100.00%, 지수 100.00%입니다. 종목별 기여도는 펀드와 지수의 기초 비중 차이에 해당 종목의 총수익률을 곱해 계산합니다.\n\n| 업종 | 기여도 |\n|---|---|\n| 경기소비재 | +0.02 bp |\n| 금융 | +0.04 bp |\n| 산업재 | +0.00 bp |\n| 소재 | -0.03 bp |\n| 에너지 | +0.08 bp |\n| 정보기술 | -0.51 bp |\n| 헬스케어 | -0.24 bp |\n| 현금 | +0.02 bp |\n\n| 종목 | 식별자 | 펀드 기초 비중 | 지수 기초 비중 | 총수익률 | 기여도 |\n|---|---|---|---|---|---|\n| 다온반도체 | K101 | 21.97% | 22.00% | +9.00% | -0.27 bp |\n| 새빛전기 | K102 | 15.98% | 16.00% | +4.00% | -0.08 bp |\n| 한울모빌리티 | K103 | 14.02% | 14.00% | +1.00% | +0.02 bp |\n| 누리금융 | K104 | 12.98% | 13.00% | -2.00% | +0.04 bp |\n| 온결바이오 | K105 | 11.96% | 12.00% | +6.00% | -0.24 bp |\n| 이음소프트 | K106 | 9.98% | 10.00% | +8.00% | -0.16 bp |\n| 해솔에너지 | K107 | 6.98% | 7.00% | -4.00% | +0.08 bp |\n| 가람신소재 | K108 | 6.01% | 6.00% | -3.00% | -0.03 bp |\n| 온샘로보틱스 | K109 | 0.00% | 0.00% | +9.50% | +0.00 bp |\n| 원화 현금 | CASH | 0.12% | 0.00% | +0.15% | +0.02 bp |\n\n공식 수익률에서 기초 비중으로 계산한 수익률을 뺀 값은 펀드 -4.38 bp, 지수 +0.00 bp입니다. 두 값의 차이가 잔차입니다. 원인은 별도 근거가 필요합니다.\n\n## 리밸런싱\n\n### 추종지수 변경\n\n동일한 가상 평가 가격 기준, 비편입 확인 시 0 · 변경 전과 효력 발생 시점의 비중을 비교한 편도 회전율 **6.78%**\n\n| 종목 | 구분 | 변경 전 | 예상 | 발표 | 정정 | 효력 발생 | 변동폭 |\n|---|---|---|---|---|---|---|---|\n| K101 | 비중 조정 | 23.16% | 22.30% | 21.80% | 22.00% | 22.00% | -1.16%p |\n| K102 | 비중 조정 | 16.07% | 16.40% | 16.50% | 16.50% | 16.50% | +0.43%p |\n| K103 | 유지 | 13.65% | 13.65% | 13.65% | 13.65% | 13.65% | +0.00%p |\n| K104 | 유지 | 12.30% | 12.30% | 12.30% | 12.30% | 12.30% | +0.00%p |\n| K105 | 유지 | 12.28% | 12.28% | 12.28% | 12.28% | 12.28% | +0.00%p |\n| K106 | 유지 | 10.43% | 10.43% | 10.43% | 10.43% | 10.43% | +0.00%p |\n| K107 | 유지 | 6.49% | 6.49% | 6.49% | 6.49% | 6.49% | +0.00%p |\n| K108 | 편출 | 5.62% | 0.00% | 0.00% | 0.00% | 0.00% | -5.62%p |\n| K109 | 편입 | 0.00% | 6.15% | 6.55% | 6.35% | 6.35% | +6.35%p |\n\n### 시장 상황 변화\n\n2026-12-04T16:00:00+09:00 → 2026-12-11T16:00:00+09:00\n\n두 시점 모두 관측한 종목의 비중은 바스켓 기준 **100.00%**, 예상 매수·매도 금액 합계 기준 **100.00%**입니다. 해당 종목의 비중으로 가중한 가격수익률은 +1.01%, 호가 스프레드 변화는 +1.88 bp입니다.\n\n거래 참여율 10.00% 가정 시 추정 가능한 종목의 최장 소요 기간은 현재 **1.67거래일**, 일 거래대금이 절반으로 줄면 **3.34거래일**입니다. 소요 기간을 추정할 수 있는 금액은 총예상 매매대금의 100.00%입니다.\n\n양 시점에 같은 바스켓을 적용한 비교입니다. 바스켓 확정 시각은 2026-12-11T14:30:00+09:00입니다. 예상 매매액은 매수를 양수, 매도를 음수로 표시합니다.\n\n| 종목 | 예상 매매액 | 가격수익률 | 일 거래대금 변화 | 스프레드 변화 | 변동성 변화 | 종가 동시호가 거래대금 변화 | 기준 일수 | 현재 일수 |\n|---|---|---|---|---|---|---|---|---|\n| K101 | -2,407,000,000 | +2.04% | +10.42% | -0.41 bp | +1.00%p | +65.62% | 0.05 | 0.05 |\n| K102 | +892,250,000 | -3.10% | -9.38% | +1.24 bp | +3.00%p | +35.94% | 0.03 | 0.03 |\n| K103 | +0 | +1.28% | +6.12% | -0.32 bp | +0.00%p | +59.18% | 0.00 | 0.00 |\n| K104 | +0 | -2.15% | -9.21% | +0.59 bp | +2.00%p | +36.18% | 0.00 | 0.00 |\n| K105 | +0 | +5.41% | +20.74% | -1.26 bp | +3.00%p | +81.12% | 0.00 | 0.00 |\n| K106 | +0 | +1.38% | +7.10% | -0.31 bp | +1.00%p | +60.66% | 0.00 | 0.00 |\n| K107 | +0 | -2.17% | -7.26% | +0.81 bp | -2.00%p | +39.11% | 0.00 | 0.00 |\n| K108 | -11,661,500,000 | -4.76% | +18.40% | +30.95 bp | +6.00%p | +77.60% | 0.93 | 0.79 |\n| K109 | +13,176,250,000 | +7.76% | -55.11% | +29.52 bp | +11.00%p | -32.67% | 0.75 | 1.67 |\n\n### 체결 비용 평가\n\n**전량 체결** · 기준가 가상 효력일 종가 · 주문 기준금액 대비 확인된 체결 비율 100.00% · NAV 207,500,000,000\n\n예상 비용률 확정 2026-12-11T14:30:00+09:00 · 기준가 및 NAV 확인 2026-12-11T18:00:00+09:00\n\n체결분의 예상 비용은 34,420,100, 실현 비용은 27,709,550입니다. 차이는 **-6,710,550** (NAV 대비 -0.32 bp)입니다. 양수는 비용 초과를 뜻합니다. 대사 잔차는 0.00입니다.\n\n| 주문 | 종목 | 방향 | 체결 수량 | 미체결 수량 | 체결분 예상 비용 | 가격 차이 비용 | 수수료 | 실현 비용 | 실현−예상 |\n|---|---|---|---|---|---|---|---|---|---|\n| o0 | K101 | 매도 | 48,140 | 0 | 1,444,200 | 2,407,000 | 361,050 | 2,768,050 | +1,323,850 |\n| o1 | K102 | 매수 | 35,690 | 0 | 535,350 | 0 | 133,838 | 133,838 | -401,512 |\n| o7 | K108 | 매도 | 583,075 | 0 | 13,993,800 | 0 | 1,749,225 | 1,749,225 | -12,244,575 |\n| o8 | K109 | 매수 | 210,820 | 0 | 18,446,750 | 21,082,000 | 1,976,437 | 23,058,437 | +4,611,687 |\n\n---\n\n사례 DEMO-passive-202612 · 실행 demo-passive-v1 · 버전 0.2.0 · 입력 synthetic-passive-v1\n\n세부 수치와 근거는 `result.json`에서 확인할 수 있습니다.\n", "refs": ["core-announced-v1", "core-corrected-v1", "core-effective-v1", "core-forecast-v1", "core-prior_drifted-v1", "core-quotes-2026-12-04", "core-quotes-2026-12-11", "passive-attribution-v1", "passive-etf-v1", "passive-positions-v1", "passive-returns-v1", "synthetic-passive-v1"], "notes": [], "reviews": []}, {"result": {"case_id": "DEMO-active-202612", "run_id": "demo-active-v1", "context": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "fund_id": "KR-A100", "fund_name": "코리아 퀄리티 액티브", "strategy": "active", "data_kind": "synthetic", "phase": "monitor", "mandate": "수익성·현금흐름이 우수한 국내 주식으로 비교지수 초과수익 추구", "hedge_policy": "없음", "owner": "demo-active", "reviewer": "demo-reviewer", "as_of": "2026-12-15T18:00:00+09:00", "input_ref": "synthetic-active-v1"}, "version": "0.2.0", "input_sha256": "e050cc52fd1ab691c4ceb58c701a4d2eba50a0f7fdf59b7f6e4f3a4d8a3d5a05", "checks_failed": {}, "warnings": ["Reported and modeled returns differ. Residual causes require independent evidence."], "review_status": "pending", "portfolio": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "source_ref": "active-positions-v1", "observed_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T18:00:00+09:00", "strategy": "active", "rows": [{"security_id": "K101", "name": "다온반도체", "sector": "정보기술", "issuer_id": "issuer-K101", "is_cash": false, "fund_weight": 0.25, "benchmark_weight": 0.22, "target_weight": 0.24, "rationale": "현금흐름 개선 기대를 유지하되 단일 종목 집중도를 낮춘다.", "active_weight": 0.03, "target_gap": -0.01}, {"security_id": "K102", "name": "새빛전기", "sector": "정보기술", "issuer_id": "issuer-K102", "is_cash": false, "fund_weight": 0.17, "benchmark_weight": 0.165, "target_weight": 0.17, "rationale": "수주 잔고가 매출로 전환되는지 확인하며 비중을 유지한다.", "active_weight": 0.005, "target_gap": 0.0}, {"security_id": "K103", "name": "한울모빌리티", "sector": "경기소비재", "issuer_id": "issuer-K103", "is_cash": false, "fund_weight": 0.08, "benchmark_weight": 0.1365, "target_weight": 0.08, "rationale": "판촉비 증가에 따른 수익성 하락 위험을 반영한다.", "active_weight": -0.0565, "target_gap": 0.0}, {"security_id": "K104", "name": "누리금융", "sector": "금융", "issuer_id": "issuer-K104", "is_cash": false, "fund_weight": 0.1, "benchmark_weight": 0.123, "target_weight": 0.09, "rationale": "대손비용 증가 가능성을 반영해 비중 축소를 검토한다.", "active_weight": -0.023, "target_gap": -0.01}, {"security_id": "K105", "name": "온결바이오", "sector": "헬스케어", "issuer_id": "issuer-K105", "is_cash": false, "fund_weight": 0.15, "benchmark_weight": 0.1228, "target_weight": 0.16, "rationale": "반복 매출 비중 확대를 가정해 추가 편입을 검토한다.", "active_weight": 0.0272, "target_gap": 0.01}, {"security_id": "K106", "name": "이음소프트", "sector": "정보기술", "issuer_id": "issuer-K106", "is_cash": false, "fund_weight": 0.12, "benchmark_weight": 0.1043, "target_weight": 0.13, "rationale": "구독 갱신율 상승이 이어지면 영업이익률 개선을 기대한다.", "active_weight": 0.0157, "target_gap": 0.01}, {"security_id": "K107", "name": "해솔에너지", "sector": "에너지", "issuer_id": "issuer-K107", "is_cash": false, "fund_weight": 0.03, "benchmark_weight": 0.0649, "target_weight": 0.03, "rationale": "원재료 가격 민감도를 줄이기 위해 낮은 비중을 유지한다.", "active_weight": -0.0349, "target_gap": 0.0}, {"security_id": "K108", "name": "가람신소재", "sector": "소재", "issuer_id": "issuer-K108", "is_cash": false, "fund_weight": 0.0, "benchmark_weight": 0.0, "target_weight": 0.0, "rationale": "원가 부담이 완화될 때까지 재편입을 보류한다.", "active_weight": 0.0, "target_gap": 0.0}, {"security_id": "K109", "name": "온샘로보틱스", "sector": "산업재", "issuer_id": "issuer-K109", "is_cash": false, "fund_weight": 0.08, "benchmark_weight": 0.0635, "target_weight": 0.08, "rationale": "자동화 수요 증가를 가정하되 신규 수주 추이를 확인한다.", "active_weight": 0.0165, "target_gap": 0.0}, {"security_id": "CASH", "name": "원화 현금", "sector": "현금", "issuer_id": "issuer-CASH", "is_cash": true, "fund_weight": 0.02, "benchmark_weight": 0.0, "target_weight": 0.02, "rationale": "환매 대응을 위한 현금 비중을 유지한다.", "active_weight": 0.02, "target_gap": 0.0}], "summary": {"active_share": 0.1144, "overlap": 0.8856, "top_issuer_id": "issuer-K101", "top_issuer_weight": 0.25, "cash_weight": 0.02, "benchmark_cash_weight": 0.0, "holding_count": 8, "target_turnover": 0.02}, "sectors": [{"sector": "정보기술", "fund_weight": 0.54, "benchmark_weight": 0.4893, "active_weight": 0.0507}, {"sector": "헬스케어", "fund_weight": 0.15, "benchmark_weight": 0.1228, "active_weight": 0.0272}, {"sector": "금융", "fund_weight": 0.1, "benchmark_weight": 0.123, "active_weight": -0.023}, {"sector": "경기소비재", "fund_weight": 0.08, "benchmark_weight": 0.1365, "active_weight": -0.0565}, {"sector": "산업재", "fund_weight": 0.08, "benchmark_weight": 0.0635, "active_weight": 0.0165}, {"sector": "에너지", "fund_weight": 0.03, "benchmark_weight": 0.0649, "active_weight": -0.0349}, {"sector": "현금", "fund_weight": 0.02, "benchmark_weight": 0.0, "active_weight": 0.02}, {"sector": "소재", "fund_weight": 0.0, "benchmark_weight": 0.0, "active_weight": 0.0}], "issuers": [{"issuer_id": "issuer-K101", "fund_weight": 0.25, "benchmark_weight": 0.22, "active_weight": 0.03}, {"issuer_id": "issuer-K102", "fund_weight": 0.17, "benchmark_weight": 0.165, "active_weight": 0.005}, {"issuer_id": "issuer-K105", "fund_weight": 0.15, "benchmark_weight": 0.1228, "active_weight": 0.0272}, {"issuer_id": "issuer-K106", "fund_weight": 0.12, "benchmark_weight": 0.1043, "active_weight": 0.0157}, {"issuer_id": "issuer-K104", "fund_weight": 0.1, "benchmark_weight": 0.123, "active_weight": -0.023}, {"issuer_id": "issuer-K103", "fund_weight": 0.08, "benchmark_weight": 0.1365, "active_weight": -0.0565}, {"issuer_id": "issuer-K109", "fund_weight": 0.08, "benchmark_weight": 0.0635, "active_weight": 0.0165}, {"issuer_id": "issuer-K107", "fund_weight": 0.03, "benchmark_weight": 0.0649, "active_weight": -0.0349}, {"issuer_id": "issuer-K108", "fund_weight": 0.0, "benchmark_weight": 0.0, "active_weight": 0.0}], "warnings": []}, "etf": {"source_ref": "active-etf-v1", "currency": "KRW", "max_age_hours": 4, "rows": [{"observed_at": "2026-10-30T15:30:00+09:00", "available_at": "2026-10-30T17:45:00+09:00", "nav_per_share": 10000, "market_price": 9990, "bid": 9980, "ask": 10000, "shares_outstanding": 19800000, "daily_value": 4095900000, "premium_bps": -10.0, "spread_bps": 20.02002002002002, "net_assets": 198000000000.0, "shares_change": null, "estimated_flow": null, "nav_effect": null, "aum_residual": null}, {"observed_at": "2026-11-02T15:30:00+09:00", "available_at": "2026-11-02T17:45:00+09:00", "nav_per_share": 10030, "market_price": 10035, "bid": 10020, "ask": 10050, "shares_outstanding": 19900000, "daily_value": 5093073585, "premium_bps": 4.985044865403789, "spread_bps": 29.895366218236173, "net_assets": 199597000000.0, "shares_change": 100000.0, "estimated_flow": 1003000000.0, "nav_effect": 594000000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-03T15:30:00+09:00", "available_at": "2026-11-03T17:45:00+09:00", "nav_per_share": 9978, "market_price": 9970, "bid": 9960, "ask": 9980, "shares_outstanding": 19950000, "daily_value": 6032468140, "premium_bps": -8.017638805371819, "spread_bps": 20.060180541624874, "net_assets": 199061100000.0, "shares_change": 50000.0, "estimated_flow": 498900000.0, "nav_effect": -1034800000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-04T15:30:00+09:00", "available_at": "2026-11-04T17:45:00+09:00", "nav_per_share": 10040, "market_price": 10045, "bid": 10035, "ask": 10055, "shares_outstanding": 19850000, "daily_value": 7057546685, "premium_bps": 4.9800796812749, "spread_bps": 19.91040318566451, "net_assets": 199294000000.0, "shares_change": -100000.0, "estimated_flow": -1004000000.0, "nav_effect": 1236900000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-05T15:30:00+09:00", "available_at": "2026-11-05T17:45:00+09:00", "nav_per_share": 10141, "market_price": 10130, "bid": 10120, "ask": 10140, "shares_outstanding": 20000000, "daily_value": 8105256120, "premium_bps": -10.847056503303422, "spread_bps": 19.743336623889437, "net_assets": 202820000000.0, "shares_change": 150000.0, "estimated_flow": 1521150000.0, "nav_effect": 2004850000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-06T15:30:00+09:00", "available_at": "2026-11-06T17:45:00+09:00", "nav_per_share": 10107, "market_price": 10110, "bid": 10100, "ask": 10120, "shares_outstanding": 19950000, "daily_value": 9075292050, "premium_bps": 2.9682398337785694, "spread_bps": 19.782393669634025, "net_assets": 201634650000.0, "shares_change": -50000.0, "estimated_flow": -505350000.0, "nav_effect": -680000000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-09T15:30:00+09:00", "available_at": "2026-11-09T17:45:00+09:00", "nav_per_share": 10175, "market_price": 10160, "bid": 10150, "ask": 10170, "shares_outstanding": 20050000, "daily_value": 10111089760, "premium_bps": -14.742014742014742, "spread_bps": 19.68503937007874, "net_assets": 204008750000.0, "shares_change": 100000.0, "estimated_flow": 1017500000.0, "nav_effect": 1356600000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-10T15:30:00+09:00", "available_at": "2026-11-10T17:45:00+09:00", "nav_per_share": 10134, "market_price": 10135, "bid": 10125, "ask": 10145, "shares_outstanding": 20100000, "daily_value": 4182886795, "premium_bps": 0.9867771857114663, "spread_bps": 19.73359644795264, "net_assets": 203693400000.0, "shares_change": 50000.0, "estimated_flow": 506700000.0, "nav_effect": -822050000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-11T15:30:00+09:00", "available_at": "2026-11-11T17:45:00+09:00", "nav_per_share": 10191, "market_price": 10205, "bid": 10190, "ask": 10220, "shares_outstanding": 20000000, "daily_value": 5207080840, "premium_bps": 13.737611618094396, "spread_bps": 29.39735423811857, "net_assets": 203820000000.0, "shares_change": -100000.0, "estimated_flow": -1019100000.0, "nav_effect": 1145700000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-12T15:30:00+09:00", "available_at": "2026-11-12T17:45:00+09:00", "nav_per_share": 10263, "market_price": 10260, "bid": 10250, "ask": 10270, "shares_outstanding": 20050000, "daily_value": 6235812540, "premium_bps": -2.9231218941829873, "spread_bps": 19.49317738791423, "net_assets": 205773150000.0, "shares_change": 50000.0, "estimated_flow": 513150000.0, "nav_effect": 1440000000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-13T15:30:00+09:00", "available_at": "2026-11-13T17:45:00+09:00", "nav_per_share": 10237, "market_price": 10250, "bid": 10240, "ask": 10260, "shares_outstanding": 20150000, "daily_value": 7229427500, "premium_bps": 12.699032919800723, "spread_bps": 19.51219512195122, "net_assets": 206275550000.0, "shares_change": 100000.0, "estimated_flow": 1023700000.0, "nav_effect": -521300000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-16T15:30:00+09:00", "available_at": "2026-11-16T17:45:00+09:00", "nav_per_share": 10123, "market_price": 10120, "bid": 10110, "ask": 10130, "shares_outstanding": 19950000, "daily_value": 8124750920, "premium_bps": -2.963548355230663, "spread_bps": 19.76284584980237, "net_assets": 201953850000.0, "shares_change": -200000.0, "estimated_flow": -2024600000.0, "nav_effect": -2297100000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-17T15:30:00+09:00", "available_at": "2026-11-17T17:45:00+09:00", "nav_per_share": 10182, "market_price": 10190, "bid": 10180, "ask": 10200, "shares_outstanding": 19900000, "daily_value": 9174790680, "premium_bps": 7.85700255352583, "spread_bps": 19.627085377821395, "net_assets": 202621800000.0, "shares_change": -50000.0, "estimated_flow": -509100000.0, "nav_effect": 1177050000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-18T15:30:00+09:00", "available_at": "2026-11-18T17:45:00+09:00", "nav_per_share": 10097, "market_price": 10090, "bid": 10080, "ask": 10100, "shares_outstanding": 20000000, "daily_value": 10068841270, "premium_bps": -6.9327523026641575, "spread_bps": 19.821605550049554, "net_assets": 201940000000.0, "shares_change": 100000.0, "estimated_flow": 1009700000.0, "nav_effect": -1691500000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-19T15:30:00+09:00", "available_at": "2026-11-19T17:45:00+09:00", "nav_per_share": 10133, "market_price": 10140, "bid": 10130, "ask": 10150, "shares_outstanding": 20100000, "daily_value": 4212500760, "premium_bps": 6.908121977696635, "spread_bps": 19.723865877712033, "net_assets": 203673300000.0, "shares_change": 100000.0, "estimated_flow": 1013300000.0, "nav_effect": 720000000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-20T15:30:00+09:00", "available_at": "2026-11-20T17:45:00+09:00", "nav_per_share": 10231, "market_price": 10225, "bid": 10210, "ask": 10240, "shares_outstanding": 20150000, "daily_value": 5245067125, "premium_bps": -5.864529371517936, "spread_bps": 29.339853300733495, "net_assets": 206154650000.0, "shares_change": 50000.0, "estimated_flow": 511550000.0, "nav_effect": 1969800000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-23T15:30:00+09:00", "available_at": "2026-11-23T17:45:00+09:00", "nav_per_share": 10326, "market_price": 10330, "bid": 10320, "ask": 10340, "shares_outstanding": 20250000, "daily_value": 6306423680, "premium_bps": 3.873716831299632, "spread_bps": 19.36108422071636, "net_assets": 209101500000.0, "shares_change": 100000.0, "estimated_flow": 1032600000.0, "nav_effect": 1914250000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-24T15:30:00+09:00", "available_at": "2026-11-24T17:45:00+09:00", "nav_per_share": 10256, "market_price": 10245, "bid": 10235, "ask": 10255, "shares_outstanding": 20100000, "daily_value": 7253736615, "premium_bps": -10.725429017160687, "spread_bps": 19.521717911176182, "net_assets": 206145600000.0, "shares_change": -150000.0, "estimated_flow": -1538400000.0, "nav_effect": -1417500000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-25T15:30:00+09:00", "available_at": "2026-11-25T17:45:00+09:00", "nav_per_share": 10310, "market_price": 10315, "bid": 10305, "ask": 10325, "shares_outstanding": 20150000, "daily_value": 8309330770, "premium_bps": 4.849660523763337, "spread_bps": 19.389238972370336, "net_assets": 207746500000.0, "shares_change": 50000.0, "estimated_flow": 515500000.0, "nav_effect": 1085400000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-26T15:30:00+09:00", "available_at": "2026-11-26T17:45:00+09:00", "nav_per_share": 10356, "market_price": 10345, "bid": 10335, "ask": 10355, "shares_outstanding": 20200000, "daily_value": 9342455705, "premium_bps": -10.621861722672847, "spread_bps": 19.33301111648139, "net_assets": 209191200000.0, "shares_change": 50000.0, "estimated_flow": 517800000.0, "nav_effect": 926900000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-27T15:30:00+09:00", "available_at": "2026-11-27T17:45:00+09:00", "nav_per_share": 10398, "market_price": 10400, "bid": 10390, "ask": 10410, "shares_outstanding": 20300000, "daily_value": 10406448000, "premium_bps": 1.9234468166955183, "spread_bps": 19.23076923076923, "net_assets": 211079400000.0, "shares_change": 100000.0, "estimated_flow": 1039800000.0, "nav_effect": 848400000.0, "aum_residual": 0.0}, {"observed_at": "2026-11-30T15:30:00+09:00", "available_at": "2026-11-30T17:45:00+09:00", "nav_per_share": 10321, "market_price": 10305, "bid": 10295, "ask": 10315, "shares_outstanding": 20200000, "daily_value": 4309046055, "premium_bps": -15.502373800988277, "spread_bps": 19.40805434255216, "net_assets": 208484200000.0, "shares_change": -100000.0, "estimated_flow": -1032100000.0, "nav_effect": -1563100000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-01T15:30:00+09:00", "available_at": "2026-12-01T17:45:00+09:00", "nav_per_share": 10266, "market_price": 10265, "bid": 10250, "ask": 10280, "shares_outstanding": 20150000, "daily_value": 5293475730, "premium_bps": -0.9740892265731541, "spread_bps": 29.22552362396493, "net_assets": 206859900000.0, "shares_change": -50000.0, "estimated_flow": -513300000.0, "nav_effect": -1111000000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-02T15:30:00+09:00", "available_at": "2026-12-02T17:45:00+09:00", "nav_per_share": 10280, "market_price": 10295, "bid": 10285, "ask": 10305, "shares_outstanding": 20250000, "daily_value": 6313027835, "premium_bps": 14.591439688715953, "spread_bps": 19.42690626517727, "net_assets": 208170000000.0, "shares_change": 100000.0, "estimated_flow": 1028000000.0, "nav_effect": 282100000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-03T15:30:00+09:00", "available_at": "2026-12-03T17:45:00+09:00", "nav_per_share": 10373, "market_price": 10370, "bid": 10360, "ask": 10380, "shares_outstanding": 20200000, "daily_value": 7370415280, "premium_bps": -2.892123782897908, "spread_bps": 19.286403085824492, "net_assets": 209534600000.0, "shares_change": -50000.0, "estimated_flow": -518650000.0, "nav_effect": 1883250000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T17:45:00+09:00", "nav_per_share": 10364, "market_price": 10375, "bid": 10365, "ask": 10385, "shares_outstanding": 20300000, "daily_value": 8385853125, "premium_bps": 10.613662678502509, "spread_bps": 19.27710843373494, "net_assets": 210389200000.0, "shares_change": 100000.0, "estimated_flow": 1036400000.0, "nav_effect": -181800000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-07T15:30:00+09:00", "available_at": "2026-12-07T17:45:00+09:00", "nav_per_share": 10465, "market_price": 10460, "bid": 10450, "ask": 10470, "shares_outstanding": 20350000, "daily_value": 9474730760, "premium_bps": -4.777830864787386, "spread_bps": 19.120458891013385, "net_assets": 212962750000.0, "shares_change": 50000.0, "estimated_flow": 523250000.0, "nav_effect": 2050300000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-08T15:30:00+09:00", "available_at": "2026-12-08T17:45:00+09:00", "nav_per_share": 10513, "market_price": 10525, "bid": 10515, "ask": 10535, "shares_outstanding": 20400000, "daily_value": 10560121925, "premium_bps": 11.414439265671074, "spread_bps": 19.002375296912113, "net_assets": 214465200000.0, "shares_change": 50000.0, "estimated_flow": 525650000.0, "nav_effect": 976800000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-09T15:30:00+09:00", "available_at": "2026-12-09T17:45:00+09:00", "nav_per_share": 10459, "market_price": 10455, "bid": 10445, "ask": 10465, "shares_outstanding": 20300000, "daily_value": 4400174940, "premium_bps": -3.8244574051056506, "spread_bps": 19.12960306073649, "net_assets": 212317700000.0, "shares_change": -100000.0, "estimated_flow": -1045900000.0, "nav_effect": -1101600000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-10T15:30:00+09:00", "available_at": "2026-12-10T17:45:00+09:00", "nav_per_share": 10412, "market_price": 10420, "bid": 10405, "ask": 10435, "shares_outstanding": 20200000, "daily_value": 5401717580, "premium_bps": 7.68344218209758, "spread_bps": 28.790786948176585, "net_assets": 210322400000.0, "shares_change": -100000.0, "estimated_flow": -1041200000.0, "nav_effect": -954100000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T17:45:00+09:00", "nav_per_share": 10505, "market_price": 10495, "bid": 10485, "ask": 10505, "shares_outstanding": 20200000, "daily_value": 6464185350, "premium_bps": -9.51927653498334, "spread_bps": 19.056693663649355, "net_assets": 212201000000.0, "shares_change": 0.0, "estimated_flow": 0.0, "nav_effect": 1878600000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-14T15:30:00+09:00", "available_at": "2026-12-14T17:45:00+09:00", "nav_per_share": 10437, "market_price": 10445, "bid": 10435, "ask": 10455, "shares_outstanding": 20250000, "daily_value": 7452100145, "premium_bps": 7.665037846124365, "spread_bps": 19.147917663954043, "net_assets": 211349250000.0, "shares_change": 50000.0, "estimated_flow": 521850000.0, "nav_effect": -1373600000.0, "aum_residual": 0.0}, {"observed_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T17:45:00+09:00", "nav_per_share": 10475, "market_price": 10465, "bid": 10455, "ask": 10475, "shares_outstanding": 20350000, "daily_value": 8487031280, "premium_bps": -9.54653937947494, "spread_bps": 19.111323459149546, "net_assets": 213166250000.0, "shares_change": 100000.0, "estimated_flow": 1047500000.0, "nav_effect": 769500000.0, "aum_residual": 0.0}], "warnings": []}, "tracking": {"basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음", "source_ref": "active-returns-v1", "frequency": "daily", "periods_per_year": 252, "count": 32, "start_at": "2026-10-30T15:30:00+09:00", "end_at": "2026-12-15T15:30:00+09:00", "nav_return": 0.0475000000000243, "index_return": 0.03560000000001495, "series": [{"at": "2026-10-30T15:30:00+09:00", "fund": 0, "benchmark": 0}, {"at": "2026-11-02T15:30:00+09:00", "fund": 0.0029999999999998916, "benchmark": 0.0041999999999999815}, {"at": "2026-11-03T15:30:00+09:00", "fund": -0.002200000000000202, "benchmark": -0.0017999999999988026}, {"at": "2026-11-04T15:30:00+09:00", "fund": 0.003999999999996673, "benchmark": 0.002900000000001457}, {"at": "2026-11-05T15:30:00+09:00", "fund": 0.014100000000001556, "benchmark": 0.011000000000001009}, {"at": "2026-11-06T15:30:00+09:00", "fund": 0.010699999999998155, "benchmark": 0.00900000000000456}, {"at": "2026-11-09T15:30:00+09:00", "fund": 0.017500000000000293, "benchmark": 0.015200000000009206}, {"at": "2026-11-10T15:30:00+09:00", "fund": 0.013400000000004297, "benchmark": 0.012000000000010447}, {"at": "2026-11-11T15:30:00+09:00", "fund": 0.019100000000009, "benchmark": 0.019200000000011652}, {"at": "2026-11-12T15:30:00+09:00", "fund": 0.02630000000000754, "benchmark": 0.023100000000006782}, {"at": "2026-11-13T15:30:00+09:00", "fund": 0.023700000000009602, "benchmark": 0.01930000000001142}, {"at": "2026-11-16T15:30:00+09:00", "fund": 0.012300000000008637, "benchmark": 0.010200000000009535}, {"at": "2026-11-17T15:30:00+09:00", "fund": 0.018200000000011762, "benchmark": 0.014500000000009283}, {"at": "2026-11-18T15:30:00+09:00", "fund": 0.00970000000001292, "benchmark": 0.007100000000006101}, {"at": "2026-11-19T15:30:00+09:00", "fund": 0.013300000000011414, "benchmark": 0.008400000000010177}, {"at": "2026-11-20T15:30:00+09:00", "fund": 0.02310000000001633, "benchmark": 0.01680000000001103}, {"at": "2026-11-23T15:30:00+09:00", "fund": 0.032600000000019946, "benchmark": 0.027600000000009617}, {"at": "2026-11-24T15:30:00+09:00", "fund": 0.02560000000002427, "benchmark": 0.02120000000000677}, {"at": "2026-11-25T15:30:00+09:00", "fund": 0.0310000000000199, "benchmark": 0.024000000000007127}, {"at": "2026-11-26T15:30:00+09:00", "fund": 0.03560000000001762, "benchmark": 0.02910000000000701}, {"at": "2026-11-27T15:30:00+09:00", "fund": 0.039800000000022706, "benchmark": 0.03170000000000561}, {"at": "2026-11-30T15:30:00+09:00", "fund": 0.03210000000002022, "benchmark": 0.026400000000003088}, {"at": "2026-12-01T15:30:00+09:00", "fund": 0.02660000000001994, "benchmark": 0.021500000000007624}, {"at": "2026-12-02T15:30:00+09:00", "fund": 0.028000000000017566, "benchmark": 0.023800000000011368}, {"at": "2026-12-03T15:30:00+09:00", "fund": 0.03730000000001388, "benchmark": 0.031200000000007666}, {"at": "2026-12-04T15:30:00+09:00", "fund": 0.03640000000001309, "benchmark": 0.027400000000009417}, {"at": "2026-12-07T15:30:00+09:00", "fund": 0.04650000000001753, "benchmark": 0.03790000000001026}, {"at": "2026-12-08T15:30:00+09:00", "fund": 0.051300000000021884, "benchmark": 0.040100000000007574}, {"at": "2026-12-09T15:30:00+09:00", "fund": 0.04590000000002381, "benchmark": 0.036600000000009514}, {"at": "2026-12-10T15:30:00+09:00", "fund": 0.041200000000022774, "benchmark": 0.0313000000000101}, {"at": "2026-12-11T15:30:00+09:00", "fund": 0.050500000000024636, "benchmark": 0.03790000000000604}, {"at": "2026-12-14T15:30:00+09:00", "fund": 0.043700000000023165, "benchmark": 0.03340000000001053}, {"at": "2026-12-15T15:30:00+09:00", "fund": 0.0475000000000243, "benchmark": 0.03560000000001495}], "difference_bps": 119.00000000009348, "annual_error_bps": 267.8442689248387}, "attribution": {"currency": "KRW", "benchmark_id": "KOREA 100 TR", "source_ref": "active-attribution-v1", "basis": "원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음", "start_at": "2026-10-30T15:30:00+09:00", "end_at": "2026-12-15T15:30:00+09:00", "available_at": "2026-12-15T18:00:00+09:00", "rows": [{"security_id": "K101", "name": "다온반도체", "sector": "정보기술", "fund_weight": 0.26, "benchmark_weight": 0.22, "total_return": 0.09, "active_contribution_bps": 36.0}, {"security_id": "K102", "name": "새빛전기", "sector": "정보기술", "fund_weight": 0.18, "benchmark_weight": 0.16, "total_return": 0.04, "active_contribution_bps": 8.0}, {"security_id": "K103", "name": "한울모빌리티", "sector": "경기소비재", "fund_weight": 0.09, "benchmark_weight": 0.14, "total_return": 0.01, "active_contribution_bps": -5.0}, {"security_id": "K104", "name": "누리금융", "sector": "금융", "fund_weight": 0.1, "benchmark_weight": 0.13, "total_return": -0.02, "active_contribution_bps": 6.0}, {"security_id": "K105", "name": "온결바이오", "sector": "헬스케어", "fund_weight": 0.14, "benchmark_weight": 0.12, "total_return": 0.06, "active_contribution_bps": 12.0}, {"security_id": "K106", "name": "이음소프트", "sector": "정보기술", "fund_weight": 0.12, "benchmark_weight": 0.1, "total_return": 0.08, "active_contribution_bps": 16.0}, {"security_id": "K107", "name": "해솔에너지", "sector": "에너지", "fund_weight": 0.04, "benchmark_weight": 0.07, "total_return": -0.04, "active_contribution_bps": 12.0}, {"security_id": "K108", "name": "가람신소재", "sector": "소재", "fund_weight": 0.02, "benchmark_weight": 0.06, "total_return": -0.03, "active_contribution_bps": 12.0}, {"security_id": "K109", "name": "온샘로보틱스", "sector": "산업재", "fund_weight": 0.03, "benchmark_weight": 0.0, "total_return": 0.095, "active_contribution_bps": 28.5}, {"security_id": "CASH", "name": "원화 현금", "sector": "현금", "fund_weight": 0.02, "benchmark_weight": 0.0, "total_return": 0.0015, "active_contribution_bps": 0.3}], "sectors": [{"sector": "경기소비재", "active_contribution_bps": -5.0}, {"sector": "금융", "active_contribution_bps": 6.0}, {"sector": "산업재", "active_contribution_bps": 28.5}, {"sector": "소재", "active_contribution_bps": 12.0}, {"sector": "에너지", "active_contribution_bps": 12.0}, {"sector": "정보기술", "active_contribution_bps": 60.0}, {"sector": "헬스케어", "active_contribution_bps": 12.0}, {"sector": "현금", "active_contribution_bps": 0.3}], "summary": {"nav_return": 0.0475, "benchmark_return": 0.0356, "fund_coverage": 1.0, "benchmark_coverage": 1.0, "fund_modeled_return": 0.04818, "benchmark_modeled_return": 0.0356, "excess_bps": 119.0, "explained_bps": 125.8, "fund_residual_bps": -6.8, "benchmark_residual_bps": 0.0, "residual_bps": -6.8}, "warnings": ["Reported and modeled returns differ. Residual causes require independent evidence."]}}, "report": "# ETF 운용 분석 · 액티브 · 코리아 퀄리티 액티브 (KR-A100) · 모니터링\n\n**연구 초안 · 담당자 검토 대기 · 합성 예시**\n\n초과수익률 +119.00 bp · 실현 액티브 위험 267.84 bp · 단일 기간 기여도 잔차 -6.80 bp · 액티브 셰어 11.44% · 매니저 제안 편도 회전율 2.00% · 마지막 관측 괴리율 -9.55 bp\n\n분석 기준 2026-12-15T18:00:00+09:00\n\n비교지수 KOREA 100 TR · 운용 목적 수익성·현금흐름이 우수한 국내 주식으로 비교지수 초과수익 추구 · 통화 KRW · 환헤지 없음\n\n작성 demo-active · 검토 demo-reviewer\n\n**해당 항목 판단 보류.** 검토자는 아래 예외의 영향과 누락 자료를 확인해 주세요.\n\n- 주의 · Reported and modeled returns differ. Residual causes require independent evidence.\n\n금액은 보고 통화 기준입니다. — 표시는 자료가 없거나 산출할 수 없는 값입니다.\n\n## 포트폴리오 구성\n\n관측 2026-12-15T15:30:00+09:00 · 근거 active-positions-v1\n\n현금 제외 보유 종목은 8개입니다. 현금 비중은 펀드 2.00%, 비교지수 0.00%입니다. 현금을 포함한 종목별 비중 차이의 절댓값 합계 절반(액티브 셰어)은 **11.44%**, 중복 비중은 **88.56%**입니다.\n\n최대 비중 발행사는 issuer-K101이며 펀드 비중은 25.00%입니다.\n\n| 업종 | 펀드 | 비교지수 | 펀드−지수 |\n|---|---|---|---|\n| 정보기술 | 54.00% | 48.93% | +5.07%p |\n| 헬스케어 | 15.00% | 12.28% | +2.72%p |\n| 금융 | 10.00% | 12.30% | -2.30%p |\n| 경기소비재 | 8.00% | 13.65% | -5.65%p |\n| 산업재 | 8.00% | 6.35% | +1.65%p |\n| 에너지 | 3.00% | 6.49% | -3.49%p |\n| 현금 | 2.00% | 0.00% | +2.00%p |\n| 소재 | 0.00% | 0.00% | +0.00%p |\n\n| 종목 | 식별자 | 업종 | 펀드 | 비교지수 | 펀드−지수 |\n|---|---|---|---|---|---|\n| 다온반도체 | K101 | 정보기술 | 25.00% | 22.00% | +3.00%p |\n| 새빛전기 | K102 | 정보기술 | 17.00% | 16.50% | +0.50%p |\n| 한울모빌리티 | K103 | 경기소비재 | 8.00% | 13.65% | -5.65%p |\n| 누리금융 | K104 | 금융 | 10.00% | 12.30% | -2.30%p |\n| 온결바이오 | K105 | 헬스케어 | 15.00% | 12.28% | +2.72%p |\n| 이음소프트 | K106 | 정보기술 | 12.00% | 10.43% | +1.57%p |\n| 해솔에너지 | K107 | 에너지 | 3.00% | 6.49% | -3.49%p |\n| 가람신소재 | K108 | 소재 | 0.00% | 0.00% | +0.00%p |\n| 온샘로보틱스 | K109 | 산업재 | 8.00% | 6.35% | +1.65%p |\n| 원화 현금 | CASH | 현금 | 2.00% | 0.00% | +2.00%p |\n\n## ETF 거래 여건과 자금 흐름\n\n근거 active-etf-v1 · 자료 유효 기간 4.00시간\n\n괴리율은 시장가격과 좌당 NAV의 차이를 NAV로 나눈 값입니다. 양수는 할증, 음수는 할인을 뜻합니다. 호가 스프레드는 매수·매도 호가 중간값 기준입니다.\n\n| 관측 시각 | 좌당 NAV | 시장가격 | 괴리율 | 호가 스프레드 | 일 거래대금 |\n|---|---|---|---|---|---|\n| 2026-10-30T15:30:00+09:00 | 10,000 | 9,990 | -10.00 bp | 20.02 bp | 4,095,900,000 |\n| 2026-11-02T15:30:00+09:00 | 10,030 | 10,035 | +4.99 bp | 29.90 bp | 5,093,073,585 |\n| 2026-11-03T15:30:00+09:00 | 9,978 | 9,970 | -8.02 bp | 20.06 bp | 6,032,468,140 |\n| 2026-11-04T15:30:00+09:00 | 10,040 | 10,045 | +4.98 bp | 19.91 bp | 7,057,546,685 |\n| 2026-11-05T15:30:00+09:00 | 10,141 | 10,130 | -10.85 bp | 19.74 bp | 8,105,256,120 |\n| 2026-11-06T15:30:00+09:00 | 10,107 | 10,110 | +2.97 bp | 19.78 bp | 9,075,292,050 |\n| 2026-11-09T15:30:00+09:00 | 10,175 | 10,160 | -14.74 bp | 19.69 bp | 10,111,089,760 |\n| 2026-11-10T15:30:00+09:00 | 10,134 | 10,135 | +0.99 bp | 19.73 bp | 4,182,886,795 |\n| 2026-11-11T15:30:00+09:00 | 10,191 | 10,205 | +13.74 bp | 29.40 bp | 5,207,080,840 |\n| 2026-11-12T15:30:00+09:00 | 10,263 | 10,260 | -2.92 bp | 19.49 bp | 6,235,812,540 |\n| 2026-11-13T15:30:00+09:00 | 10,237 | 10,250 | +12.70 bp | 19.51 bp | 7,229,427,500 |\n| 2026-11-16T15:30:00+09:00 | 10,123 | 10,120 | -2.96 bp | 19.76 bp | 8,124,750,920 |\n| 2026-11-17T15:30:00+09:00 | 10,182 | 10,190 | +7.86 bp | 19.63 bp | 9,174,790,680 |\n| 2026-11-18T15:30:00+09:00 | 10,097 | 10,090 | -6.93 bp | 19.82 bp | 10,068,841,270 |\n| 2026-11-19T15:30:00+09:00 | 10,133 | 10,140 | +6.91 bp | 19.72 bp | 4,212,500,760 |\n| 2026-11-20T15:30:00+09:00 | 10,231 | 10,225 | -5.86 bp | 29.34 bp | 5,245,067,125 |\n| 2026-11-23T15:30:00+09:00 | 10,326 | 10,330 | +3.87 bp | 19.36 bp | 6,306,423,680 |\n| 2026-11-24T15:30:00+09:00 | 10,256 | 10,245 | -10.73 bp | 19.52 bp | 7,253,736,615 |\n| 2026-11-25T15:30:00+09:00 | 10,310 | 10,315 | +4.85 bp | 19.39 bp | 8,309,330,770 |\n| 2026-11-26T15:30:00+09:00 | 10,356 | 10,345 | -10.62 bp | 19.33 bp | 9,342,455,705 |\n| 2026-11-27T15:30:00+09:00 | 10,398 | 10,400 | +1.92 bp | 19.23 bp | 10,406,448,000 |\n| 2026-11-30T15:30:00+09:00 | 10,321 | 10,305 | -15.50 bp | 19.41 bp | 4,309,046,055 |\n| 2026-12-01T15:30:00+09:00 | 10,266 | 10,265 | -0.97 bp | 29.23 bp | 5,293,475,730 |\n| 2026-12-02T15:30:00+09:00 | 10,280 | 10,295 | +14.59 bp | 19.43 bp | 6,313,027,835 |\n| 2026-12-03T15:30:00+09:00 | 10,373 | 10,370 | -2.89 bp | 19.29 bp | 7,370,415,280 |\n| 2026-12-04T15:30:00+09:00 | 10,364 | 10,375 | +10.61 bp | 19.28 bp | 8,385,853,125 |\n| 2026-12-07T15:30:00+09:00 | 10,465 | 10,460 | -4.78 bp | 19.12 bp | 9,474,730,760 |\n| 2026-12-08T15:30:00+09:00 | 10,513 | 10,525 | +11.41 bp | 19.00 bp | 10,560,121,925 |\n| 2026-12-09T15:30:00+09:00 | 10,459 | 10,455 | -3.82 bp | 19.13 bp | 4,400,174,940 |\n| 2026-12-10T15:30:00+09:00 | 10,412 | 10,420 | +7.68 bp | 28.79 bp | 5,401,717,580 |\n| 2026-12-11T15:30:00+09:00 | 10,505 | 10,495 | -9.52 bp | 19.06 bp | 6,464,185,350 |\n| 2026-12-14T15:30:00+09:00 | 10,437 | 10,445 | +7.67 bp | 19.15 bp | 7,452,100,145 |\n| 2026-12-15T15:30:00+09:00 | 10,475 | 10,465 | -9.55 bp | 19.11 bp | 8,487,031,280 |\n\n연속한 두 관측 시점 간 상장 좌수 변화에 기말 좌당 NAV를 곱해 순유입액을 추정합니다. 분할 등으로 좌수 기준이 달라졌는지 확인하세요. 실제 설정·환매액은 별도 대사가 필요합니다. 좌당 NAV 변동 효과에는 분배락이 포함될 수 있습니다.\n\n| 관측 시각 | 상장 좌수 | 순자산 | 좌수 변화 | 추정 순유입 | 좌당 NAV 변동 효과 | 잔차 |\n|---|---|---|---|---|---|---|\n| 2026-10-30T15:30:00+09:00 | 19,800,000 | 198,000,000,000 | — | — | — | — |\n| 2026-11-02T15:30:00+09:00 | 19,900,000 | 199,597,000,000 | +100,000 | +1,003,000,000 | +594,000,000 | +0 |\n| 2026-11-03T15:30:00+09:00 | 19,950,000 | 199,061,100,000 | +50,000 | +498,900,000 | -1,034,800,000 | +0 |\n| 2026-11-04T15:30:00+09:00 | 19,850,000 | 199,294,000,000 | -100,000 | -1,004,000,000 | +1,236,900,000 | +0 |\n| 2026-11-05T15:30:00+09:00 | 20,000,000 | 202,820,000,000 | +150,000 | +1,521,150,000 | +2,004,850,000 | +0 |\n| 2026-11-06T15:30:00+09:00 | 19,950,000 | 201,634,650,000 | -50,000 | -505,350,000 | -680,000,000 | +0 |\n| 2026-11-09T15:30:00+09:00 | 20,050,000 | 204,008,750,000 | +100,000 | +1,017,500,000 | +1,356,600,000 | +0 |\n| 2026-11-10T15:30:00+09:00 | 20,100,000 | 203,693,400,000 | +50,000 | +506,700,000 | -822,050,000 | +0 |\n| 2026-11-11T15:30:00+09:00 | 20,000,000 | 203,820,000,000 | -100,000 | -1,019,100,000 | +1,145,700,000 | +0 |\n| 2026-11-12T15:30:00+09:00 | 20,050,000 | 205,773,150,000 | +50,000 | +513,150,000 | +1,440,000,000 | +0 |\n| 2026-11-13T15:30:00+09:00 | 20,150,000 | 206,275,550,000 | +100,000 | +1,023,700,000 | -521,300,000 | +0 |\n| 2026-11-16T15:30:00+09:00 | 19,950,000 | 201,953,850,000 | -200,000 | -2,024,600,000 | -2,297,100,000 | +0 |\n| 2026-11-17T15:30:00+09:00 | 19,900,000 | 202,621,800,000 | -50,000 | -509,100,000 | +1,177,050,000 | +0 |\n| 2026-11-18T15:30:00+09:00 | 20,000,000 | 201,940,000,000 | +100,000 | +1,009,700,000 | -1,691,500,000 | +0 |\n| 2026-11-19T15:30:00+09:00 | 20,100,000 | 203,673,300,000 | +100,000 | +1,013,300,000 | +720,000,000 | +0 |\n| 2026-11-20T15:30:00+09:00 | 20,150,000 | 206,154,650,000 | +50,000 | +511,550,000 | +1,969,800,000 | +0 |\n| 2026-11-23T15:30:00+09:00 | 20,250,000 | 209,101,500,000 | +100,000 | +1,032,600,000 | +1,914,250,000 | +0 |\n| 2026-11-24T15:30:00+09:00 | 20,100,000 | 206,145,600,000 | -150,000 | -1,538,400,000 | -1,417,500,000 | +0 |\n| 2026-11-25T15:30:00+09:00 | 20,150,000 | 207,746,500,000 | +50,000 | +515,500,000 | +1,085,400,000 | +0 |\n| 2026-11-26T15:30:00+09:00 | 20,200,000 | 209,191,200,000 | +50,000 | +517,800,000 | +926,900,000 | +0 |\n| 2026-11-27T15:30:00+09:00 | 20,300,000 | 211,079,400,000 | +100,000 | +1,039,800,000 | +848,400,000 | +0 |\n| 2026-11-30T15:30:00+09:00 | 20,200,000 | 208,484,200,000 | -100,000 | -1,032,100,000 | -1,563,100,000 | +0 |\n| 2026-12-01T15:30:00+09:00 | 20,150,000 | 206,859,900,000 | -50,000 | -513,300,000 | -1,111,000,000 | +0 |\n| 2026-12-02T15:30:00+09:00 | 20,250,000 | 208,170,000,000 | +100,000 | +1,028,000,000 | +282,100,000 | +0 |\n| 2026-12-03T15:30:00+09:00 | 20,200,000 | 209,534,600,000 | -50,000 | -518,650,000 | +1,883,250,000 | +0 |\n| 2026-12-04T15:30:00+09:00 | 20,300,000 | 210,389,200,000 | +100,000 | +1,036,400,000 | -181,800,000 | +0 |\n| 2026-12-07T15:30:00+09:00 | 20,350,000 | 212,962,750,000 | +50,000 | +523,250,000 | +2,050,300,000 | +0 |\n| 2026-12-08T15:30:00+09:00 | 20,400,000 | 214,465,200,000 | +50,000 | +525,650,000 | +976,800,000 | +0 |\n| 2026-12-09T15:30:00+09:00 | 20,300,000 | 212,317,700,000 | -100,000 | -1,045,900,000 | -1,101,600,000 | +0 |\n| 2026-12-10T15:30:00+09:00 | 20,200,000 | 210,322,400,000 | -100,000 | -1,041,200,000 | -954,100,000 | +0 |\n| 2026-12-11T15:30:00+09:00 | 20,200,000 | 212,201,000,000 | +0 | +0 | +1,878,600,000 | +0 |\n| 2026-12-14T15:30:00+09:00 | 20,250,000 | 211,349,250,000 | +50,000 | +521,850,000 | -1,373,600,000 | +0 |\n| 2026-12-15T15:30:00+09:00 | 20,350,000 | 213,166,250,000 | +100,000 | +1,047,500,000 | +769,500,000 | +0 |\n\n## 비교지수 대비 성과\n\n2026-10-30T15:30:00+09:00 → 2026-12-15T15:30:00+09:00 · 원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음 · daily 32개 구간 · 연 252회 기준 · 근거 active-returns-v1\n\n누적수익률은 NAV 기준 4.75%, 지수 기준 3.56%입니다. **초과수익률(NAV−지수) +119.00 bp**\n\n**실현 액티브 위험 267.84 bp** · 각 구간의 펀드와 지수 수익률 차이에 대한 표본 표준편차를 연율화했습니다.\n\n## 단일 기간 초과수익률 기여도\n\n2026-10-30T15:30:00+09:00 → 2026-12-15T15:30:00+09:00 · 원화 총수익률 · 동일 종가 기준 · 기간 중 분배금 없음 · 근거 active-attribution-v1\n\nNAV 수익률 4.75% · 지수 수익률 3.56% · **초과수익률(NAV−지수) +119.00 bp**\n\n기초 비중 차이로 설명되는 기여도는 +125.80 bp, 잔차는 -6.80 bp입니다.\n\n자료가 있는 기초 비중은 현금을 포함해 펀드 100.00%, 지수 100.00%입니다. 종목별 기여도는 펀드와 지수의 기초 비중 차이에 해당 종목의 총수익률을 곱해 계산합니다.\n\n| 업종 | 기여도 |\n|---|---|\n| 경기소비재 | -5.00 bp |\n| 금융 | +6.00 bp |\n| 산업재 | +28.50 bp |\n| 소재 | +12.00 bp |\n| 에너지 | +12.00 bp |\n| 정보기술 | +60.00 bp |\n| 헬스케어 | +12.00 bp |\n| 현금 | +0.30 bp |\n\n| 종목 | 식별자 | 펀드 기초 비중 | 지수 기초 비중 | 총수익률 | 기여도 |\n|---|---|---|---|---|---|\n| 다온반도체 | K101 | 26.00% | 22.00% | +9.00% | +36.00 bp |\n| 새빛전기 | K102 | 18.00% | 16.00% | +4.00% | +8.00 bp |\n| 한울모빌리티 | K103 | 9.00% | 14.00% | +1.00% | -5.00 bp |\n| 누리금융 | K104 | 10.00% | 13.00% | -2.00% | +6.00 bp |\n| 온결바이오 | K105 | 14.00% | 12.00% | +6.00% | +12.00 bp |\n| 이음소프트 | K106 | 12.00% | 10.00% | +8.00% | +16.00 bp |\n| 해솔에너지 | K107 | 4.00% | 7.00% | -4.00% | +12.00 bp |\n| 가람신소재 | K108 | 2.00% | 6.00% | -3.00% | +12.00 bp |\n| 온샘로보틱스 | K109 | 3.00% | 0.00% | +9.50% | +28.50 bp |\n| 원화 현금 | CASH | 2.00% | 0.00% | +0.15% | +0.30 bp |\n\n공식 수익률에서 기초 비중으로 계산한 수익률을 뺀 값은 펀드 -6.80 bp, 지수 +0.00 bp입니다. 두 값의 차이가 잔차입니다. 원인은 별도 근거가 필요합니다.\n\n## 리밸런싱\n\n### 매니저 목표 비중 제안\n\n현재 펀드에서 제안 비중으로 조정할 때의 예상 편도 회전율은 **2.00%**입니다. 현금을 포함하며 실제 주문이나 체결 내역은 반영하지 않았습니다.\n\n| 종목 | 현재 펀드 | 매니저 제안 | 제안−현재 | 판단 근거 |\n|---|---|---|---|---|\n| K101 | 25.00% | 24.00% | -1.00%p | 현금흐름 개선 기대를 유지하되 단일 종목 집중도를 낮춘다. |\n| K102 | 17.00% | 17.00% | +0.00%p | 수주 잔고가 매출로 전환되는지 확인하며 비중을 유지한다. |\n| K103 | 8.00% | 8.00% | +0.00%p | 판촉비 증가에 따른 수익성 하락 위험을 반영한다. |\n| K104 | 10.00% | 9.00% | -1.00%p | 대손비용 증가 가능성을 반영해 비중 축소를 검토한다. |\n| K105 | 15.00% | 16.00% | +1.00%p | 반복 매출 비중 확대를 가정해 추가 편입을 검토한다. |\n| K106 | 12.00% | 13.00% | +1.00%p | 구독 갱신율 상승이 이어지면 영업이익률 개선을 기대한다. |\n| K107 | 3.00% | 3.00% | +0.00%p | 원재료 가격 민감도를 줄이기 위해 낮은 비중을 유지한다. |\n| K108 | 0.00% | 0.00% | +0.00%p | 원가 부담이 완화될 때까지 재편입을 보류한다. |\n| K109 | 8.00% | 8.00% | +0.00%p | 자동화 수요 증가를 가정하되 신규 수주 추이를 확인한다. |\n| CASH | 2.00% | 2.00% | +0.00%p | 환매 대응을 위한 현금 비중을 유지한다. |\n\n---\n\n사례 DEMO-active-202612 · 실행 demo-active-v1 · 버전 0.2.0 · 입력 synthetic-active-v1\n\n세부 수치와 근거는 `result.json`에서 확인할 수 있습니다.\n", "refs": ["active-attribution-v1", "active-etf-v1", "active-positions-v1", "active-returns-v1", "synthetic-active-v1"], "notes": [{"recorded_at": "2026-12-21T05:46:39.302078+00:00", "case_id": "DEMO-active-202612", "counterargument": "펀드 비용이나 평가 시점 차이로도 잔차가 발생할 수 있다.", "finding": "합성 사례에서 초과수익률은 119.0 bp이고 기초 비중 차이의 기여도는 125.8 bp여서 잔차가 −6.8 bp 남았다.", "hypothesis": "기간 중 포트폴리오 비중 변화가 기초 비중으로 계산한 기여도와 차이를 만들었을 수 있다.", "id": "note-10586c23515f80dc3a3f308a863c2aad1fa66bc05e54a22f59761ee4a233ed98", "kind": "note", "next_check": "기간 중 보유 내역, 비용과 평가 시각을 대조한 뒤 원인별 기여도를 다시 계산한다.", "origin": "trading_r1", "owner": "demo-manager", "r1_session": "desk-review", "r1_turn": "t1", "run_id": "demo-active-v1", "source_refs": ["active-attribution-v1"], "trading_r1": {"id": "e1", "inputs": [], "recorded_at": "2026-12-15T09:05:03+00:00", "run": "ac71ae01", "session_id": "desk-review", "tool": "calc"}}], "reviews": []}, {"result": {"case_id": "DEMO-202612", "run_id": "demo-post-v1", "context": {"data_kind": "synthetic", "phase": "post", "fund_id": "DEMO-ETF-KRW", "benchmark_id": "DEMO-INDEX-KRW-NTR", "mandate": "가상 국내 주식 완전복제형 ETF · 현금 및 설정·환매 없음", "hedge_policy": "없음", "currency": "KRW", "owner": "demo-pm", "reviewer": "demo-reviewer", "as_of": "2026-12-15T18:00:00+09:00", "announcement_at": "2026-12-04T16:00:00+09:00", "effective_at": "2026-12-11T15:30:00+09:00", "input_ref": "synthetic-bundle-v1", "strategy": "passive"}, "version": "0.2.0", "input_sha256": "d5a54553f01c906832f033f1628c6d8a1b42ef00df3d6dce5ca8c17bd2cf7ec4", "checks_failed": {}, "warnings": [], "review_status": "pending", "tracking": {"basis": "가상 NAV 및 지수 순총수익률, 동일 종가·분배금 재투자 기준", "source_ref": "returns-1", "frequency": "daily", "periods_per_year": 252, "count": 2, "start_at": "2026-12-10T15:30:00+09:00", "end_at": "2026-12-14T15:30:00+09:00", "nav_return": 0.002989999999999826, "index_return": 0.0034911600000000487, "series": [{"at": "2026-12-10T15:30:00+09:00", "fund": 0, "benchmark": 0}, {"at": "2026-12-11T15:30:00+09:00", "fund": 0.004999999999999893, "benchmark": 0.0052000000000000934}, {"at": "2026-12-14T15:30:00+09:00", "fund": 0.002989999999999826, "benchmark": 0.0034911600000000487}], "difference_bps": -5.011600000002225, "annual_error_bps": 11.22497216032188}, "index": {"valuation_basis": "동일한 가상 평가 가격 기준, 비편입 확인 시 0", "target": "effective", "sources": {"prior_drifted": {"ref": "prior-1", "available_at": "2026-12-11T15:35:00+09:00"}, "forecast": {"ref": "forecast-1", "available_at": "2026-12-03T14:00:00+09:00"}, "announced": {"ref": "notice-1", "available_at": "2026-12-04T16:00:00+09:00"}, "corrected": {"ref": "notice-2", "available_at": "2026-12-07T10:00:00+09:00"}, "effective": {"ref": "effective-1", "available_at": "2026-12-11T15:35:00+09:00"}}, "rows": [{"security_id": "AAA", "action": "reweight", "change": -0.04999999999999993, "weights": {"prior_drifted": 0.6, "forecast": 0.57, "announced": 0.54, "corrected": 0.55, "effective": 0.55}}, {"security_id": "BBB", "action": "deletion", "change": -0.4, "weights": {"prior_drifted": 0.4, "forecast": 0, "announced": 0, "corrected": 0, "effective": 0}}, {"security_id": "CCC", "action": "addition", "change": 0.45, "weights": {"prior_drifted": 0, "forecast": 0.43, "announced": 0.46, "corrected": 0.45, "effective": 0.45}}], "one_way_turnover": 0.44999999999999996}, "market": {"currency": "KRW", "baseline_at": "2026-12-04T16:00:00+09:00", "current_at": "2026-12-11T16:00:00+09:00", "participation_rate": 0.1, "max_age_hours": 2, "summary": {"gross_trade_value": 90000000.0, "covered_weight": 1.0, "covered_trade_value": 90000000.0, "trade_coverage": 1.0, "weighted_price_return": 0.04336734693877552, "weighted_spread_change_bps": 13.704081632653061, "days_trade_coverage": 1.0, "max_days_to_trade": 1.4999999999999998, "stress_max_days_to_trade": 2.9999999999999996}, "rows": [{"security_id": "AAA", "weight": 0.55, "trade_value": -5000000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "quotes-04", "price": 49000, "daily_value": 500000000, "bid": 48950, "ask": 49050, "volatility": 0.21, "auction_value": 60000000, "spread_bps": 20.408163265306126, "days_to_trade": 0.09999999999999999, "stress_days_to_trade": 0.19999999999999998}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "quotes-11", "price": 50000, "daily_value": 400000000, "bid": 49950, "ask": 50050, "volatility": 0.22, "auction_value": 50000000, "spread_bps": 20.0, "days_to_trade": 0.125, "stress_days_to_trade": 0.25}, "price_return": 0.020408163265306145, "daily_value_change": -0.19999999999999996, "auction_value_change": -0.16666666666666663, "spread_change_bps": -0.40816326530612557, "volatility_change": 0.010000000000000009, "days_to_trade_change": 0.02500000000000001}, {"security_id": "BBB", "weight": 0, "trade_value": -40000000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "quotes-04", "price": 42000, "daily_value": 800000000, "bid": 41950, "ask": 42050, "volatility": 0.23, "auction_value": 70000000, "spread_bps": 23.80952380952381, "days_to_trade": 0.5, "stress_days_to_trade": 1.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "quotes-11", "price": 40000, "daily_value": 600000000, "bid": 39950, "ask": 40050, "volatility": 0.26, "auction_value": 80000000, "spread_bps": 25.0, "days_to_trade": 0.6666666666666666, "stress_days_to_trade": 1.3333333333333333}, "price_return": -0.04761904761904767, "daily_value_change": -0.25, "auction_value_change": 0.1428571428571428, "spread_change_bps": 1.1904761904761898, "volatility_change": 0.03, "days_to_trade_change": 0.16666666666666663}, {"security_id": "CCC", "weight": 0.45, "trade_value": 45000000, "baseline": {"observed_at": "2026-12-04T15:30:00+09:00", "available_at": "2026-12-04T15:35:00+09:00", "source_ref": "quotes-04", "price": 28000, "daily_value": 900000000, "bid": 27950, "ask": 28050, "volatility": 0.19, "auction_value": 120000000, "spread_bps": 35.714285714285715, "days_to_trade": 0.5, "stress_days_to_trade": 1.0}, "current": {"observed_at": "2026-12-11T15:30:00+09:00", "available_at": "2026-12-11T15:35:00+09:00", "source_ref": "quotes-11", "price": 30000, "daily_value": 300000000, "bid": 29900, "ask": 30100, "volatility": 0.32, "auction_value": 60000000, "spread_bps": 66.66666666666667, "days_to_trade": 1.4999999999999998, "stress_days_to_trade": 2.9999999999999996}, "price_return": 0.0714285714285714, "daily_value_change": -0.6666666666666667, "auction_value_change": -0.5, "spread_change_bps": 30.952380952380956, "volatility_change": 0.13, "days_to_trade_change": 0.9999999999999998}], "exceptions": [], "basket_available_at": "2026-12-11T14:30:00+09:00"}, "execution": {"currency": "KRW", "nav": 100000000, "benchmark": "가상 효력일 종가", "estimate_frozen_at": "2026-12-11T14:30:00+09:00", "reference_available_at": "2026-12-11T18:00:00+09:00", "status": "complete", "fills_complete": true, "excluded_fills": 0, "orders": [{"order_id": "o1", "security_id": "AAA", "side": "sell", "quantity": 100.0, "reference_price": 50000.0, "estimated_cost_bps": 8.0, "reference_notional": 5000000.0, "estimated_cost": 4000.0, "filled_quantity": 100.0, "filled_reference_notional": 5000000.0, "matched_estimated_cost": 4000.0, "slippage": 5000.0, "fees": 1000.0, "realized_cost": 6000.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": 2000.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 0.4, "matched_estimated_cost_nav_bps": 0.4, "realized_cost_nav_bps": 0.6, "cost_variance_nav_bps": 0.2}, {"order_id": "o2", "security_id": "BBB", "side": "sell", "quantity": 1000.0, "reference_price": 40000.0, "estimated_cost_bps": 8.0, "reference_notional": 40000000.0, "estimated_cost": 32000.0, "filled_quantity": 1000.0, "filled_reference_notional": 40000000.0, "matched_estimated_cost": 32000.0, "slippage": -50000.0, "fees": 8000.0, "realized_cost": -42000.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": -74000.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 3.2, "matched_estimated_cost_nav_bps": 3.2, "realized_cost_nav_bps": -4.2, "cost_variance_nav_bps": -7.4}, {"order_id": "o3", "security_id": "CCC", "side": "buy", "quantity": 1500.0, "reference_price": 30000.0, "estimated_cost_bps": 12.0, "reference_notional": 45000000.0, "estimated_cost": 54000.0, "filled_quantity": 1500.0, "filled_reference_notional": 45000000.0, "matched_estimated_cost": 54000.0, "slippage": 75000.0, "fees": 9000.0, "realized_cost": 84000.0, "unfilled_quantity": 0.0, "coverage_pct": 100.0, "cost_variance": 30000.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 5.4, "matched_estimated_cost_nav_bps": 5.4, "realized_cost_nav_bps": 8.4, "cost_variance_nav_bps": 3.0}], "totals": {"reference_notional": 90000000.0, "filled_reference_notional": 90000000.0, "estimated_cost": 90000.0, "matched_estimated_cost": 90000.0, "slippage": 30000.0, "fees": 18000.0, "realized_cost": 48000.0, "coverage_pct": 100.0, "cost_variance": -42000.0, "reconciliation_residual": 0.0, "estimated_cost_nav_bps": 9.0, "matched_estimated_cost_nav_bps": 9.0, "realized_cost_nav_bps": 4.8, "cost_variance_nav_bps": -4.2}}}, "report": "# ETF 운용 분석 · 패시브 · DEMO-ETF-KRW · 사후 평가\n\n**연구 초안 · 담당자 검토 대기 · 합성 예시**\n\n추적 차이 -5.01 bp · 추적오차 11.22 bp · 추종지수 편도 회전율 45.00% · 관측 종목 최장 소요 기간 1.50거래일 · 체결분 실현−예상 비용 -4.20 bp (NAV)\n\n분석 기준 2026-12-15T18:00:00+09:00 · 발표 2026-12-04T16:00:00+09:00 · 효력 발생 2026-12-11T15:30:00+09:00\n\n추종지수 DEMO-INDEX-KRW-NTR · 운용 목적 가상 국내 주식 완전복제형 ETF · 현금 및 설정·환매 없음 · 통화 KRW · 환헤지 없음\n\n작성 demo-pm · 검토 demo-reviewer\n\n입력 형식 및 계산 검사를 통과했습니다. 원자료의 정확성과 한도 준수 여부는 별도 검토가 필요합니다.\n\n금액은 보고 통화 기준입니다. — 표시는 자료가 없거나 산출할 수 없는 값입니다.\n\n## 벤치마크 추적\n\n2026-12-10T15:30:00+09:00 → 2026-12-14T15:30:00+09:00 · 가상 NAV 및 지수 순총수익률, 동일 종가·분배금 재투자 기준 · daily 2개 구간 · 연 252회 기준 · 근거 returns-1\n\n누적수익률은 NAV 기준 0.30%, 지수 기준 0.35%입니다. **추적 차이(NAV−지수) -5.01 bp**\n\n**추적오차 11.22 bp** · 각 구간의 펀드와 지수 수익률 차이에 대한 표본 표준편차를 연율화했습니다.\n\n## 리밸런싱\n\n### 추종지수 변경\n\n동일한 가상 평가 가격 기준, 비편입 확인 시 0 · 변경 전과 효력 발생 시점의 비중을 비교한 편도 회전율 **45.00%**\n\n| 종목 | 구분 | 변경 전 | 예상 | 발표 | 정정 | 효력 발생 | 변동폭 |\n|---|---|---|---|---|---|---|---|\n| AAA | 비중 조정 | 60.00% | 57.00% | 54.00% | 55.00% | 55.00% | -5.00%p |\n| BBB | 편출 | 40.00% | 0.00% | 0.00% | 0.00% | 0.00% | -40.00%p |\n| CCC | 편입 | 0.00% | 43.00% | 46.00% | 45.00% | 45.00% | +45.00%p |\n\n### 시장 상황 변화\n\n2026-12-04T16:00:00+09:00 → 2026-12-11T16:00:00+09:00\n\n두 시점 모두 관측한 종목의 비중은 바스켓 기준 **100.00%**, 예상 매수·매도 금액 합계 기준 **100.00%**입니다. 해당 종목의 비중으로 가중한 가격수익률은 +4.34%, 호가 스프레드 변화는 +13.70 bp입니다.\n\n거래 참여율 10.00% 가정 시 추정 가능한 종목의 최장 소요 기간은 현재 **1.50거래일**, 일 거래대금이 절반으로 줄면 **3.00거래일**입니다. 소요 기간을 추정할 수 있는 금액은 총예상 매매대금의 100.00%입니다.\n\n양 시점에 같은 바스켓을 적용한 비교입니다. 바스켓 확정 시각은 2026-12-11T14:30:00+09:00입니다. 예상 매매액은 매수를 양수, 매도를 음수로 표시합니다.\n\n| 종목 | 예상 매매액 | 가격수익률 | 일 거래대금 변화 | 스프레드 변화 | 변동성 변화 | 종가 동시호가 거래대금 변화 | 기준 일수 | 현재 일수 |\n|---|---|---|---|---|---|---|---|---|\n| AAA | -5,000,000 | +2.04% | -20.00% | -0.41 bp | +1.00%p | -16.67% | 0.10 | 0.12 |\n| BBB | -40,000,000 | -4.76% | -25.00% | +1.19 bp | +3.00%p | +14.29% | 0.50 | 0.67 |\n| CCC | +45,000,000 | +7.14% | -66.67% | +30.95 bp | +13.00%p | -50.00% | 0.50 | 1.50 |\n\n### 체결 비용 평가\n\n**전량 체결** · 기준가 가상 효력일 종가 · 주문 기준금액 대비 확인된 체결 비율 100.00% · NAV 100,000,000\n\n예상 비용률 확정 2026-12-11T14:30:00+09:00 · 기준가 및 NAV 확인 2026-12-11T18:00:00+09:00\n\n체결분의 예상 비용은 90,000, 실현 비용은 48,000입니다. 차이는 **-42,000** (NAV 대비 -4.20 bp)입니다. 양수는 비용 초과를 뜻합니다. 대사 잔차는 0.00입니다.\n\n| 주문 | 종목 | 방향 | 체결 수량 | 미체결 수량 | 체결분 예상 비용 | 가격 차이 비용 | 수수료 | 실현 비용 | 실현−예상 |\n|---|---|---|---|---|---|---|---|---|---|\n| o1 | AAA | 매도 | 100 | 0 | 4,000 | 5,000 | 1,000 | 6,000 | +2,000 |\n| o2 | BBB | 매도 | 1,000 | 0 | 32,000 | -50,000 | 8,000 | -42,000 | -74,000 |\n| o3 | CCC | 매수 | 1,500 | 0 | 54,000 | 75,000 | 9,000 | 84,000 | +30,000 |\n\n---\n\n사례 DEMO-202612 · 실행 demo-post-v1 · 버전 0.2.0 · 입력 synthetic-bundle-v1\n\n세부 수치와 근거는 `result.json`에서 확인할 수 있습니다.\n", "refs": ["effective-1", "forecast-1", "notice-1", "notice-2", "prior-1", "quotes-04", "quotes-11", "returns-1", "synthetic-bundle-v1"], "notes": [{"recorded_at": "2026-12-21T05:46:39.309922+00:00", "case_id": "DEMO-202612", "counterargument": "같은 업종 전체의 거래가 위축됐을 가능성도 있다.", "finding": "합성 예시에서 CCC의 일 거래대금이 9억 원에서 3억 원으로 줄었다.", "hypothesis": "신규 편입에 따른 거래 수요가 발표 직후에 집중됐을 수 있다.", "id": "demo-note-1", "kind": "note", "next_check": "동일 기간 비편입 종목의 일 거래대금과 종가 동시호가 변화를 대조한다.", "origin": "human", "owner": "demo-pm", "resource_ids": ["demo-liquidity-v1"], "run_id": "demo-post-v1", "source_refs": ["quotes-04", "quotes-11", "notice-1"]}], "reviews": [{"recorded_at": "2026-12-21T05:46:39.314713+00:00", "case_id": "DEMO-202612", "comment": "비편입 대조군 자료가 없어 거래대금 감소 원인 판단은 보류한다.", "id": "demo-review-1", "kind": "review", "outcome": "unresolved", "owner": "demo-reviewer", "target_id": "demo-note-1"}]}]}</script>
+<script>"use strict";
+const { items, token } = JSON.parse(document.getElementById("data").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (v) =>
+  String(v ?? "—").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const menus = [
+  ["운용 개요", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["포트폴리오", "M10 3a9 9 0 1 0 11 11H10z M14 2v8h8a9 9 0 0 0-8-8Z"],
+  ["성과 기여도", "M3 4v16h18 M6 14l5-6 4 3 6-7 M17 4h4v4"],
+  ["ETF 거래", "M3 12h4l3-9 4 18 3-9h4"],
+  ["리밸런싱", "M4 7h16l-4-4 M20 17H4l4 4 M4 7l4 4 M20 17l-4-4"],
+  ["운용 기록", "M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3"],
+];
+function icon(d, w = 18) {
+  return `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+const num = (x, n = 2, plus = false) =>
+  Number.isFinite(x)
+    ? (plus && x > 0 ? "+" : "") +
+      x.toLocaleString("ko-KR", { minimumFractionDigits: n, maximumFractionDigits: n })
+    : "—";
+const pct = (x, plus = false, unit = "%") => (x == null ? "—" : num(x * 100, 2, plus) + unit);
+const bp = (x, signed = false) => (x == null ? "—" : num(x, 2, signed) + " bp");
+const mark = (x, v) => `<span class="${x > 0 ? "pos" : x < 0 ? "neg" : ""}">${v}</span>`;
+const dt = (v) => (v ? esc(v.slice(0, 10)).replaceAll("-", ".") : "—");
+const money = (v) =>
+  v == null
+    ? "—"
+    : ctx.currency === "KRW" && Math.abs(v) >= 1e8
+      ? num(v / 1e8, 2) + "억 원"
+      : num(v, ctx.currency === "KRW" ? 0 : 2) + " " + esc(ctx.currency);
+const foot = (t) => `<div class="hint">${t}</div>`;
+const none = (t) => `<div class="empty">${t}</div>`;
+const link = (i, text = "자세히 보기") => `<button class="quiet" data-go="${i}">${text} ↗</button>`;
+const panel = (name, body, extra = "") =>
+  `<article class="panel"><div class="panelhead"><h2>${name}</h2>${extra}</div>${body}</article>`;
+const metrics = (...rows) =>
+  `<div class="metrics">${rows.map(([k, v, h]) => `<div class="metric"><div class="title">${k}</div><strong>${v}</strong><small>${h || ""}</small></div>`).join("")}</div>`;
+const lines = (rows) => rows.map(([k, v]) => `<div class="line"><span>${k}</span><b>${v}</b></div>`).join("");
+const table = (heads, rows) =>
+  `<div class="tablewrap"><table><thead><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const segment = (type, pairs, value) =>
+  `<div class="segment">${pairs.map(([v, k]) => `<button data-${type}="${v}" class="${value === v ? "on" : ""}">${k}</button>`).join("")}</div>`;
+let tab = 0,
+  selected = 0,
+  chartSize = 0,
+  tilts = false,
+  item,
+  r,
+  ctx,
+  p,
+  t,
+  etf,
+  active,
+  last,
+  attr,
+  timer;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("toast").hidden = true), 5500);
+}
+function selectFund() {
+  item = items[selected];
+  r = item.result;
+  ctx = r.context;
+  p = r.portfolio;
+  t = r.tracking;
+  attr = r.attribution;
+  etf = r.etf?.rows || [];
+  last = etf.at(-1);
+  active = ctx.strategy === "active";
+  $("fund").innerHTML = items
+    .map(({ result: q }, i) => {
+      const c = q.context,
+        title = c.fund_name || c.fund_id;
+      const repeated = items.some(
+        (it, j) => i !== j && (it.result.context.fund_name || it.result.context.fund_id) === title,
+      );
+      return `<option value="${i}">${esc(title)}${repeated ? " · " + esc(q.run_id) : ""}</option>`;
+    })
+    .join("");
+  $("fund").value = selected;
+  const width = document.createElement("canvas").getContext("2d");
+  width.font = '750 27px "Segoe UI","Malgun Gothic",sans-serif';
+  $("fund").style.width = Math.ceil(width.measureText($("fund").selectedOptions[0].text).width + 26) + "px";
+  $("strategy").textContent = active ? "액티브" : "패시브";
+  $("strategy").className = "pill" + (active ? " active" : "");
+  $("detail").innerHTML = [ctx.fund_id, ctx.benchmark_id, ctx.currency].map(esc).join("<span>·</span>");
+  $("status").textContent =
+    { synthetic: "합성 예시", historical: "과거 자료", live: "운용 자료" }[ctx.data_kind] + " · 검토 대기";
+  $("date").textContent = ctx.as_of.replace("T", " ").replace(/:00(?=[+-]|Z)/, " ") + " 기준";
+  $("foot").textContent =
+    ctx.mandate + "　·　환헤지 " + ctx.hedge_policy + "　·　" + r.run_id + "　·　검토 담당 " + ctx.reviewer;
+  const errors = Object.entries(r.checks_failed),
+    warnings = r.warnings;
+  const residual = "Reported and modeled returns differ. Residual causes require independent evidence.";
+  const notices = warnings.filter((w) => w !== residual);
+  $("alerts").innerHTML =
+    errors.length + notices.length
+      ? `<details class="${errors.length ? "failed" : ""}" ${errors.length ? "open" : ""}><summary>검증 실패 ${errors.length}건 · 주의 ${notices.length}건</summary>${errors.map(([k, v]) => `<p>${esc(k)} 판단 보류 · ${esc(v)}</p>`).join("")}${notices.map((w) => `<p>${esc(w)}</p>`).join("")}</details>`
+      : "";
+  chartSize = 0;
+  tilts = false;
+  draw();
+}
+function chartPanel() {
+  if (!t) return panel("누적 수익률", none("같은 기간의 NAV와 지수 수익률이 필요합니다."));
+  const unit = t.frequency === "daily" ? "일" : "구간";
+  const options = [
+    [0, "전체"],
+    [20, "20" + unit],
+    [5, "5" + unit],
+  ].filter(([n]) => n < t.count);
+  return panel(
+    "누적 수익률",
+    '<div class="legend" id="legend"></div><div class="chart" id="chart"></div>',
+    segment("range", options, chartSize),
+  );
+}
+function drawChart() {
+  const el = $("chart");
+  if (!el || !t) return;
+  const data = t.series.slice(chartSize ? -chartSize - 1 : 0);
+  const base = data[0];
+  if (base.fund === -1 || base.benchmark === -1) {
+    el.innerHTML = none("시작 기준가가 0이라 수익률을 계산할 수 없습니다.");
+    return;
+  }
+  const points = data.map((d) => ({
+    at: d.at,
+    f: (d.fund - base.fund) / (1 + base.fund),
+    b: (d.benchmark - base.benchmark) / (1 + base.benchmark),
+  }));
+  const end = points.at(-1);
+  $("legend").innerHTML =
+    `<span><i class="dot"></i>펀드 NAV <b>${pct(end.f, true)}</b></span><span><i class="dot bench"></i>${esc(ctx.benchmark_id)} <b>${pct(end.b, true)}</b></span>`;
+  const w = el.clientWidth,
+    h = 234,
+    left = 55,
+    right = w - 8,
+    top = 14,
+    bottom = h - 27;
+  let low = 0,
+    high = 0;
+  for (const a of points) {
+    low = Math.min(low, a.f, a.b);
+    high = Math.max(high, a.f, a.b);
+  }
+  const unit = Math.pow(10, Math.floor(Math.log10((high - low || 0.01) / 4)));
+  const step = [1, 2, 5, 10].map((x) => x * unit).find((x) => x >= (high - low) / 4) || unit * 10;
+  const lo = Math.floor(low / step) * step,
+    hi = Math.ceil(high / step) * step || (!lo ? 4 * step : 0);
+  const x = (i) => left + (i / (points.length - 1)) * (right - left),
+    y = (v) => bottom - ((v - lo) / (hi - lo)) * (bottom - top);
+  let grid = "";
+  for (let j = 0; j <= Math.round((hi - lo) / step); j++) {
+    const v = lo + j * step;
+    const digits = Math.min(6, Math.max(0, -Math.floor(Math.log10(step * 100))));
+    grid += `<path d="M${left} ${y(v)}H${right}" stroke="#e9edf1" stroke-dasharray="4 3"/><text x="${left - 10}" y="${y(v) + 4}" text-anchor="end">${num(v * 100, digits)}%</text>`;
+  }
+  const ticks = Math.min(points.length - 1, w < 450 ? 3 : 5);
+  for (let j = 0; j <= ticks; j++) {
+    const i = Math.round((j / ticks) * (points.length - 1));
+    grid += `<text x="${x(i)}" y="${h - 3}" text-anchor="${j === ticks ? "end" : j === 0 ? "start" : "middle"}">${dt(points[i].at).slice(5)}</text>`;
+  }
+  const path = (k) => points.map((point, i) => (i ? "L" : "M") + x(i) + " " + y(point[k])).join(" ");
+  el.innerHTML = `<svg height="${h}" role="img" aria-label="선택 구간의 NAV 및 지수 누적 수익률"><defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#009977" stop-opacity=".16"/><stop offset="1" stop-color="#009977" stop-opacity=".01"/></linearGradient></defs><g fill="#738396" font-size="11">${grid}</g>
+   <path d="${path("f")} L${right} ${bottom}H${left}Z" fill="url(#area)"/>
+   <path d="${path("f")}" fill="none" stroke="#008669" stroke-width="2.7" stroke-linejoin="round"/>
+   <path d="${path("b")}" fill="none" stroke="#bc883f" stroke-width="1.65" stroke-dasharray="5 4" stroke-linejoin="round"/>
+   <circle cx="${right}" cy="${y(end.f)}" r="4" fill="#008669" stroke="white" stroke-width="1.5"/>
+   <path id="cross" stroke="#779198" stroke-dasharray="3 3"/></svg><div class="tip" hidden></div>`;
+  const tip = el.querySelector(".tip");
+  el.onpointermove = (e) => {
+    const i = Math.min(
+      points.length - 1,
+      Math.max(
+        0,
+        Math.round(
+          ((e.clientX - el.getBoundingClientRect().left - left) / (right - left)) * (points.length - 1),
+        ),
+      ),
+    );
+    const a = points[i];
+    tip.hidden = false;
+    tip.innerHTML = `${dt(a.at)}<br>NAV　${pct(a.f, true)}<br>지수　${pct(a.b, true)}`;
+    tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, x(i) + 8)) + "px";
+    $("cross").setAttribute("d", `M${x(i)} ${top}V${bottom}`);
+  };
+  el.onpointerleave = () => {
+    tip.hidden = true;
+    el.querySelector("#cross").removeAttribute("d");
+  };
+}
+function sectorPanel() {
+  if (!p) return panel("업종별 비중", none("보유 종목 자료가 필요합니다."));
+  const values = p.sectors
+    .map((s) => [s.sector, tilts ? s.active_weight : s.fund_weight])
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const max = Math.max(1e-9, ...values.map((z) => Math.abs(z[1])));
+  return panel(
+    "업종별 비중",
+    `<div class="bargroup">${values
+      .slice(0, 7)
+      .map(([name, v]) => {
+        const width = (Math.abs(v) / max) * (tilts ? 50 : 100),
+          left = tilts ? (v < 0 ? 50 - width : 50) : 0;
+        return `<div class="barline"><label title="${esc(name)}">${esc(name)}</label><div class="track"><div style="left:${left}%;width:${width}%;background:${v < 0 ? "#6283c6" : "#1f9c80"}"></div></div><strong>${pct(v, tilts, tilts ? "%p" : "%")}</strong></div>`;
+      })
+      .join("")}</div>` +
+      foot(
+        (values.length > 7 ? "절댓값 상위 7개 · " : "") +
+          (tilts ? "펀드 비중 − 지수 비중" : "현금 포함 · " + dt(p.observed_at)),
+      ),
+    segment(
+      "tilt",
+      [
+        [0, "펀드"],
+        [1, "지수 대비"],
+      ],
+      +tilts,
+    ),
+  );
+}
+function holdings(rows, compact = false) {
+  const labels = ["종목명", "업종", "펀드", "지수", "차이"];
+  if (!compact) labels.splice(1, 0, "종목 ID");
+  if (!compact && active) labels.push("운용 근거");
+  return table(
+    labels,
+    rows.map((a) => [
+      esc(a.name),
+      ...(compact ? [] : [esc(a.security_id)]),
+      esc(a.sector),
+      pct(a.fund_weight),
+      pct(a.benchmark_weight),
+      mark(a.active_weight, pct(a.active_weight, true, "%p")),
+      ...(!compact && active ? [esc(a.rationale)] : []),
+    ]),
+  );
+}
+function summary() {
+  const summary = p?.summary,
+    diff = active ? "초과수익률" : "추적 차이";
+  if (!p && !last && (r.market || r.index || r.execution)) {
+    return (
+      metrics(
+        ["지수 편도 회전율", pct(r.index?.one_way_turnover), "변경 전 대비"],
+        ["최장 소요 일수", num(r.market?.summary.max_days_to_trade), "산출 가능 종목 기준"],
+        ["체결비용 차이", bp(r.execution?.totals.cost_variance_nav_bps, true), "실현 − 예상 · NAV 대비"],
+        [diff, bp(t?.difference_bps, true), "NAV − 지수"],
+      ) + rebalance()
+    );
+  }
+  const kpi = metrics(
+    ["순자산", money(last?.net_assets), last ? "좌당 NAV " + num(last.nav_per_share) : "ETF 자료 없음"],
+    [
+      "누적 수익률",
+      mark(t?.nav_return, pct(t?.nav_return, true)),
+      t ? dt(t.start_at).slice(5) + " – " + dt(t.end_at).slice(5) + " · NAV 기준" : "수익률 자료 없음",
+    ],
+    [
+      diff,
+      mark(t?.difference_bps, bp(t?.difference_bps, true)),
+      (active ? "액티브 위험 " : "추적오차 ") + bp(t?.annual_error_bps),
+    ],
+    ["괴리율", bp(last?.premium_bps, true), "호가 스프레드 " + bp(last?.spread_bps)],
+  );
+  const rows = p?.rows
+    .filter((a) => !a.is_cash && a.fund_weight > 0)
+    .sort((a, b) => b.fund_weight - a.fund_weight)
+    .slice(0, 5);
+  const topPanel = panel(
+    "주요 보유 종목",
+    rows ? holdings(rows, true) : none("포트폴리오 자료 없음"),
+    link(1, "전체 종목"),
+  );
+  let next = lines([
+    [active ? "액티브 셰어" : "지수 중복 비중", pct(active ? summary?.active_share : summary?.overlap)],
+    ["현금 비중", pct(summary?.cash_weight)],
+    [
+      active ? "목표 변경 회전율" : "지수 편도 회전율",
+      pct(active ? summary?.target_turnover : r.index?.one_way_turnover),
+    ],
+    ["자금 순유입 추정", money(last?.estimated_flow)],
+    ["미설명 성과 잔차", bp(attr?.summary.residual_bps, true)],
+  ]);
+  if (attr?.warnings.length) next += foot("성과 잔차의 원인은 별도 확인이 필요합니다.");
+  return (
+    kpi +
+    `<div class="grid">${chartPanel()}${sectorPanel()}</div><div class="grid">${topPanel}${panel("운용 점검", next, link(4, "리밸런싱"))}</div>`
+  );
+}
+
+function portfolio() {
+  if (!p)
+    return panel("포트폴리오", none("현금과 종목별 펀드·지수 비중을 포함한 portfolio 자료가 필요합니다."));
+  const s = p.summary,
+    rows = p.rows.slice().sort((a, b) => b.fund_weight - a.fund_weight);
+  const kpi = metrics(
+    ["보유 종목", num(s.holding_count, 0) + "개", "현금 제외"],
+    ["액티브 셰어", pct(s.active_share), "현금 포함 · 종목 단위"],
+    ["지수 중복 비중", pct(s.overlap), esc(ctx.benchmark_id)],
+    ["현금 비중", pct(s.cash_weight), "지수 " + pct(s.benchmark_cash_weight)],
+  );
+  return (
+    kpi +
+    panel(
+      active ? "보유 비중과 운용 근거" : "보유 비중과 지수 복제 차이",
+      `<div id="holdings">${holdings(rows)}</div>` +
+        foot(
+          "펀드 비중에서 지수 비중을 차감했습니다. 기준일 " + dt(p.observed_at) + " · " + esc(p.source_ref),
+        ),
+      '<input type="search" id="filter" placeholder="종목명, ID, 업종 검색" aria-label="종목 검색">',
+    ) +
+    `<div class="grid">${panel(
+      "발행사 집중도",
+      table(
+        ["발행사 ID", "펀드", "지수", "비중 차이"],
+        p.issuers.map((a) => [
+          esc(a.issuer_id),
+          pct(a.fund_weight),
+          pct(a.benchmark_weight),
+          pct(a.active_weight, true, "%p"),
+        ]),
+      ),
+    )}${sectorPanel()}</div>`
+  );
+}
+function performance() {
+  const a = attr?.summary;
+  const kpi = metrics(
+    ["NAV 수익률", pct(t?.nav_return ?? a?.nav_return, true), "기간 누적"],
+    ["지수 수익률", pct(t?.index_return ?? a?.benchmark_return, true), esc(ctx.benchmark_id)],
+    [active ? "초과수익률" : "추적 차이", bp(t?.difference_bps ?? a?.excess_bps, true), "NAV − 지수"],
+    [
+      active ? "실현 액티브 위험" : "추적오차",
+      bp(t?.annual_error_bps),
+      t ? `${t.count}개 구간 · 연 ${t.periods_per_year}회` : "수익률 시계열 필요",
+    ],
+  );
+  const recon = a
+    ? lines([
+        ["종목별 기여 합계", bp(a.explained_bps, true)],
+        ["펀드 잔차", bp(a.fund_residual_bps, true)],
+        ["지수 잔차", bp(a.benchmark_residual_bps, true)],
+        ["미설명 잔차", bp(a.residual_bps, true)],
+        ["합계", bp(a.excess_bps, true)],
+      ]) + foot("기여 합계 + 펀드 잔차 − 지수 잔차입니다. 잔차의 원인은 별도 확인이 필요합니다.")
+    : none("기초 종목 비중과 같은 기간의 총수익률이 필요합니다.");
+  const rows = attr?.rows
+    .slice()
+    .sort((a, b) => Math.abs(b.active_contribution_bps) - Math.abs(a.active_contribution_bps));
+  return (
+    kpi +
+    `<div class="grid">${chartPanel()}${panel("성과 대사", recon)}</div>` +
+    (a
+      ? panel(
+          "종목별 상대 성과 기여도",
+          table(
+            ["종목", "업종", "기초 펀드", "기초 지수", "총수익률", "기여도"],
+            rows.map((d) => [
+              esc(d.name),
+              esc(d.sector),
+              pct(d.fund_weight),
+              pct(d.benchmark_weight),
+              pct(d.total_return, true),
+              mark(d.active_contribution_bps, bp(d.active_contribution_bps, true)),
+            ]),
+          ) +
+            foot(
+              dt(attr.start_at) +
+                " – " +
+                dt(attr.end_at) +
+                " · " +
+                esc(attr.basis) +
+                " · " +
+                esc(attr.source_ref),
+            ),
+        ) +
+        panel(
+          "업종별 기여도",
+          table(
+            ["업종", "기여도"],
+            attr.sectors.map((d) => [esc(d.sector), bp(d.active_contribution_bps, true)]),
+          ),
+        )
+      : "")
+  );
+}
+function trading() {
+  if (!last) return panel("ETF 거래", none("동일 시점의 ETF 가격·NAV·호가 자료가 필요합니다."));
+  const rows = etf.slice().reverse();
+  return (
+    metrics(
+      ["시장가격", num(last.market_price), dt(last.observed_at) + " · " + esc(ctx.currency)],
+      ["좌당 NAV", num(last.nav_per_share), esc(ctx.currency)],
+      ["괴리율", bp(last.premium_bps, true), "시장가격 ÷ NAV − 1"],
+      ["호가 스프레드", bp(last.spread_bps), "호가 중간값 대비"],
+    ) +
+    panel(
+      "순자산 변동",
+      lines([
+        ["직전 순자산", money(rows[1]?.net_assets)],
+        ["NAV 변동 효과", money(last.nav_effect)],
+        ["자금 순유입 추정", money(last.estimated_flow)],
+        ["마지막 순자산", money(last.net_assets)],
+        ["대사 잔차", money(last.aum_residual)],
+      ]) +
+        foot(
+          "상장좌수 증감 × 기말 NAV로 자금 흐름을 추정합니다. 실제 설정·환매 내역은 별도 확인이 필요합니다.",
+        ),
+    ) +
+    panel(
+      "거래일별 기록",
+      table(
+        ["관측일", "시장가격", "좌당 NAV", "괴리율", "스프레드", "거래대금", "상장좌수", "순유입 추정"],
+        rows.map((d) => [
+          dt(d.observed_at),
+          num(d.market_price),
+          num(d.nav_per_share),
+          mark(d.premium_bps, bp(d.premium_bps, true)),
+          bp(d.spread_bps),
+          money(d.daily_value),
+          num(d.shares_outstanding, 0),
+          money(d.estimated_flow),
+        ]),
+      ) + foot("근거 " + esc(r.etf.source_ref)),
+    )
+  );
+}
+function rebalance() {
+  const idx = r.index,
+    m = r.market,
+    x = r.execution,
+    proposal = p?.summary.target_turnover;
+  const names = new Map(p?.rows.map((a) => [a.security_id, a.name]));
+  const name = (d) => esc(names.get(d.security_id) || d.security_id);
+  let html = "";
+  if (proposal != null) {
+    const changes = p.rows.filter((d) => d.target_gap !== 0);
+    html += panel(
+      "매니저 목표 비중 제안",
+      table(
+        ["종목", "현재", "지수", "목표", "목표 − 현재", "조정 근거"],
+        changes.map((d) => [
+          name(d),
+          pct(d.fund_weight),
+          pct(d.benchmark_weight),
+          pct(d.target_weight),
+          mark(d.target_gap, pct(d.target_gap, true, "%p")),
+          esc(d.rationale),
+        ]),
+      ) +
+        foot(
+          "편도 회전율 " +
+            pct(proposal) +
+            " · 현금 포함, 외부 유출입이 없는 경우의 제안입니다. 변경 종목만 표시합니다.",
+        ),
+      link(1, "모든 보유 종목"),
+    );
+  }
+  if (idx) {
+    const labels = {
+      prior_drifted: "변경 전",
+      forecast: "예상",
+      announced: "발표",
+      corrected: "정정",
+      effective: "효력 발생",
+    };
+    const fields = Object.keys(labels).filter((k) => idx.sources[k]);
+    const actions = { addition: "편입", deletion: "편출", reweight: "조정", unchanged: "유지" };
+    html += panel(
+      (active ? "비교지수" : "추종지수") + " 변경 · 편도 회전율 " + pct(idx.one_way_turnover),
+      table(
+        ["종목", "구분", ...fields.map((k) => labels[k]), "변동폭"],
+        idx.rows.map((d) => [
+          name(d),
+          actions[d.action],
+          ...fields.map((k) => pct(d.weights[k])),
+          mark(d.change, pct(d.change, true, "%p")),
+        ]),
+      ) +
+        foot(
+          "발표 " +
+            dt(ctx.announcement_at) +
+            " · 효력 " +
+            dt(ctx.effective_at) +
+            " · " +
+            esc(idx.valuation_basis),
+        ),
+    );
+  }
+  if (m) {
+    const s = m.summary;
+    html += panel(
+      "실행 시점의 시장 변화",
+      table(
+        [
+          "종목",
+          "예상 매매액",
+          "가격 변화",
+          "일 거래대금 변화",
+          "호가 차이 변화",
+          "변동성 변화",
+          "동시호가 대금 변화",
+          "소요 일수",
+          "거래대금 절반 시",
+        ],
+        m.rows.map((d) => [
+          name(d),
+          money(d.trade_value),
+          pct(d.price_return, true),
+          pct(d.daily_value_change, true),
+          bp(d.spread_change_bps, true),
+          pct(d.volatility_change, true, "%p"),
+          pct(d.auction_value_change, true),
+          num(d.current?.days_to_trade),
+          num(d.current?.stress_days_to_trade),
+        ]),
+      ) +
+        foot(
+          `${dt(m.baseline_at)} → ${dt(m.current_at)} · 고정 매매액 · 참여율 ${pct(m.participation_rate)} · 관측 비중 ${pct(s.covered_weight)} · 매매액 기준 관측률 ${pct(s.trade_coverage)} · 소요 일수 산출 가능 비율 ${pct(s.days_trade_coverage)}`,
+        ),
+    );
+  }
+  if (x) {
+    const tot = x.totals;
+    html += panel(
+      "체결비용 사후 평가",
+      lines([
+        ["체결금액 비율", tot.coverage_pct == null ? "—" : num(tot.coverage_pct) + "%"],
+        ["체결분 예상 비용", money(tot.matched_estimated_cost)],
+        ["실현 비용", money(tot.realized_cost)],
+        ["실현 − 예상", bp(tot.cost_variance_nav_bps, true) + " (NAV)"],
+        ["대사 잔차", money(tot.reconciliation_residual)],
+      ]) +
+        table(
+          ["종목", "방향", "체결 수량", "미체결 수량", "예상 비용", "실현 비용", "차이"],
+          x.orders.map((d) => [
+            name(d),
+            d.side === "buy" ? "매수" : "매도",
+            num(d.filled_quantity),
+            num(d.unfilled_quantity),
+            money(d.matched_estimated_cost),
+            money(d.realized_cost),
+            money(d.cost_variance),
+          ]),
+        ) +
+        foot(esc(x.benchmark) + " · 양수는 예상 비용 초과입니다. 미체결 기회비용을 포함하지 않습니다."),
+    );
+  }
+  return (
+    html ||
+    panel(
+      "리밸런싱",
+      none(active ? "목표 비중 제안 또는 매매 자료가 없습니다." : "지수 변경 또는 매매 자료가 없습니다.") +
+        foot("보유 비중과 지수 비중을 먼저 확인하세요."),
+      link(1, "포트폴리오"),
+    )
+  );
+}
+function journal() {
+  const contents = item.notes
+    .map((n) =>
+      panel(
+        esc(n.owner) + " · " + ({ human: "매니저", trading_r1: "Trading-R1", openbb: "OpenBB" }[n.origin]),
+        lines([
+          ["관찰", esc(n.finding)],
+          ["가설", esc(n.hypothesis)],
+          ["다른 설명", esc(n.counterargument)],
+          ["다음 확인", esc(n.next_check)],
+        ]) + foot([n.id, n.recorded_at, ...n.source_refs, ...(n.resource_ids || [])].map(esc).join(" · ")),
+      ),
+    )
+    .join("");
+  const reviews = item.reviews
+    .map((v) => lines([[esc(v.owner) + " · " + esc(v.target_id), esc(v.outcome) + " · " + esc(v.comment)]]))
+    .join("");
+  return (
+    panel(
+      "운용 기록",
+      lines([
+        ["사례 ID", esc(r.case_id)],
+        ["실행 ID", esc(r.run_id)],
+        ["검토 담당", esc(ctx.reviewer)],
+        ["자료 출처", item.refs.map(esc).join(" · ")],
+      ]),
+      '<button class="primary" id="addNote">＋ 메모 작성</button>',
+    ) +
+    (contents || panel("운용 메모", none("기록된 메모가 없습니다. 관찰한 사실과 판단 근거를 남겨보세요."))) +
+    (reviews ? panel("독립 검토", reviews) : "")
+  );
+}
+function draw() {
+  $("section").textContent = menus[tab][0];
+  $("nav").innerHTML = menus
+    .map(
+      ([k, d], i) =>
+        `<button data-go="${i}" class="${i === tab ? "selected" : ""}" aria-current="${i === tab ? "page" : "false"}">${icon(d)}${k}</button>`,
+    )
+    .join("");
+  $("body").innerHTML = [summary, portfolio, performance, trading, rebalance, journal][tab]();
+  if ($("filter"))
+    $("filter").oninput = (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      const rows = p.rows
+        .filter((a) => [a.security_id, a.name, a.sector].join(" ").toLowerCase().includes(q))
+        .sort((a, b) => b.fund_weight - a.fund_weight);
+      $("holdings").innerHTML = rows.length ? holdings(rows) : none("검색 결과가 없습니다.");
+    };
+  if ($("addNote")) $("addNote").onclick = showNote;
+  drawChart();
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.go != null) {
+    tab = +b.dataset.go;
+    draw();
+    window.scrollTo(0, 0);
+  }
+  if (b.dataset.range != null) {
+    chartSize = +b.dataset.range;
+    draw();
+  }
+  if (b.dataset.tilt != null) {
+    tilts = !!+b.dataset.tilt;
+    draw();
+  }
+});
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+async function send(path, payload) {
+  const response = await fetch(path, {
+    method: "POST",
+    body: payload,
+    headers: { "Content-Type": "application/json", "X-Tuna-Farm": token },
+  });
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || "로컬 연결을 확인하세요.");
+  return data;
+}
+function showNote() {
+  const f = $("noteForm");
+  f.reset();
+  f.elements.owner.value = ctx.owner;
+  f.elements.source.innerHTML = item.refs.map((v) => `<option>${esc(v)}</option>`).join("");
+  $("saveNote").textContent = token ? "메모 저장" : "메모 파일 저장";
+  $("noteHint").textContent = token
+    ? "선택한 실행의 로컬 연구 기록에 추가합니다."
+    : "HTML 열람본에서는 JSON 파일로 내보냅니다. 로컬 DB에 등록하려면 record 명령을 사용하세요.";
+  $("noteDialog").showModal();
+}
+$("cancel").onclick = () => $("noteDialog").close();
+$("noteForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const { source, ...fields } = Object.fromEntries(new FormData(e.target));
+  if (Object.values(fields).some((v) => !v.trim())) {
+    $("noteHint").textContent = "빈 항목을 확인하세요.";
+    return;
+  }
+  const note = {
+    kind: "note",
+    id: "memo-" + crypto.randomUUID(),
+    run_id: r.run_id,
+    origin: "human",
+    source_refs: [source],
+    ...fields,
+  };
+  $("saveNote").disabled = true;
+  try {
+    if (token) item.notes = await send("/note", JSON.stringify(note));
+    else download(note.id + ".json", JSON.stringify(note, null, 2));
+    $("noteDialog").close();
+    draw();
+    toast(token ? "메모를 저장했습니다." : "메모 JSON을 내보냈습니다.");
+  } catch (err) {
+    $("noteHint").textContent = err.message;
+  } finally {
+    $("saveNote").disabled = false;
+  }
+};
+$("fund").onchange = (e) => {
+  selected = +e.target.value;
+  selectFund();
+};
+$("import").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 16 * 1024 * 1024) throw Error("16 MiB 이하의 파일을 선택하세요.");
+    const newItem = await send("/analyze", await file.text());
+    const current = items.findIndex((it) => it.result.run_id === newItem.result.run_id);
+    selected = current < 0 ? items.length : current;
+    items[selected] = newItem;
+    tab = 0;
+    selectFund();
+    toast("로컬 분석 결과와 검토서를 저장했습니다.");
+  } catch (err) {
+    toast("입력 확인 · " + err.message);
+  } finally {
+    e.target.value = "";
+  }
+};
+$("download").onclick = () => download(r.run_id + "-review.md", item.report);
+$("importIcon").innerHTML = icon("M3 6h7l2 2h9v12H3z M3 11h18", 16);
+$("downloadIcon").innerHTML = icon("M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5", 16);
+$("mode").textContent = token ? "로컬 분석 모드" : "오프라인 열람본";
+if (!token) $("import").style.display = "none";
+window.addEventListener("resize", drawChart);
+selectFund();
+</script>
+</body>
+</html>
