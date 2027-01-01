@@ -6,18 +6,18 @@ Use this reader to investigate reported trading activity on a particular exchang
 
 ## FINOS Workspace
 
-Open [Tuna Farm Research](../Tuna%20Farm%20Research.cmd) to inspect the three market tabs. Research, Review and the optional OpenBB reader share one backend on port `7798`. On a new machine, [register the market release](#run-the-checks), prepare the [ACE snapshot](ace-pilot.md#run-the-public-pilot) and [matching replay](rebalance.md#prepare-the-local-pilot), then follow the [FINOS connection instructions](../integrations/finos/README.md#통합-리서치-연결). To launch from the repository root, use PowerShell.
+In [Tuna Farm Review](../Tuna%20Farm%20Review.cmd), open **시장·전략 비교** for volume and data quality or **종목 이슈** for individual securities. Research, Review and the optional OpenBB reader share one backend on port `7798`. On a new machine, [register the market release](#run-the-checks), prepare the [ACE snapshot](ace-pilot.md#run-the-public-pilot) and [matching replay](rebalance.md#prepare-the-local-pilot), then follow the [FINOS connection instructions](../integrations/finos/README.md#통합-리서치-연결). To launch from the repository root, use PowerShell.
 
 ~~~powershell
 $env:PYTHONPATH = "src"
 $env:PYTHONUTF8 = "1"
 python integrations/finos/local.py
-python -m tuna_farm research --local --open --tab market
+python -m tuna_farm research --local --workflow --open --tab compare_m
 ~~~
 
-With Research already running, `python -m tuna_farm history finos --local --open` checks the connection and opens **ETF 거래량**. The [audit and screen commands](#run-the-checks) work independently of FINOS and the ACE pilot.
+The [audit and screen commands](#run-the-checks) work independently of FINOS and the ACE pilot.
 
-| Tab | Desk workflow |
+| Widget | Desk workflow |
 |---|---|
 | 데이터 품질 | Check the release time, separate market dates, provider results and local checks. Use the exception selector to see missing sessions, unpriced intervals, incomplete adjustment pairs or withheld cash totals. Adjustments are grouped by listing. The coverage rate counts listing periods with at least one price. It does not measure portfolio weight or complete session coverage. |
 | ETF 거래량 | Select Korea or the US. The default filter combines review and unresolved periods. Use the entire market for a general search. The high and low views rank valid mean ratios without an investment threshold. The zero filter includes any reported zero in the latest 20 sessions. Expand an identifier to see dates, volume, source IDs and flags on hover. Headline counts describe the full market before filtering. |

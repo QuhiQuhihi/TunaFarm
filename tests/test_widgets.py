@@ -13,7 +13,7 @@ from tuna_farm.widgets import WIDGET_IDS, apps, select_item, tables, widgets
 def fixture(name):
     path = Path(__file__).resolve().parents[1] / "examples" / f"{name}.json"
     result = analyze(json.loads(path.read_text(encoding="utf-8")))
-    return {"result": result, "refs": source_refs(result), "report": "fixture", "notes": [], "reviews": []}
+    return {"result": result, "refs": source_refs(result)}
 
 
 class WidgetTests(unittest.TestCase):

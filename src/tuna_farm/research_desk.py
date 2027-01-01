@@ -29,7 +29,6 @@ from . import (
     rebalance_finos,
     research_compare,
 )
-from .finos_shortcut import RESEARCH_PORT
 from .fund_monitor import PILOT_HOME, _digest
 from .history import DEFAULT_HOME as HISTORY_HOME
 from .history_finos import _field
@@ -40,6 +39,7 @@ from .rebalance_finos import STAGES, with_participation
 
 APP = "Tuna Farm Research"
 REVIEW = "Tuna Farm Review"
+RESEARCH_PORT = 7798
 HOME = Path("runs/research")
 PHASES = {"monitor": "공시 자료", "proposal": "운용역 제안", **{k: v for k, v in STAGES.items() if k != "monitor"}}
 _HTML, _JSON = "/finos/desk/", "/tuna-farm/desk/"
@@ -654,17 +654,18 @@ def _pilot_key(home, name="finos-manager.key"):
     return key
 
 
-def _running(port, origin, *, check="decision"):
+def _running(port, origin, *, workflow):
+    check = "inbox" if workflow else "overview"
+    expected_workspace = "workflow" if workflow else None
     try:
         with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as conn:
             conn.request("OPTIONS", _HTML + check, headers={"Origin": origin})
             response = conn.getresponse()
-            if (response.status == 204 and response.getheader("Access-Control-Allow-Origin") == origin
-                    and response.getheader("Access-Control-Allow-Methods") == "GET, OPTIONS"):
-                return "workflow" if response.getheader("X-Tuna-Workspace") == "workflow" else "legacy"
-            return None
+            return (response.status == 204 and response.getheader("Access-Control-Allow-Origin") == origin
+                    and response.getheader("Access-Control-Allow-Methods") == "GET, OPTIONS"
+                    and response.getheader("X-Tuna-Workspace") == expected_workspace)
     except (OSError, HTTPException, ValueError):
-        return None
+        return False
 
 
 def _dashboard(home, origin, tab="overview", *, workflow=False):
@@ -747,7 +748,7 @@ def command(args):
     try:
         server = make_server(desk, args.port, keys=keys, origin=args.origin, reader_key=reader_key)
     except OSError:
-        if not (args.local and args.open and _running(args.port, args.origin, check="inbox" if workflow else "overview")):
+        if not (args.local and args.open and _running(args.port, args.origin, workflow=workflow)):
             raise
         webbrowser.open(_dashboard(home, args.origin, args.tab, workflow=workflow))
         return 0

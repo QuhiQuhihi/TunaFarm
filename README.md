@@ -2,6 +2,14 @@
 
 패시브·액티브 주식형 ETF의 보유 비중, 성과, 거래 여건을 비교하고 운용 판단을 기록하는 로컬 리서치 도구입니다. FINOS Workspace에서 펀드 한 개를 선택해 일상 점검과 리밸런싱을 진행합니다. 출시 전 지수 아이디어는 펀드와 별도로 실험 ID를 붙여 검증합니다.
 
+| 시작할 일 | 실행 파일 |
+|---|---|
+| 브라우저 한 탭에서 ETF 조회, 신상품 개발, 출시 상품 관리 | [Explorer](Tuna%20Farm%20Explorer.cmd) |
+| FINOS에서 아이디어 발굴과 전략 검증 | [Research](Tuna%20Farm%20Research.cmd) |
+| FINOS에서 상품 분석, 시장 비교, 리밸런싱과 판단 기록 | [Review](Tuna%20Farm%20Review.cmd) |
+
+[Tuna Farm.cmd](Tuna%20Farm.cmd)는 기본으로 Research를 엽니다. Research와 Review는 포트 `7798`의 연결을 공유합니다.
+
 **데모는 합성 자료만 사용합니다.** 분석 결과와 메모는 담당자가 검토할 초안입니다. 실제 주문을 전송하거나 운용 한도를 승인하지 않습니다.
 
 [설치와 종료](integrations/finos/README.md) · [분석 입력과 계산 기준](docs/inputs.md) · [매니저별 기록과 Trading-R1](docs/agent-journal.md) · [지수 설계 실습](docs/research-lab.md) · [구현 계획](docs/implementation-plan.md)
@@ -35,15 +43,9 @@
 
 두 업무 모두 **상세 근거·원문**에서 원자료 확인 및 확대 가능. 저장 버튼을 누르면 FINOS 로컬 연구 화면과 같은 연구 원장(`%LOCALAPPDATA%\Tuna Farm\Research\workspace`)에 기록 추가. 다른 화면의 변경 사항은 **연구 기록 새로고침**으로 확인. HTML 저장본에서 비공개 기록 제외. 개인 Agent 미실행.
 
-## FINOS에서 시작하기
+## 합성 자료로 실습하기
 
-Windows에서 Python 3.12와 Docker Desktop을 준비하고 Linux 컨테이너를 사용하세요. 첫 실행 때 [FINOS Workspace v0.1.0-alpha.1](https://github.com/finos-labs/finos-workspace/releases/tag/v0.1.0-alpha.1)의 공개 이미지를 내려받습니다. 모델 키는 필요 없습니다.
-
-1. 저장소에서 [Tuna Farm.cmd](Tuna%20Farm.cmd)를 더블클릭합니다. [로컬 FINOS Workspace](http://localhost:3000/app)가 열리면 `runs/checks/finos/test-login.json`에 있는 데모 계정으로 로그인합니다.
-2. **My Dashboards → Tuna Farm ETF**를 엽니다. 처음 연결할 때는 **Connections → Connect Backend**에서 이름을 `Tuna Farm`, 주소를 `http://localhost:7791`로 입력합니다. **Test**에서 위젯 16개와 앱 1개가 보이면 **Add → Apps → Tuna Farm ETF** 순으로 엽니다.
-3. 위젯 제목 옆에서 `KR-P100` 또는 `KR-A100`을 선택합니다. 포트폴리오, 성과와 ETF 거래, 리밸런싱, 분석 기록 탭이 모두 선택한 ETF로 바뀝니다.
-
-기존 연결 주소를 바꿨다면 **Apps**에서 새 템플릿을 여세요. [FINOS 연결 안내](https://workspace.finos.org/quick-start)에서 연결 절차를 확인할 수 있습니다.
+Python 3.12와 Docker Desktop의 Linux 컨테이너를 준비하세요. PowerShell에서 `& ".\Tuna Farm.cmd" --demo`를 실행하고 [FINOS Workspace](http://localhost:3000/app)에 로컬 데모 계정으로 로그인합니다. 처음에는 **Connections → Connect Backend**에서 `Tuna Farm`을 `http://localhost:7791`로 등록합니다. **Apps → Tuna Farm ETF**를 열어 합성 자료로만 실습하세요.
 
 ## 데모에서 성과 차이 읽기
 
@@ -121,17 +123,14 @@ python -m tuna_farm list --db runs/openbb-demo/desk.sqlite --fund-id KR-A100 --k
 
 같은 커넥터의 JSON 데이터를 [OpenBB Python 확장](integrations/openbb-tuna-farm/README.md)에서 조회할 수 있습니다. 표 플러그인이 있는 OpenBB 전용 환경에서는 `python -m tuna_farm openbb --demo`를 실행합니다. FINOS에는 `finos` 명령을 사용합니다.
 
-### 오프라인 열람본과 개별 보고서
+### 개별 사례 보고서
 
-Docker를 실행하지 않고도 아래 명령으로 HTML과 한국어 검토서를 만들 수 있습니다.
+Docker 없이 [지수 변경 예제](examples/rebalance.json)를 분석하고 로컬 원장에 등록할 수 있습니다.
 
 ~~~powershell
-python -m tuna_farm app examples/passive.json examples/active.json --out runs/desk --export runs/tuna-farm.html
-python -m tuna_farm analyze examples/rebalance.json --out runs/legacy --db runs/legacy/demo.sqlite
-Get-Content -Encoding utf8 runs/legacy/demo-post-v1/review.md
+python -m tuna_farm analyze examples/rebalance.json --out runs/case-demo --db runs/case-demo/demo.sqlite
+Get-Content -Encoding utf8 runs/case-demo/demo-post-v1/review.md
 ~~~
-
-HTML에는 선택한 실행의 계산 결과와 지정 DB의 관련 메모·검토가 포함됩니다. FINOS 데모 기록까지 내보내려면 `--db runs/openbb-demo/desk.sqlite`를 추가하고 새 파일명을 사용합니다. 오프라인 열람본에서 작성한 메모는 JSON 파일로 내보냅니다. DB에 등록하려면 같은 실행이 있는 DB에 `record` 명령을 사용합니다.
 
 실행 ID별로 한국어 검토서 `review.md`와 계산 결과·자료 참조·오류를 담은 `result.json`이 생깁니다. `analyze`에서 `--db`를 생략하면 파일만 생성합니다. 같은 ID로 다른 결과를 덮어쓰지 않습니다. 프로그램 버전이나 입력을 변경할 때는 새 `run_id`를 사용합니다.
 
@@ -142,12 +141,12 @@ HTML에는 선택한 실행의 계산 결과와 지정 DB의 관련 메모·검�
 앞에서 `analyze`로 만든 지수 변경 사례에 자료, 메모, 검토 의견을 순서대로 등록합니다. 독립 검토자는 원래 작성자와 달라야 합니다. 담당자 이름의 앞뒤 공백이나 영문 대소문자만 바꾸면 같은 사람으로 처리합니다.
 
 ~~~powershell
-python -m tuna_farm record examples/resource.json --db runs/legacy/demo.sqlite
-python -m tuna_farm record examples/note.json --db runs/legacy/demo.sqlite
-python -m tuna_farm record examples/review.json --db runs/legacy/demo.sqlite
-python -m tuna_farm list --case-id DEMO-202612 --db runs/legacy/demo.sqlite
-python -m tuna_farm list --kind resource --owner demo-pm --db runs/legacy/demo.sqlite
-python -m tuna_farm case DEMO-202612 --db runs/legacy/demo.sqlite --reports runs/legacy --out runs/legacy/demo-case-v1.md
+python -m tuna_farm record examples/resource.json --db runs/case-demo/demo.sqlite
+python -m tuna_farm record examples/note.json --db runs/case-demo/demo.sqlite
+python -m tuna_farm record examples/review.json --db runs/case-demo/demo.sqlite
+python -m tuna_farm list --case-id DEMO-202612 --db runs/case-demo/demo.sqlite
+python -m tuna_farm list --kind resource --owner demo-pm --db runs/case-demo/demo.sqlite
+python -m tuna_farm case DEMO-202612 --db runs/case-demo/demo.sqlite --reports runs/case-demo --out runs/case-demo/demo-case-v1.md
 ~~~
 
 마지막 명령은 등록된 모든 실행의 수치 요약, 매니저 메모, 활용한 스킬 버전과 검토 결과를 한국어 사례 기록으로 모읍니다. `--reports`에는 각 실행 폴더가 있는 위치를 지정합니다. 메모가 추가되면 새 파일명으로 보존합니다.
@@ -170,7 +169,14 @@ python -m tuna_farm case DEMO-202612 --db runs/legacy/demo.sqlite --reports runs
 ~~~powershell
 $env:PYTHONPATH = "src"
 $env:PYTHONUTF8 = "1"
-python -m unittest discover -s tests -v
+python -B -m unittest discover -s tests -v
+~~~
+
+Explorer 저장본만 만들 때는 `python -B -m tuna_farm.explorer`를 실행합니다. [Explorer 화면 테스트](tests/ui/test_explorer_ui.py)는 설치된 Google Chrome과 Playwright를 사용합니다. 임시 프로필과 합성 자료로 검색, ETF와 검토 단계 전환, 제안 저장과 이전 버전 조회를 확인합니다. 실제 계정은 필요 없습니다.
+
+~~~powershell
+python -m pip install playwright==1.65.2
+python -B -m unittest discover -s tests/ui -v
 ~~~
 
 `analyze`의 종료 코드가 0이면 분석을 마쳤습니다. 경고가 있는지 결과를 확인하세요. 1은 입력, 파일 또는 등록 오류를 뜻합니다. 2이면 일부 항목의 판단을 보류하고 나머지 결과와 실패 사유를 저장했습니다. 분석을 재현하려면 원본 입력과 당시 프로그램 버전을 함께 보존하세요.

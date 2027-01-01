@@ -9,7 +9,7 @@ from . import fund_monitor, history_commands, rebalance_store, research_desk
 from .analysis import identity
 from .journal import record, records
 from .report import render_case
-from .workspace import calculate, launch, load, save
+from .workspace import calculate, load, save
 
 
 def main(argv=None):
@@ -30,13 +30,6 @@ def main(argv=None):
                          help="approved local study JSON for the FINOS idea form (repeatable)")
     backend.add_argument("--port", type=int, help="FINOS demo 7791, other connections 7789")
     backend.add_argument("--origin", default="http://localhost:3000", help="allowed Workspace origin")
-    app = commands.add_parser("app", help="open the local passive and active ETF workspace")
-    app.add_argument("inputs", type=Path, nargs="+")
-    app.add_argument("--out", type=Path, default=Path("runs/desk"))
-    app.add_argument("--db", type=Path)
-    app.add_argument("--port", type=int, default=0)
-    app.add_argument("--open", action="store_true", help="launch in your browser")
-    app.add_argument("--export", type=Path, help="export standalone HTML and exit")
     run = commands.add_parser("analyze", help="calculate a dated case and write a research draft")
     run.add_argument("input", type=Path)
     run.add_argument("--out", type=Path, required=True)
@@ -88,8 +81,6 @@ def main(argv=None):
             if args.port is None:
                 args.port = 7791 if args.demo and args.action == "finos" else 7789
             return serve_workspace(args)
-        if args.action == "app":
-            return launch(args)
         if args.action in ("list", "case") and not args.db.is_file():
             raise ValueError("journal does not exist")
         if args.action == "case":

@@ -29,7 +29,7 @@ The [rebalance review](rebalance.md#public-event-evidence) shows which notices h
 
 ## Run the public pilot
 
-Use PowerShell in `C:\workspace\TunaFarm` with Python 3.12. Register the [read-only SQLite release](history.md#run-the-checks) first. To reopen the installed dashboard, run [Tuna Farm Research.cmd](../Tuna%20Farm%20Research.cmd) and open **상품 분석**. See the [FINOS setup](../integrations/finos/README.md#통합-리서치-연결). Reopening the app does not refresh data.
+Use PowerShell in `C:\workspace\TunaFarm` with Python 3.12. Register the [read-only SQLite release](history.md#run-the-checks) first. To reopen the installed dashboard, run [Tuna Farm Review.cmd](../Tuna%20Farm%20Review.cmd) and open **상품 분석**. See the [FINOS setup](../integrations/finos/README.md#통합-리서치-연결). Reopening the app does not refresh data.
 
 Revalidate the saved capture in a separate folder to leave the dashboard unchanged. The original cutoff requires the same market release. Each import creates a new run ID.
 
@@ -47,7 +47,7 @@ python -m tuna_farm funds import --source runs/ace-ai/funds/captures/ace-ai --ou
 $LASTEXITCODE
 ~~~
 
-Use the new run ID to [prepare the matching replay](rebalance.md#prepare-the-local-pilot). Research and the [OpenBB reader](../integrations/openbb-tuna-farm/README.md#읽기-전용-펀드-모니터) share port `7798`. Once Research is running, `python -m tuna_farm funds finos --local --open` checks the connection and opens **상품 분석**. Supply the same `run_id` in both clients to compare a dated snapshot.
+Use the new run ID to [prepare the matching replay](rebalance.md#prepare-the-local-pilot). Research and the [OpenBB reader](../integrations/openbb-tuna-farm/README.md#읽기-전용-펀드-모니터) share port `7798`. Supply the same `run_id` in both clients to compare a dated snapshot.
 
 The [issuer adapter](../src/tuna_farm/ace_disclosure.py) fetches public ACE product, NAV, distribution, basket and performance chart responses under `runs/ace-ai/funds/captures/<run_id>/<ticker>`. It requests a maximum of 2,000 NAV observations per fund and rejects incomplete pages. No accounting data is transmitted. Keep all source files, keys, reports and browser captures outside Git.
 

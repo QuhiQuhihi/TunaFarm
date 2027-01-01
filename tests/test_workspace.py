@@ -2,15 +2,14 @@
 
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
 
 from tuna_farm.__main__ import main
 from tuna_farm.analysis import analyze
-from tuna_farm.journal import record, records
+from tuna_farm.journal import record, records, timeline
 from tuna_farm.report import render, render_case
 from tuna_farm.workspace import Desk, calculate
 
@@ -153,41 +152,38 @@ class WorkspaceTests(unittest.TestCase):
                 "next_check": "Verify decision log", "source_refs": ["positions", "contributions"]}
         for invalid in ({"run_id": "unknown"}, {"origin": "openbb"}, {"source_refs": ["unknown"]}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                desk.add_note(note | invalid)
-        notes = desk.add_note(note)
-        self.assertEqual(len(notes), 1)
-        self.assertEqual(desk.add_note(note), notes)
+                record(self.db, note | invalid)
+        self.assertTrue(record(self.db, note))
+        self.assertFalse(record(self.db, note))
         record(self.db, {"id": "check", "kind": "review", "target_id": "memo", "owner": "risk",
                          "outcome": "unresolved", "comment": "Verify evidence"})
         reopened = Desk(self.out, self.db)
-        other = reopened.add(monitor() | {"run_id": "other"})
-        self.assertFalse(other["notes"] or other["reviews"])
-        with self.assertRaises(ValueError):
-            reopened.add_note(note)
-        selected = reopened.add(monitor())
-        self.assertEqual(selected["notes"], notes)
-        self.assertEqual([row["id"] for row in selected["reviews"]], ["check"])
+        reopened.add(monitor() | {"run_id": "other"})
+        self.assertFalse(timeline(self.db, "FUND", "synthetic", run_id="other"))
+        self.assertEqual(set(reopened.add(monitor())), {"result", "refs"})
+        selected, = timeline(self.db, "FUND", "synthetic", run_id="run-active")
+        self.assertEqual(selected["id"], "memo")
+        self.assertEqual(selected["review"], "미해결 · risk · Verify evidence")
 
-    def test_cli_export_inlines_escaped_selected_runs_without_starting_a_server(self):
-        paths = []
-        for strategy in ("active", "passive"):
-            data = monitor(strategy)
-            data["context"]["fund_name"] = f"Test </script> {strategy}"
-            path = self.out / f"{strategy}.json"
-            path.write_text(json.dumps(data), encoding="utf-8-sig")
-            paths.append(str(path))
-        html = self.out / "desk.html"
-        args = ["app", *paths, "--out", str(self.out), "--db", str(self.db), "--export", str(html)]
-        with redirect_stdout(StringIO()), patch("tuna_farm.workspace.local_server") as server:
+    def test_cli_analyze_preserves_existing_reports_and_records_withheld_sections(self):
+        path = self.out / "input.json"
+        args = ["analyze", str(path), "--out", str(self.out), "--db", str(self.db)]
+        data = monitor()
+        path.write_text(json.dumps(data), encoding="utf-8-sig")
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
             self.assertEqual(main(args), 0)
-            server.assert_not_called()
-        page = html.read_text(encoding="utf-8")
-        self.assertIn("<title>Tuna Farm · ETF 운용</title>", page)
-        self.assertNotIn("Test </script>", page)
-        embedded = page.split('<script type="application/json" id="data">', 1)[1].split("</script>", 1)[0]
-        state = json.loads(embedded)
-        self.assertIsNone(state["token"])
-        self.assertEqual([item["result"]["context"]["fund_name"] for item in state["items"]],
-                         ["Test </script> active", "Test </script> passive"])
-        for token in ("/*JS*/", "/*CSS*/", "/*DATA*/"):
-            self.assertNotIn(token, page)
+            report = self.out / "run-active" / "review.md"
+            original = report.read_text(encoding="utf-8")
+            data["portfolio"]["currency"] = "EUR"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(main(args), 1)
+            self.assertEqual(report.read_text(encoding="utf-8"), original)
+            data["run_id"] = "partial"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(main(args), 2)
+        first, partial = records(self.db, kind="run")
+        self.assertEqual(first["failed_sections"], [])
+        self.assertEqual(partial["failed_sections"], ["portfolio"])
+        result = json.loads((self.out / "partial" / "result.json").read_text(encoding="utf-8"))
+        self.assertNotIn("portfolio", result)
+        self.assertIn("tracking", result)

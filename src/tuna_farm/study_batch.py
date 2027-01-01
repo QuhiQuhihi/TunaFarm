@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import idea_inbox
 from .analysis import identity
-from .finos_shortcut import RESEARCH_PORT
+from .research_desk import RESEARCH_PORT
 from .workspace import load
 
 _STUDY = "/tuna-farm/desk/study"

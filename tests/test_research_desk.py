@@ -16,8 +16,7 @@ from test_research_sources import ResearchFixture
 from tuna_farm import journal
 from tuna_farm.fund_finos import FundConnector
 from tuna_farm.openbb import make_server
-from tuna_farm.rebalance_finos import RebalanceConnector
-from tuna_farm.research_desk import ResearchDesk, _dashboard
+from tuna_farm.research_desk import ResearchDesk, _dashboard, _running
 from tuna_farm.research_sources import ResearchSources
 
 _ORIGIN = "http://localhost:3000"
@@ -64,12 +63,17 @@ class ResearchDeskTests(ResearchFixture):
             for key in self.keys.values():
                 self.assertNotIn(key.encode(), raw)
             self.assertNotIn(self.path.parent.parent.name.encode(), raw)
+            if response.headers.get_content_type() == "text/html":
+                self.assertNotIn(b"<script", raw.lower())
+                return raw.decode()
             return json.loads(raw or b"null")
 
     def read(self, tab, ticker=_ACTIVE, **params):
         return self.request(_API + tab + "?" + urlencode({"fund_id": ticker, **params}))
 
     def test_links_route_by_task_and_still_open_legacy_tabs(self):
+        self.assertTrue(_running(self.server.server_port, _ORIGIN, workflow=False))
+        self.assertFalse(_running(self.server.server_port, _ORIGIN, workflow=True))
         home = self.path.parent
         research, review = str(uuid4()), str(uuid4())
         self.assertEqual(_dashboard(home, _ORIGIN), _ORIGIN + "/app")
@@ -190,12 +194,6 @@ class ResearchDeskTests(ResearchFixture):
                          write + "?stage=post", _MONITOR + "approve", "/finos/desk/decision"):
             self.request(endpoint, self.form, status=405)
         self.assertIn("funds", self.request("/tuna-farm/funds/summary"))
-        for original in (FundConnector(self.home, public_only=True),
-                         RebalanceConnector(self.rebalance, public_only=True)):
-            server = self.serve(original)
-            self.request(write, self.form, server=server, status=405, methods="GET, OPTIONS")
-            self.request(write, server=server, method="OPTIONS", status=404)
-            self.request("/apps.json", server=server, methods="GET, OPTIONS")
         self.assertEqual(self.read("history", owner="manager")["decisions"], [])
 
     def test_source_reader_is_never_a_manager(self):
@@ -209,10 +207,15 @@ class ResearchDeskTests(ResearchFixture):
         reader = {**opts, "user": "reader"}
         source = "/tuna-farm/funds/summary"
         self.assertEqual(self.request(source, **reader), self.request(source, **opts))
-        self.request(source, status=401, user=None, **opts)
-        self.request(source, method="OPTIONS", status=204, methods="GET, OPTIONS", **opts)
-        self.request(source, self.form, status=403, **reader)
+        for route in self.desk.reader_routes:
+            with self.subTest(route=route):
+                self.request(route, status=401, user=None, **opts)
+                self.request(route, method="OPTIONS", status=204, user=None, methods="GET, OPTIONS", **opts)
+                self.request(route, self.form, status=405, **opts)
+                self.request(route, self.form, status=403, **reader)
         self.request(source + "?theme=light&theme=dark", status=400, **reader)
+        self.request("/tuna-farm/rebalance/stage?stage=post&stage=forecast", status=400, **reader)
+        self.request("/tuna-farm/rebalance/stage", origin="https://outside.invalid", status=403, **reader)
         with patch.object(self.desk, "submit", side_effect=AssertionError("reader submitted a form")):
             for route in self.desk.write_routes:
                 self.request(route, self.form, status=403, **reader)
@@ -220,6 +223,41 @@ class ResearchDeskTests(ResearchFixture):
             for route in self.desk.read_routes - self.desk.reader_routes:
                 self.request(route, status=403, **reader)
         self.assertFalse(self.desk.idea_path.exists())
+
+    def test_reader_access_to_fund_and_rebalance_reports(self):
+        token = secrets.token_hex(24)
+        server = self.serve(self.desk, reader_key=token)
+        self.keys = {**self.keys, "reader": token}
+
+        def get(route, status=200):
+            return self.request(route, status=status, user="reader", server=server)
+
+        for slug in ("summary", "positions", "nav"):
+            params = "?fund_id=" + _ACTIVE if slug != "summary" else ""
+            view = get("/tuna-farm/funds/" + slug + params)
+            self.assertEqual(view["sha256"], self.snapshot["sha256"])
+            page = get("/finos/funds/" + slug + params)
+            self.assertIn(self.snapshot["run_id"], page)
+            self.assertIn("Test " + _ACTIVE, page)
+            if slug == "summary":
+                self.assertIn("ACE ETF 상품 분석", page)
+                self.assertIn("분석 대상 ETF", page)
+            if slug == "positions":
+                self.assertIn("Basket only", page)
+                self.assertIsNone(view["review"]["positions"])
+                self.assertIsNone(view["review"]["cash"])
+            if slug == "nav":
+                self.assertNotIn("basket", view)
+                self.assertIn("성과 대조 보류", page)
+        get("/tuna-farm/funds/nav?window=20", 400)
+        get("/tuna-farm/funds/positions?fund_id=BAD", 400)
+        get("/tuna-farm/funds/summary?run_id=../private", 400)
+        params = "?fund_id=" + _ACTIVE + "&stage=post"
+        stage = get("/tuna-farm/rebalance/stage" + params)
+        self.assertEqual(stage["run_id"], self.desk.catalog[_ACTIVE]["runs"]["post"])
+        page = get("/finos/rebalance/trading" + params + "&participation=5")
+        self.assertIn("가정 참여율 5.00%", page)
+        self.assertIn("SIM-" + _ACTIVE, page)
 
     def test_market_inputs_follow_the_registered_audit_and_the_selected_listing(self):
         def projection(slug, params):

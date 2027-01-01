@@ -1,6 +1,7 @@
 """Screen regressions for ACE disclosures and the separate simulated review."""
 
 import unittest
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,8 +11,8 @@ from test_rebalance_finos import _identity
 from tuna_farm import fund_render, rebalance_render
 from tuna_farm.fund_finos import FundConnector
 from tuna_farm.rebalance_demo import demo_case
-from tuna_farm.rebalance_finos import RebalanceConnector, with_participation
-from tuna_farm.rebalance_store import register
+from tuna_farm.rebalance_finos import read_view, with_participation
+from tuna_farm.rebalance_store import Registry, register
 
 
 class FundReviewScreens(MonitorFixture):
@@ -71,10 +72,10 @@ class RebalanceReviewScreens(unittest.TestCase):
         root = Path(self.enterContext(TemporaryDirectory()))
         fund = _identity("446770")
         register(root, {fund["fund_id"]: fund}, [demo_case(fund)], local=True)
-        self.desk = RebalanceConnector(root, public_only=True)
+        self.read = partial(read_view, store=Registry(root, public_only=True))
 
     def test_partial_fills_and_participation_stay_visible_with_cost_details_closed(self):
-        page = self.desk.get("/finos/rebalance/trading", {"stage": "post", "participation": "5"})
+        page = self.read("/finos/rebalance/trading", {"stage": "post", "participation": "5"})
         self.assertIn("모의 실습", page)
         self.assertIn("가정 참여율 5.00%", page)
         self.assertIn("일부 체결", page)
@@ -85,7 +86,7 @@ class RebalanceReviewScreens(unittest.TestCase):
         self.assertNotIn("Execution incomplete.", page)
 
     def test_forecast_without_opening_book_uses_escaped_identifiers(self):
-        view = self.desk.get("/tuna-farm/rebalance/stage", {"stage": "forecast"})
+        view = self.read("/tuna-farm/rebalance/stage", {"stage": "forecast"})
         del view["result"]["portfolio"]
         view["result"]["index"]["rows"][0]["security_id"] = "<script>ABC</script>"
         page = rebalance_render.render("weights", with_participation(view, "base"), "dark")

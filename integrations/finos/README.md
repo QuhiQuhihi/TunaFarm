@@ -1,18 +1,41 @@
-# FINOS Workspace 로컬 데모
+# FINOS Workspace 로컬 환경
 
-Windows PC 한 대에서 합성 ETF 자료로 대시보드를 시험합니다. Python 3.12와 Docker Desktop, Docker Compose v2.24 이상이 필요합니다. Docker Desktop에서 Linux 컨테이너를 선택하세요. 처음 실행하면 Docker Hub에서 공개 이미지를 내려받습니다.
+[Tuna Farm Research](../../Tuna%20Farm%20Research.cmd)에서 신상품 제안을 연구하고, [Tuna Farm Review](../../Tuna%20Farm%20Review.cmd)에서 출시한 ACE ETF를 점검하고 판단을 기록합니다.
+
+## 통합 리서치 연결
+
+**첫 설치**에는 Windows PC, Python 3.12, Docker Desktop과 Docker Compose v2.24 이상이 필요합니다. Linux 컨테이너를 선택하세요. 처음 실행하면 Docker Hub에서 공개 이미지를 내려받습니다.
+
+1. [시세 검증](../../docs/history.md#run-the-checks), [ACE 공시 등록](../../docs/ace-pilot.md#run-the-public-pilot), [리밸런싱 자료 등록](../../docs/rebalance.md#로컬-파일럿-준비하기)을 마칩니다. 이 단계에서는 각 자료를 등록하는 명령만 실행합니다.
+2. [Tuna Farm Research.cmd](../../Tuna%20Farm%20Research.cmd)를 실행합니다. **Connections → Connect Backend**에서 이름은 `Tuna Farm Research`, 주소는 `http://localhost:7798`로 설정합니다.
+3. **Add Authentication**에서 `X-API-KEY` 헤더에 `%LOCALAPPDATA%\Tuna Farm\Research\workspace\workspace-manager.key`의 값을 입력합니다. 이 키는 개인별로 관리합니다. URL이나 명령줄, Git에 넣지 마세요.
+4. **My Dashboards**에 없는 화면만 **Add → Apps**에서 한 번씩 추가합니다.
+5. 각 대시보드 주소에서 앱 UUID만 복사합니다. 신상품 개발은 `runs/research/finos-app.id`, 출시 상품 관리는 `runs/research/finos-review.id`에 저장합니다.
+
+## 통합 조회와 OpenBB 연결
+
+[통합 리서치 연결](#통합-리서치-연결) 하나로 공시, 리밸런싱 사례와 시세를 조회합니다. [출시 상품 관리](../../Tuna%20Farm%20Review.cmd)를 열고 아래 탭을 고르세요.
+
+| 자료 | 출시 상품 관리 탭 | 확인할 내용 |
+|---|---|---|
+| <a id="ace-공시-연결"></a>[ACE 공시](../../docs/ace-pilot.md#run-the-public-pilot) | 상품 분석 | 공시일, 보유 내역, 설정 바스켓과 NAV |
+| <a id="리밸런싱-연결"></a>[리밸런싱](../../docs/rebalance.md#start-with-the-decision) | 리밸런싱 | 선택한 ETF, 검토 단계와 모의 사례 |
+| <a id="과거-시세-연결"></a>[과거 시세](../../docs/history.md#finos-workspace) | 시장·전략 비교, 종목 이슈 | 거래량과 자료 품질, 종목별 상세 시세 |
+
+연결만 확인하려면 FINOS의 **Connections**에서 **Tuna Farm Research**(`http://localhost:7798`)를 선택하고 **Test**를 누르세요.
 
 ## 시작과 종료
 
-대시보드와 ETF 커넥터를 함께 시작하려면 저장소 루트에서 [Tuna Farm.cmd](../../Tuna%20Farm.cmd)를 실행하세요. [FINOS Workspace](http://localhost:3000/app)에 로그인할 때는 `runs/checks/finos/test-login.json`에 있는 이메일과 비밀번호를 사용합니다. 처음 연결하는 방법은 [프로젝트 안내](../../README.md)를 참고하세요.
+실행 파일은 Workspace와 통합 리서치 서버를 함께 시작합니다. 시세 검증 자료의 위치를 직접 지정하려면 저장소 루트의 PowerShell에서 다음 명령으로 실행하세요. 기본 경로 `runs/history`를 쓸 때는 `--history runs/history`를 생략해도 됩니다.
 
-Workspace만 시작하려면 저장소 루트에서 PowerShell로 다음 명령을 실행합니다. 기존 계정과 대시보드를 그대로 사용하며, 서비스가 이미 실행 중이면 상태를 확인합니다.
-
-```powershell
+~~~powershell
+$env:PYTHONPATH = "src"
+$env:PYTHONUTF8 = "1"
 python integrations/finos/local.py
-```
+python -B -m tuna_farm research --local --workflow --history runs/history --port 7798 --open
+~~~
 
-ETF 커넥터는 실행한 창에서 Ctrl+C를 눌러 종료합니다. Workspace 컨테이너는 다음 명령으로 따로 중지합니다. 계정과 대시보드는 남습니다.
+통합 리서치 서버는 실행한 창에서 Ctrl+C를 눌러 종료합니다. Workspace 컨테이너는 다음 명령으로 따로 중지합니다. 계정과 대시보드는 남습니다.
 
 ```powershell
 docker compose -p tuna-farm-finos-check --project-directory runs/checks/finos -f integrations/finos/compose.yaml stop

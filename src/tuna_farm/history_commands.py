@@ -1,7 +1,6 @@
 """Local CLI and human-readable checks for the standalone historical release."""
 from pathlib import Path
 
-from . import finos_shortcut
 from .history import DEFAULT_HOME, _save, register, screen
 from .workspace import save
 
@@ -9,7 +8,6 @@ from .workspace import save
 def configure(commands):
     parser = commands.add_parser("history", help="audit and screen local US/KR history, read-only")
     actions = parser.add_subparsers(dest="operation", required=True)
-    finos_shortcut.configure(actions, DEFAULT_HOME, "market")
     check = actions.add_parser("audit", help="check a closed SQLite release and register it if valid")
     check.add_argument("--db", type=Path, required=True, help="SQLite file or folder with one .sqlite file")
     view = actions.add_parser("screen", help="review ETF or stock volume from a registered release")
@@ -105,8 +103,6 @@ def screen_note(result):
 
 
 def command(args):
-    if args.operation == "finos":
-        return finos_shortcut.command(args)
     if args.operation == "audit":
         result = register(args.db, args.out)
         path = args.out / "audits" / result["audit_id"]

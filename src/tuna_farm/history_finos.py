@@ -1,17 +1,7 @@
-"""A separate, authenticated FINOS application for retrospective market data."""
-import secrets
+"""Market selectors and read-only price history views for the research desk."""
+
 import sqlite3
-from pathlib import Path
 
-from .history_views import HistoryViews
-
-APP = "Tuna Farm Markets"
-_ROOT = {"name": APP, "demo": False, "finos": True, "data_kind": "historical"}
-_VIEWS = {
-    "quality": ("데이터 품질", "시세 누락과 수정 자료, 분배금·배당금의 불일치를 확인합니다."),
-    "market": ("ETF 거래량", "한국·미국 ETF의 기준일 거래량을 직전 20거래일의 평균·중앙값과 비교합니다."),
-    "security": ("종목 상세", "종목별 시세와 거래량, 분할·분배금·배당 내역을 확인합니다."),
-}
 _HTML, _JSON = "/finos/history/", "/tuna-farm/history/"
 
 
@@ -43,28 +33,7 @@ def view_params():
     }
 
 
-def definitions():
-    params = view_params()
-    widgets, tabs = {}, {}
-    for slug, (name, description) in _VIEWS.items():
-        wid = "tuna_farm_history_" + slug
-        fields = [*params[slug], _field("audit_id", "검증 ID · 선택",
-                                        description="비우면 최근 검증을 통과한 시세 자료를 표시합니다.")]
-        widgets[wid] = {
-            "name": name, "description": "조회 전용 · " + description, "category": APP, "subCategory": name,
-            "type": "html", "endpoint": _HTML[1:] + slug, "source": ["Tuna Farm"],
-            "gridData": {"w": 40, "h": 28}, "params": fields,
-            "exportable": False, "disableRetrievalForCopilot": True,
-        }
-        defaults = {f["paramName"]: f["value"] for f in fields if f["value"]}
-        tabs[slug] = {"id": slug, "name": name, "layout": [
-            {"i": wid, "x": 0, "y": 0, "w": 40, "h": 28, "state": {"params": defaults}},
-        ]}
-    return widgets, [{"name": APP, "description": "조회 전용 · 한국·미국 시세 검증과 ETF 거래량 점검",
-                      "img": "", "allowCustomization": True, "tabs": tabs, "groups": [], "prompts": []}]
-
-
-VIEW_ROUTES = frozenset(prefix + slug for prefix in (_HTML, _JSON) for slug in _VIEWS)
+VIEW_ROUTES = frozenset(prefix + slug for prefix in (_HTML, _JSON) for slug in ("quality", "market", "security"))
 
 
 def read_view(route, params, views):
@@ -82,33 +51,3 @@ def read_view(route, params, views):
             raise
         return error_page(exc, theme)
     return render(data, theme) if html else data
-
-
-class HistoryConnector:
-    demo = False
-    data_kind = "historical"
-    read_routes = VIEW_ROUTES | {"/", "/widgets.json", "/apps.json", "/agents.json"}
-
-    def __init__(self, home):
-        self.views = HistoryViews(home)
-        widgets, apps = definitions()
-        self.discovery = {"/": _ROOT, "/widgets.json": widgets, "/apps.json": apps, "/agents.json": {}}
-
-    def get(self, route, params):
-        if route in self.discovery:
-            return self.discovery[route]
-        return read_view(route, params, self.views)
-
-
-def local_key(home):
-    """Use a dedicated read-only credential, separate from all desk manager keys."""
-    path = Path(home) / "finos-reader.key"
-    try:
-        with path.open("x", encoding="ascii") as f:
-            f.write(secrets.token_urlsafe(36))
-    except FileExistsError:
-        pass
-    key = path.read_text(encoding="ascii").strip()
-    if len(key) < 32 or not key.isprintable() or any(x.isspace() for x in key):
-        raise ValueError("Invalid local history key. Restore the private credential.")
-    return key

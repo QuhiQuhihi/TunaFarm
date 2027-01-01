@@ -1,4 +1,4 @@
-"""Compare the unified desk with each read-only connector on temporary, synthetic sources."""
+"""Compare public reader routes with the research dashboards on temporary, synthetic sources."""
 
 from unittest.mock import patch
 
@@ -8,10 +8,7 @@ from test_rebalance_evidence import _basket
 from test_research_sources import ResearchFixture
 
 from tuna_farm import history, rebalance_evidence, rebalance_store
-from tuna_farm.fund_finos import FundConnector
 from tuna_farm.fund_monitor import read_run
-from tuna_farm.history_finos import HistoryConnector
-from tuna_farm.rebalance_finos import RebalanceConnector
 from tuna_farm.research_desk import ResearchDesk
 from tuna_farm.research_sources import ResearchSources
 
@@ -31,18 +28,7 @@ class ResearchParityTests(ResearchFixture):
         create_snapshot(snapshot)
         self.audit = history.register(snapshot, self.reports)["audit_id"]
         self.desk = ResearchDesk(self.sources, self.path.parent, history=self.reports)
-        self.readers = {
-            "funds": FundConnector(self.home, public_only=True),
-            "rebalance": RebalanceConnector(self.rebalance, public_only=True),
-            "history": HistoryConnector(self.reports),
-        }
-        self.routes = {path: reader for reader in self.readers.values() for path in reader.read_routes
-                       if path.startswith(("/tuna-farm/", "/finos/"))}
-
-    def compare(self, path, **params):
-        expected = self.routes[path].get(path, params)
-        self.assertEqual(self.desk.get(path, params), expected, (path, params))
-        return expected
+        self.routes = self.desk.reader_routes
 
     def test_public_desk_preserves_default_requests_without_duplicate_widgets_or_writes(self):
         defaults = {
@@ -58,11 +44,11 @@ class ResearchParityTests(ResearchFixture):
         self.assertEqual({path for path in self.routes if path.startswith("/tuna-farm/")},
                          {"/tuna-farm/" + suffix for suffix in defaults})
         self.assertEqual(sum(path.startswith("/finos/") for path in self.routes), 9)
-        self.assertTrue(self.routes.keys() <= self.desk.read_routes)
-        self.assertTrue(self.routes.keys().isdisjoint(self.desk.write_routes))
+        self.assertTrue(self.routes <= self.desk.read_routes)
+        self.assertTrue(self.routes.isdisjoint(self.desk.write_routes))
         for path in self.routes:
             with self.subTest(path=path):
-                data = self.compare(path)
+                data = self.desk.get(path, {})
                 if path.startswith("/tuna-farm/"):
                     for key, value in defaults[path.removeprefix("/tuna-farm/")].items():
                         self.assertEqual(data[key], value)
@@ -71,17 +57,17 @@ class ResearchParityTests(ResearchFixture):
         for widget in self.desk.get("/widgets.json", {}).values():
             self.assertNotIn("/" + widget["endpoint"], self.routes)
 
-    def test_private_desk_exposes_none_of_the_standalone_routes(self):
+    def test_private_desk_exposes_none_of_the_public_reader_routes(self):
         funds, replay = self.private(proposal=True)
         desk = ResearchDesk(ResearchSources(funds, replay, local=False), self.home.parent / "private-desk",
                             history=self.reports)
-        self.assertTrue(self.routes.keys().isdisjoint(desk.read_routes))
-        self.assertTrue(self.routes.keys().isdisjoint(desk.write_routes))
+        self.assertTrue(self.routes.isdisjoint(desk.read_routes))
+        self.assertTrue(self.routes.isdisjoint(desk.write_routes))
         for path in self.routes:
             with self.subTest(path=path), self.assertRaises(LookupError):
                 desk.get(path, {})
 
-    def test_standalone_requests_keep_their_own_parameter_limits(self):
+    def test_reader_requests_keep_their_own_parameter_limits(self):
         for suffix, params in (
             ("funds/summary", {"fund_id": _ACTIVE}), ("funds/nav", {"window": "20"}),
             ("funds/positions", {"run_id": "../outside"}), ("rebalance/evidence", {"stage": "post"}),
@@ -90,9 +76,8 @@ class ResearchParityTests(ResearchFixture):
             ("history/security", {"fund_id": _ACTIVE}), ("history/security", {"raw": "true"}),
         ):
             path = "/tuna-farm/" + suffix
-            for reader in (self.routes[path], self.desk):
-                with self.subTest(path=path, params=params, reader=type(reader).__name__), self.assertRaises(ValueError):
-                    reader.get(path, params)
+            with self.subTest(path=path, params=params), self.assertRaises(ValueError):
+                self.desk.get(path, params)
 
     def test_only_public_snapshots_are_available_even_by_exact_run_id(self):
         self.save_account(_ACTIVE)
@@ -111,12 +96,12 @@ class ResearchParityTests(ResearchFixture):
             with self.subTest(view=slug):
                 path = "/tuna-farm/funds/" + slug
                 params = {} if slug == "summary" else {"fund_id": _ACTIVE}
-                self.assertEqual(self.compare(path, **params)["run_id"], latest)
-                original = self.compare(path, **params, run_id=pinned)
+                self.assertEqual(self.desk.get(path, params)["run_id"], latest)
+                original = self.desk.get(path, dict(params, run_id=pinned))
                 self.assertEqual(self.desk.get("/tuna-farm/desk/funds", {**params, "view": slug}), original)
                 if slug == "nav":
                     params.update(window="all", page="1")
-                page = self.compare("/finos/funds/" + slug, **params, run_id=pinned, theme="light")
+                page = self.desk.get("/finos/funds/" + slug, dict(params, run_id=pinned, theme="light"))
                 self.assertIn(pinned, page)
                 self.assertEqual(self.desk.get("/finos/desk/funds", {**params, "view": slug, "theme": "light"}), page)
 
@@ -130,9 +115,9 @@ class ResearchParityTests(ResearchFixture):
         ):
             with self.subTest(view=slug, options=options):
                 params = {**options, "audit_id": self.audit, "theme": "light"}
-                data = self.compare("/tuna-farm/history/" + slug, **params)
+                data = self.desk.get("/tuna-farm/history/" + slug, params)
                 self.assertEqual(self.desk.get("/tuna-farm/desk/" + slug, params), data)
-                page = self.compare("/finos/history/" + slug, **params)
+                page = self.desk.get("/finos/history/" + slug, params)
                 self.assertIn(self.audit, page)
                 self.assertEqual(self.desk.get("/finos/desk/" + slug, params), page)
 
@@ -143,13 +128,12 @@ class ResearchParityTests(ResearchFixture):
             events = rebalance_evidence.evidence(read_run(self.home), self.home.parent / "notices", fetch=True)
         replay = self.home.parent / "with-notice"
         rebalance_store.register(replay, events, self.cases, local=True)
-        reader = RebalanceConnector(replay, public_only=True)
         desk = ResearchDesk(ResearchSources(self.home, replay, local=True), self.home.parent / "comparison",
                             history=self.reports)
         path = "/tuna-farm/rebalance/evidence"
         for ticker, expected in ((_ACTIVE, "공통 항목의 비중 변화"), (_PASSIVE, "비교를 보류합니다")):
             params = {"fund_id": ticker}
-            event = reader.get(path, params)
+            event = events[ticker]
             self.assertEqual(desk.get(path, params), event)
             self.assertEqual(desk.get("/tuna-farm/desk/evidence", params)["event"], event)
             page = desk.get("/finos/desk/evidence", params)
@@ -161,9 +145,7 @@ class ResearchParityTests(ResearchFixture):
             for stage in _STAGES:
                 with self.subTest(ticker=ticker, stage=stage):
                     params = {"fund_id": ticker, "stage": stage}
-                    expected = self.compare("/tuna-farm/rebalance/stage", **params)
-                    self.compare("/finos/rebalance/weights", **params)
-                    self.compare("/finos/rebalance/trading", **params, participation="5")
+                    expected = self.desk.get("/tuna-farm/rebalance/stage", params)
                     params["participation"] = "5"
                     view = self.desk.get("/tuna-farm/desk/evidence", params)["view"]
                     scenario = view.pop("scenario", None)
@@ -180,24 +162,29 @@ class ResearchParityTests(ResearchFixture):
                     for text in ("체결 수량 기준 비용 분해", "NAV와 지수 성과"):
                         self.assertEqual(text in page, stage == "post", text)
 
-    def test_all_standalone_controls_remain_reachable_in_the_dashboard_layout(self):
+    def test_research_and_review_offer_the_public_source_selectors(self):
         widgets = self.desk.get("/widgets.json", {})
-        visible = {item["i"] for app in self.desk.get("/apps.json", {}) for tab in app["tabs"].values()
-                   for item in tab["layout"]}
-        for family, reader in self.readers.items():
-            for old in reader.get("/widgets.json", {}).values():
-                slug = old["endpoint"].split("/")[-1]
-                target = {"funds": "funds", "rebalance": "evidence", "history": slug}[family]
-                key = "tuna_farm_desk_" + target
-                with self.subTest(widget=old["endpoint"]):
-                    self.assertIn(key, visible)
-                    self.assertTrue(widgets[key]["disableRetrievalForCopilot"])
-                    fields = {p["paramName"]: p for p in widgets[key]["params"]}
-                    if family == "funds":
-                        self.assertIn(slug, _options(fields["view"]))
-                    for before in old["params"]:
-                        name = before["paramName"]
-                        after = fields[name]
-                        self.assertEqual(before["type"], after["type"])
-                        prefix = ["monitor"] if name == "stage" else []
-                        self.assertEqual(_options(after), prefix + _options(before))
+        fields = {slug: {p["paramName"]: p for p in widgets["tuna_farm_desk_" + slug]["params"]}
+                  for slug in ("funds", "evidence", "market", "quality", "security")}
+        for slug in ("funds", "evidence", "security"):
+            self.assertEqual(_options(fields[slug]["fund_id"]), [_PASSIVE, _ACTIVE])
+        funds = fields["funds"]
+        self.assertEqual(_options(funds["view"]), ["summary", "positions", "nav"])
+        self.assertIn("run_id", funds)
+        self.assertEqual(_options(funds["window"]), ["20", "60", "252", "all"])
+        self.assertEqual((funds["window"]["value"], funds["page"]["value"]), ("60", "1"))
+        self.assertEqual(_options(fields["evidence"]["stage"]), ["monitor", *_STAGES])
+        participation = fields["evidence"]["participation"]
+        self.assertEqual(participation["value"], "base")
+        self.assertEqual(_options(participation), ["base", "5", "10", "20"])
+        self.assertEqual([o["label"] for o in participation["options"]],
+                         ["등록한 참여율", "참여율 5%", "참여율 10%", "참여율 20%"])
+        for slug in ("market", "quality", "security"):
+            self.assertIn("audit_id", fields[slug])
+        self.assertEqual(_options(fields["quality"]["issue"]),
+                         ["gap", "unpriced", "adjustment", "etf_cash", "stock_cash"])
+        self.assertEqual(_options(fields["market"]["market"]), ["KR", "US"])
+        criteria = fields["market"]["filter"]
+        self.assertEqual(criteria["value"], "attention")
+        self.assertEqual(_options(criteria), ["attention", "zero", "high", "low", "unresolved", "review", "ok", "all"])
+        self.assertIn("기준일을 포함한 20거래일", criteria["description"])

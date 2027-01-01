@@ -2,7 +2,7 @@
 
 2026년 12월 26일 KST · 로컬 연구용 초안 · 운용팀 검토 대기
 
-[Tuna Farm Review](../Tuna%20Farm%20Review.cmd)의 **전략 검증**에서 패시브 4종과 액티브 6종을 검토합니다. **공시 자료**에서 공시를 확인하고, 검토 단계를 바꿔 모의 자료로 운용 판단을 연습하세요. 주문은 전송하지 않습니다. [독립 검토](validation.md)를 맡은 경우에는 먼저 해당 단계의 입력만 보고 판단을 기록하세요.
+[Tuna Farm Review](../Tuna%20Farm%20Review.cmd)의 **리밸런싱**에서 패시브 4종과 액티브 6종을 검토합니다. **공시 자료**에서 공시를 확인하고, 검토 단계를 바꿔 모의 자료로 운용 판단을 연습하세요. 주문은 전송하지 않습니다. [독립 검토](validation.md)를 맡은 경우에는 먼저 해당 단계의 입력만 보고 판단을 기록하세요.
 
 <a id="start-with-the-decision"></a>
 
@@ -10,7 +10,7 @@
 
 1. **공시 자료**에서 공시가 있으면 기준일 직전과 직후의 국내 거래일을 확인하세요. 두 바스켓에 공통으로 들어 있는 종목이 각각 전체 비중의 얼마를 차지하는지 봅니다. [ACE 자료](ace-pilot.md)의 좌당 NAV와 검증한 종가로 괴리율을 계산합니다. 단위는 bp이며 계산식은 `10,000 × (종가 ÷ NAV − 1)`입니다.
 2. **검토 단계**를 **발표 전 예상 → 발표 대조 → 비중 가설 검토 → 사후 평가** 순으로 바꿔 비중 결정을 검토하세요. 각 시점에 확보한 파일로 편입·편출 종목과 비중 변화를 확인합니다. 나중에 남긴 메모에는 실제 기록 시각이 표시됩니다.
-3. 같은 **전략 검증** 탭에서 거래 여건과 비용을 확인합니다. **비중 가설 검토**에서는 참여율을 바꿔 거래 소요일을 비교합니다. **사후 평가**에서는 체결된 수량의 비용, 주문 잔량, 추정 비중, NAV 성과를 따로 봅니다. 체결 기록을 모두 받았어도 미체결 잔량이 남을 수 있습니다.
+3. 같은 **리밸런싱** 탭에서 거래 여건과 비용을 확인합니다. **비중 가설 검토**에서는 참여율을 바꿔 거래 소요일을 비교합니다. **사후 평가**에서는 체결된 수량의 비용, 주문 잔량, 추정 비중, NAV 성과를 따로 봅니다. 체결 기록을 모두 받았어도 미체결 잔량이 남을 수 있습니다.
 
 **패시브 운용역**은 효력이 발생한 지수 비중과 체결 후 추정 비중을 비교합니다. 현금 보유와 표본 추출로 설명되는 차이를 구분하고, 설명할 수 없는 차이는 검토 항목으로 남깁니다.
 
@@ -82,7 +82,7 @@ $env:PYTHONUTF8 = "1"
 python -m tuna_farm rebalance prepare --funds runs/ace-ai/funds --source runs/ace-ai/rebalance/captures/ace-ai --out runs/ace-ai/rebalance --run-id 20261225T222646175755Zc5249f8fe2dcacbe
 ~~~
 
-등록을 마치면 [FINOS 설정](../integrations/finos/README.md#통합-리서치-연결)에 따라 Research를 시작하고 **Review → 전략 검증**을 여세요. [OpenBB 조회](../integrations/openbb-tuna-farm/README.md#ace-리밸런싱-점검)도 같은 서버(`7798`)를 사용합니다. 이미 실행 중이면 `python -m tuna_farm rebalance finos --local --open`으로 연결을 확인하고 해당 탭을 열 수 있습니다.
+등록을 마치면 [FINOS 설정](../integrations/finos/README.md#통합-리서치-연결)에 따라 Research를 시작하고 **출시 상품 관리 → 리밸런싱**을 여세요. [OpenBB 조회](../integrations/openbb-tuna-farm/README.md#ace-리밸런싱-점검)도 같은 서버(`7798`)를 사용합니다.
 
 저장한 공시 자료가 없으면 `--source runs/ace-ai/rebalance/captures/ace-ai`를 `--fetch`로 바꿔 수집하세요. 기존 PC에서 다시 받을 때는 `--out`에 새 폴더를 지정하고 Research를 시작할 때 같은 경로를 `--rebalance`에 넣으세요. 수집 시각과 파일 해시는 원본과 함께 보존합니다. [공시 목록](../src/tuna_farm/rebalance_evidence.py)은 코드에서 관리하며 실시간으로 갱신하지 않습니다.
 

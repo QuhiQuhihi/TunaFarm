@@ -1,46 +1,8 @@
 """Serve immutable ACE monitor reports to FINOS and the optional OpenBB client."""
 
 from .fund_monitor import read_run
-from .history_finos import _field
 
-APP = "Tuna Farm ACE"
-_ROOT = {"name": APP, "demo": False, "finos": True, "data_kind": "historical"}
 _HTML, _JSON = "/finos/funds/", "/tuna-farm/funds/"
-_VIEWS = {
-    "summary": ("상품 개요", "ACE ETF별 운용 방식, 공시 기준일과 누락 자료를 확인합니다."),
-    "positions": ("보유 내역 · 지수", "설정 바스켓과 실제 보유 내역, 현금, 지수 비중을 구분합니다."),
-    "nav": ("NAV · 성과", "기준가격과 시장가격을 대조하고 공시 수익률을 확인합니다."),
-}
-
-
-def definitions(data):
-    options = [(ticker, fund["fund_name"] + " · " + ticker) for ticker, fund in data["funds"].items()]
-    default = options[0][0]
-    widgets, tabs, grouped = {}, {}, []
-    for slug, (name, description) in _VIEWS.items():
-        wid = "tuna_farm_funds_" + slug
-        params, defaults = [], {}
-        if slug != "summary":
-            grouped.append(wid)
-            params.append(_field("fund_id", "ACE ETF", default, options))
-            defaults["fund_id"] = default
-        if slug == "nav":
-            params.extend([_field("window", "NAV 표시 기간", "60", [
-                ("20", "최근 20건"), ("60", "최근 60건"), ("252", "최근 252건"), ("all", "전체"),
-            ]), _field("page", "NAV 페이지", "1")])
-        params.append(_field("run_id", "실행 ID · 선택", description="비우면 최근에 등록한 상품 자료를 표시합니다."))
-        widgets[wid] = {
-            "name": name, "description": "조회 전용 · " + description, "category": APP, "subCategory": name,
-            "type": "html", "endpoint": _HTML[1:] + slug, "gridData": {"w": 40, "h": 28},
-            "params": params, "source": ["Tuna Farm"], "exportable": False, "disableRetrievalForCopilot": True,
-        }
-        tabs[slug] = {"id": slug, "name": name, "layout": [
-            {"i": wid, "x": 0, "y": 0, "w": 40, "h": 28, "state": {"params": defaults}},
-        ]}
-    groups = [{"name": "ACE", "type": "param", "paramName": "fund_id",
-               "defaultValue": default, "widgetIds": grouped}]
-    return widgets, [{"name": APP, "description": "조회 전용 · ACE ETF 상품 분석", "img": "",
-                      "allowCustomization": True, "tabs": tabs, "groups": groups, "prompts": []}]
 
 
 def _project(run, slug, fund_id):
@@ -71,7 +33,7 @@ def _project(run, slug, fund_id):
     return result
 
 
-VIEW_ROUTES = frozenset(prefix + slug for prefix in (_HTML, _JSON) for slug in _VIEWS)
+VIEW_ROUTES = frozenset(prefix + slug for prefix in (_HTML, _JSON) for slug in ("summary", "positions", "nav"))
 
 
 def _read(home, run_id, *, public_only):
@@ -109,17 +71,12 @@ def read_view(route, params, home, default, *, public_only):
 
 
 class FundConnector:
-    demo = False
-    read_routes = VIEW_ROUTES | {"/", "/widgets.json", "/apps.json", "/agents.json"}
+    """Read a registered fund snapshot directly for local validation."""
 
     def __init__(self, home, *, public_only=False):
         self.home, self.public_only = home, public_only
         data = _read(home, None, public_only=public_only)
         self.default = next(iter(data["funds"]))
-        widgets, apps = definitions(data)
-        self.discovery = {"/": _ROOT, "/widgets.json": widgets, "/apps.json": apps, "/agents.json": {}}
 
     def get(self, route, params):
-        if route in self.discovery:
-            return self.discovery[route]
         return read_view(route, params, self.home, self.default, public_only=self.public_only)

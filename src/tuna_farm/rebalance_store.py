@@ -5,9 +5,9 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from . import finos_shortcut, journal
+from . import journal
 from .fund_monitor import DEFAULT_HOME as FUNDS
-from .fund_monitor import PILOT_HOME, _digest, read_run
+from .fund_monitor import _digest, read_run
 from .history import _run_id
 from .rebalance import modeled_weights, replay
 from .rebalance_demo import demo_case
@@ -155,12 +155,9 @@ def configure(commands):
     private.add_argument("files", nargs="+", type=Path)
     private.add_argument("--pilot", type=Path, default=HOME)
     private.add_argument("--out", required=True, type=Path)
-    finos_shortcut.configure(operations, PILOT_HOME / "rebalance", "evidence")
 
 
 def command(args):
-    if args.operation == "finos":
-        return finos_shortcut.command(args)
     home = args.out.resolve()
     if args.operation == "prepare":
         run = read_run(args.funds, args.run_id)

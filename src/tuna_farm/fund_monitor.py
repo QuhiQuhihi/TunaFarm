@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, finos_shortcut
+from . import __version__
 from .ace_disclosure import read_ace
 from .analysis import identity, instant
 from .history import DEFAULT_HOME as HISTORY_HOME
@@ -276,12 +276,9 @@ def configure(commands):
     ingest.add_argument("--cutoff", help="retrospective information cutoff with timezone")
     ingest.add_argument("--tickers", nargs="+", choices=PILOT + ARCHIVED_PILOT, default=PILOT)
     ingest.add_argument("--out", type=Path, default=PILOT_HOME / "funds")
-    finos_shortcut.configure(operations, PILOT_HOME / "funds", "funds")
 
 
 def command(args):
-    if args.operation == "finos":
-        return finos_shortcut.command(args)
     data = build(home=args.out, history=args.history, source=args.source, filings=args.filings,
                  records=args.records, cutoff=args.cutoff, tickers=args.tickers)
     for ticker, fund in data["funds"].items():

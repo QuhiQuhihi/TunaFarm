@@ -1,19 +1,17 @@
 """Exercise the authenticated historical FINOS application using a tiny SQLite release."""
 import json
 import sqlite3
-import unittest
 from contextlib import closing
 from http.client import HTTPConnection
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import quote
 
 from history_fixture import END, create_snapshot
+from test_research_sources import ResearchFixture
 
 from tuna_farm.history import register
-from tuna_farm.history_finos import APP, HistoryConnector, local_key
 from tuna_farm.openbb import make_server
+from tuna_farm.research_desk import ResearchDesk, _pilot_key
 
 ORIGIN = "http://localhost:3000"
 HTML = "/finos/history/"
@@ -21,18 +19,18 @@ JSON = "/tuna-farm/history/"
 VIEWS = {"quality": "issue=adjustment", "market": "market=KR&filter=all", "security": "listing=1"}
 
 
-class HistoryFinosTests(unittest.TestCase):
+class HistoryFinosTests(ResearchFixture):
     def setUp(self):
-        temp = TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        root = Path(temp.name)
-        self.home = root / "reports"
-        self.db = root / "sample-history.sqlite"
-        create_snapshot(self.db)
-        self.audit = register(self.db, self.home)
-        self.key = local_key(self.home)
-        self.connector = HistoryConnector(self.home)
-        self.server = make_server(self.connector, 0, keys={"reader": self.key}, origin=ORIGIN)
+        super().setUp()
+        root = self.home.parent
+        self.reports = root / "reports"
+        self.source_db = root / "sample-history.sqlite"
+        create_snapshot(self.source_db)
+        self.audit = register(self.source_db, self.reports)
+        self.connector = ResearchDesk(self.sources, self.path.parent, history=self.reports)
+        self.key = _pilot_key(self.path.parent, "finos-reader.key")
+        self.manager = _pilot_key(self.path.parent)
+        self.server = make_server(self.connector, 0, keys={"manager": self.manager}, origin=ORIGIN, reader_key=self.key)
         thread = Thread(target=self.server.serve_forever, args=(0.02,), daemon=True)
         thread.start()
         self.addCleanup(thread.join)
@@ -54,8 +52,9 @@ class HistoryFinosTests(unittest.TestCase):
                 self.assertEqual(response.getheader("Access-Control-Allow-Methods"), "GET, OPTIONS")
             else:
                 self.assertIsNone(response.getheader("Access-Control-Allow-Origin"))
+            self.assertNotIn(self.manager, raw)
             self.assertNotIn(self.key, raw)
-            self.assertNotIn(self.db.name, raw)
+            self.assertNotIn(self.source_db.name, raw)
             if status == 204:
                 self.assertFalse(raw)
                 return None
@@ -65,37 +64,6 @@ class HistoryFinosTests(unittest.TestCase):
                 return raw
             self.assertEqual(response.headers.get_content_type(), "application/json")
             return json.loads(raw)
-
-    def test_discovery_has_only_three_historical_tabs(self):
-        self.assertEqual(self.request("/"), {"name": APP, "finos": True, "data_kind": "historical", "demo": False})
-        self.assertEqual(self.request("/agents.json"), {})
-        app, = self.request("/apps.json")
-        definitions = self.request("/widgets.json")
-        self.assertEqual(app["name"], APP)
-        titles = {"quality": "데이터 품질", "market": "ETF 거래량", "security": "종목 상세"}
-        self.assertEqual(list(app["tabs"]), list(titles))
-        self.assertEqual(len(definitions), len(VIEWS))
-        for slug, tab in app["tabs"].items():
-            layout, = tab["layout"]
-            widget = definitions[layout["i"]]
-            self.assertEqual(tab["name"], titles[slug])
-            self.assertEqual(widget["name"], titles[slug])
-            self.assertTrue(widget["description"].startswith("조회 전용 · "))
-            self.assertEqual(widget["type"], "html")
-            self.assertEqual("/" + widget["endpoint"], HTML + slug)
-            self.assertTrue(widget["disableRetrievalForCopilot"])
-            self.assertFalse(widget["exportable"])
-            params = {p["paramName"] for p in widget["params"]}
-            self.assertIn("audit_id", params)
-            self.assertNotIn("fund_id", params)
-            self.assertTrue(layout["state"]["params"].keys() <= params)
-            if slug == "market":
-                self.assertIn("직전 20거래일", widget["description"])
-                fields = {p["paramName"]: p for p in widget["params"]}
-                self.assertEqual(fields["filter"]["value"], "attention")
-                self.assertEqual([o["value"] for o in fields["filter"]["options"]],
-                                 ["attention", "zero", "high", "low", "unresolved", "review", "ok", "all"])
-                self.assertIn("기준일을 포함한 20거래일", fields["filter"]["description"])
 
     def test_authenticated_json_matches_release_and_listing(self):
         views = {}
@@ -134,14 +102,14 @@ class HistoryFinosTests(unittest.TestCase):
         self.assertIn('class="scroll" tabindex="0"', detail)
 
     def test_korean_listing_label_keeps_the_original_name_and_identifier_searchable(self):
-        with closing(sqlite3.connect(self.db)) as db:
+        with closing(sqlite3.connect(self.source_db)) as db:
             db.executescript("""
                 ALTER TABLE listings ADD COLUMN name TEXT;
                 ALTER TABLE listings ADD COLUMN reference_name TEXT;
                 UPDATE listings SET name='Example ETF', reference_name='한글 ETF' WHERE listing_id=1;
                 UPDATE prices SET adjustment_factor=NULL WHERE listing_id=1 AND trade_date='2026-04-30';
             """)
-        self.assertEqual(register(self.db, self.home)["status"], "review")
+        self.assertEqual(register(self.source_db, self.reports)["status"], "review")
         for slug, args in VIEWS.items():
             with self.subTest(slug=slug):
                 data = self.request(f"{JSON}{slug}?{args}")
@@ -156,7 +124,7 @@ class HistoryFinosTests(unittest.TestCase):
             self.assertEqual([r["listing_id"] for r in results["rows"]], [1])
 
     def test_listing_metadata_is_plain_text_in_html(self):
-        with closing(sqlite3.connect(self.db)) as db:
+        with closing(sqlite3.connect(self.source_db)) as db:
             db.executescript("""
                 ALTER TABLE listings ADD COLUMN name TEXT;
                 UPDATE listings SET symbol='<ETF>', identifier='<ETF>.XKRX',
@@ -164,7 +132,7 @@ class HistoryFinosTests(unittest.TestCase):
                 UPDATE etf_master SET identifier='<ETF>.XKRX' WHERE listing_id=1;
                 UPDATE prices SET adjustment_factor=NULL WHERE listing_id=1 AND trade_date='2026-04-30';
             """)
-        self.assertEqual(register(self.db, self.home)["status"], "review")
+        self.assertEqual(register(self.source_db, self.reports)["status"], "review")
         self.assertEqual(self.request(JSON + "security?listing=1")["item"]["name"], "A<script>unsafe</script> & B")
         for slug, args in VIEWS.items():
             with self.subTest(slug=slug):
@@ -183,36 +151,38 @@ class HistoryFinosTests(unittest.TestCase):
         self.request("/widgets.json", headers={"Origin": "https://elsewhere.invalid"}, status=403)
         self.request(JSON + "market?market=KR&market=US", status=400)
         for path in ("/tuna-farm/notes", "/finos/lab/ideas", JSON + "unknown"):
-            self.request(path, status=404)
+            self.request(path, status=403)
+            self.request(path, status=404, auth=False, headers={"X-API-KEY": self.manager})
             self.request(path, auth=False, method="OPTIONS", status=404)
         for path in ("/tuna-farm/notes", JSON + "security", HTML + "quality"):
-            self.request(path, method="POST", status=405)
+            self.request(path, method="POST", status=403)
+            self.request(path, method="POST", status=405, auth=False, headers={"X-API-KEY": self.manager})
 
     def test_private_key_reused_and_invalid_file_never_overwritten(self):
         self.assertGreaterEqual(len(self.key), 32)
-        self.assertEqual(local_key(self.home), self.key)
-        path = self.home / "finos-reader.key"
+        self.assertEqual(_pilot_key(self.path.parent, "finos-reader.key"), self.key)
+        path = self.path.parent / "finos-reader.key"
         path.write_text("invalid", encoding="ascii")
         with self.assertRaises(ValueError):
-            local_key(self.home)
+            _pilot_key(self.path.parent, "finos-reader.key")
         self.assertEqual(path.read_text(encoding="ascii"), "invalid")
 
     def test_failed_refresh_retains_evidence_and_never_exposes_error_path(self):
         for slug, args in VIEWS.items():
             self.request(f"{HTML}{slug}?{args}")
-        failed = register(self.db.parent / "confidential-name.sqlite", self.home)
+        failed = register(self.source_db.parent / "confidential-name.sqlite", self.reports)
         for slug, args in VIEWS.items():
             page = self.request(f"{HTML}{slug}?{args}")
             self.assertIn("최근 갱신 실패", page)
             self.assertIn(failed["audit_id"], page)
             self.assertNotIn("confidential-name", page)
             self.assertIn(self.audit["audit_id"], page)
-        self.db.write_bytes(b"source changed")
+        self.source_db.write_bytes(b"source changed")
         self.assertIn("조회 보류", self.request(HTML + "security?listing=1"))
         self.request(JSON + "security?listing=1", status=400)
 
     def test_missing_session_gap_and_reference_close_in_chart(self):
-        with closing(sqlite3.connect(self.db)) as db:
+        with closing(sqlite3.connect(self.source_db)) as db:
             db.executescript("""
                 UPDATE prices SET volume=0, flags=1 WHERE listing_id=1 AND trade_date='2026-04-30';
                 DELETE FROM prices WHERE listing_id=1 AND trade_date='2026-04-14';
@@ -221,7 +191,7 @@ class HistoryFinosTests(unittest.TestCase):
                 UPDATE metadata SET value='62' WHERE key='daily_price_count';
                 UPDATE metadata SET value='41' WHERE key='etf_price_count';
             """)
-        self.assertEqual(register(self.db, self.home)["status"], "review")
+        self.assertEqual(register(self.source_db, self.reports)["status"], "review")
         quality = self.request(HTML + "quality")
         self.assertIn("2026-04-14", quality)
         self.assertNotIn("지급 통화", quality)

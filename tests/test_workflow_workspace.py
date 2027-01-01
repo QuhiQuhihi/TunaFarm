@@ -7,6 +7,7 @@ from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
 from urllib.parse import urlencode
+from uuid import uuid4
 
 from test_fund_monitor import _ACTIVE, _PASSIVE
 from test_research_desk import _DECISION
@@ -21,7 +22,7 @@ from tuna_farm import (
     workflow_workspace,
 )
 from tuna_farm.openbb import make_server
-from tuna_farm.research_desk import ResearchDesk
+from tuna_farm.research_desk import ResearchDesk, _dashboard, _running
 from tuna_farm.research_sources import ResearchSources
 from tuna_farm.workflow_workspace import DEVELOP, MANAGE, WorkflowDesk
 
@@ -80,6 +81,20 @@ class WorkflowIntegrationTest(ResearchFixture):
 
     def ingest(self, *rows):
         return idea_inbox.ingest(self.desk.inbox_path, {"captured_at": "2025-05-05T06:00:00Z", "records": list(rows)})
+
+    def test_running_workspace_and_saved_dashboard_links(self):
+        port = self.server.server_port
+        self.assertTrue(_running(port, _ORIGIN, workflow=True))
+        self.assertFalse(_running(port, _ORIGIN, workflow=False))
+        self.assertFalse(_running(port, "http://localhost:3001", workflow=True))
+        self.pilot.mkdir(exist_ok=True)
+        for app, bookmark in zip(self.request("/apps.json"), ("finos-app.id", "finos-review.id"), strict=True):
+            uid = str(uuid4())
+            (self.pilot / bookmark).write_text(uid, encoding="ascii")
+            for tab in app["tabs"]:
+                with self.subTest(tab=tab):
+                    url = _dashboard(self.pilot, _ORIGIN, tab, workflow=True)
+                    self.assertEqual(url, f"{_ORIGIN}/app/{uid}?tab={tab}")
 
     def test_dashboards_group_only_relevant_native_fields_and_register_all_forms(self):
         self.assertEqual(self.request("/")["scope"], "workspace")

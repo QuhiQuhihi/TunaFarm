@@ -127,7 +127,7 @@ class ExplorerTest(unittest.IsolatedAsyncioTestCase):
 
 class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         try:
             from test_research_sources import ResearchFixture
         finally:
