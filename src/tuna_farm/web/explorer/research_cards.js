@@ -25,7 +25,6 @@ function deskCopy(text){
 
 const boardDate=s=>s&&s.includes("T")?kst(s).slice(0,10):h(s||"—");
 const pill=(label,color="")=>`<span class="desk-tag ${color}">${h(label)}</span>`;
-const toPanel=(tab,label,widget="")=>`<button class="desk-jump" data-panel="${h(tab)}" data-section="${h(widget)}">${h(label)}${icon("right",15)}</button>`;
 const proofLink=(label="상세 근거")=>`<button class="desk-jump" data-proof>${label}${icon("down",15)}</button>`;
 function boardHead(title,info="",action=""){
   return `<div class="board-head"><h2>${h(title)}${info?`<small>${h(info)}</small>`:""}</h2>${action}</div>`;
@@ -67,10 +66,10 @@ function peerCards(rows,ui){
 
 function researchCards(ctx){
   const {widget,overview:info,ui}=ctx;
+  if(widget.id==="timing") return timingCards(info,ui);
   if(["filings","filings_m"].includes(widget.id)) return filingPresets(ctx.params);
   if(!info) return "";
   if(info.ideas) return ideaCards(ctx);
-  if(info.fund) return managementCards(ctx);
   if(info.notes) return researchNotes(info.notes,ui);
   if(info.peers) return peerCards(info.peers,ui);
   return "";
@@ -123,6 +122,11 @@ function reportShell(ctx,frame){
   const result=$("#workResult");
   const overview=document.createElement("div");
   overview.id="researchOverview";
+  if(["inbox","strategy"].includes(ctx.widget.id)&&ctx.overview?.selected){
+    result.replaceChildren(overview);
+    updateOverview(ctx);
+    return;
+  }
   const proof=document.createElement("section");
   proof.className="desk-proof";
   proof.innerHTML=`<div class="board-head"><h2>${h(ctx.widget.name)} <small>상세 근거·원문</small></h2>
@@ -130,7 +134,13 @@ function reportShell(ctx,frame){
     <button class="icon" data-wide aria-label="자료 확대" title="자료 확대">${icon("expand",17)}</button></div></div>`;
   reportIndex(proof,frame,frame.srcdoc);
   proof.append(frame);
-  result.replaceChildren(overview,proof);
+  if(ctx.widget.id==="timing"||(["inbox","strategy"].includes(ctx.widget.id)&&ctx.overview?.ideas)){
+    const disclosure=document.createElement("details");
+    const label=ctx.widget.id==="timing"?"분석 근거와 자료 출처":"자료 출처";
+    disclosure.innerHTML=`<summary>${label}</summary>`;
+    disclosure.append(proof);
+    result.replaceChildren(overview,disclosure);
+  }else result.replaceChildren(overview,proof);
   updateOverview(ctx);
 }
 
@@ -142,10 +152,9 @@ function updateOverview(ctx){
   }catch{
     root.innerHTML=note("요약 표시 보류 · 아래 원자료 확인 필요");
   }
-  const plot=$("#plot",root);
-  if(plot){
-    plot.researchRows=ctx.overview.nav.slice(-Number(ctx.ui.period||60));
-    drawChart();
-    observer.observe(plot);
+  if(ctx.widget.id==="timing"){
+    timingScrollTo(3);
+    attachRegimePlot(ctx);
   }
+  if(ctx.widget.id==="strategy"&&ctx.overview?.selected?.study) bindStrategy(root,ctx);
 }

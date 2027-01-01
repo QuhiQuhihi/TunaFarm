@@ -13,7 +13,7 @@ function dailyRows() {
 function chartHeader() {
   const row = fund.nav.at(-1);
   const expanded = document.body.classList.contains("expanded");
-  const period = [[1,"1개월"],[3,"3개월"],[6,"6개월"],[12,"1년"],[0,"전체"]];
+  const period = [[1,"1개월"],[3,"3개월"],[6,"6개월"],[12,"12개월"],[0,"전체"]];
   const choices = [["candle","캔들 차트"],["line","종가와 NAV 차트"],["table","일별 시세 표"]];
   return `<div class="price-head">
     <div class="quote"><strong>${num(row.close,0)}</strong><span>원</span>

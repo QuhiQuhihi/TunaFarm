@@ -1,10 +1,13 @@
 """Private intake, versioned proposals and cross-desk research notes."""
 import json
+import re
 import sqlite3
 from contextlib import closing
-from datetime import timedelta, timezone
+from datetime import date, timedelta, timezone
+from math import fsum, isfinite
+from unicodedata import normalize
 
-from . import decisions, external_peers, idea_inbox, lab_log, product_ideas
+from . import decisions, external_peers, idea_inbox, lab_log, periods, product_ideas
 from . import development_workspace as development
 from .analysis import identity, instant
 from .history_finos import _field
@@ -32,6 +35,16 @@ _KST = timezone(timedelta(hours=9))
 _NOTES = {"question": "비교 질문", "method": "근거와 방법 · 버전", "finding": "관찰과 해석",
           "challenge": "반례와 한계", "next_check": "다음 확인"}
 _KINDS = {"theme": "테마 후보", "task": "리서치 작업"}
+_DEMO_TITLES = {"demo-cyber": "사이버 보안-양자내성암호", "demo-semiconductor": "반도체 설계"}
+_WEIGHTED_METHODS = ("stock_pc1_weighted", "stock_pc1_quarterly")
+_STOCK_METHODS = ("stock_pc1", *_WEIGHTED_METHODS)
+_SELECTION_RULE = "선정한 종목에 동일한 비중을 부여한다."
+_PC1_RULE = "대표 종목과 후보 바스켓을 각각 매일 동일비중으로 맞춰 추적오차를 비교한다."
+_OPTIMIZED_RULE = "대표 종목과 나머지 종목의 배분을 유지하면서 추적오차를 최소화한 비중으로 매일 조정한다."
+_QUARTERLY_RULES = {
+    "optimized": "분기 리밸런싱 때 대표 종목과 추가 종목의 배분을 반영한 추적오차 최적화 비중으로 조정한다.",
+    "equal": "분기 리밸런싱 때 대표 종목과 후보 바스켓을 각각 동일비중으로 조정한다.",
+}
 
 
 def _stamp(value):
@@ -40,6 +53,39 @@ def _stamp(value):
 
 def _ref(source):
     return "N-" + source["version"][:10]
+
+
+def _source_for_ref(desk, ref):
+    matches = [s for s in idea_inbox.read(desk.inbox_path) if _ref(s) == ref]
+    if len(matches) != 1:
+        raise ValueError("연구 자료가 변경됐습니다. 원본을 다시 선택하세요.")
+    return matches[0]
+
+
+def _demo_sources(ref, rows, ideas):
+    """Use the original source when available. Never change an already saved local ID."""
+    if ref not in _DEMO_TITLES:
+        raise ValueError("예시 테마를 확인하세요.")
+    local = dict(kind="demo", source_id=ref, title=_DEMO_TITLES[ref], version=ref + "-1")
+    versions = ideas.get(product_ideas.theme_id(local))
+    if versions:
+        source = versions[min(versions)].get("source", {})
+        if source.get("kind") != "demo" or source.get("source_id") != ref:
+            raise ValueError("예시 테마의 원본을 확인하세요.")
+        return [local]
+
+    def matches(row):
+        title = re.sub(r"[\W_]+", "", normalize("NFKC", row["title"]).casefold())
+        if ref == "demo-semiconductor":
+            return row["kind"] == "theme" and title == "반도체설계"
+        return row["kind"] == "task" and "사이버보안" in title and "양자내성암호" in title
+
+    # A renamed intake item still belongs to its first proposal. Recheck its
+    # current citation before saving a new revision under that same ID.
+    origins = [group[min(group)].get("source") for group in ideas.values() if group]
+    saved = {s["source_id"] for s in origins if s and matches(s)}
+    linked = [r for r in rows if r["source_id"] in saved]
+    return linked or [r for r in rows if matches(r)] or [local]
 
 
 def proposal_form():
@@ -61,7 +107,7 @@ def proposal_form():
     return form
 
 
-def save_proposal(desk, owner, data):
+def save_proposal(desk, owner, data, *, base_version=""):
     if not development._team(desk) or not isinstance(data, dict) or data.get("save_record") is not True:
         raise ValueError("아이디어 작성 양식을 확인하세요.")
     fields = dict(data)
@@ -77,10 +123,7 @@ def save_proposal(desk, owner, data):
             if isinstance(value, str) and not value.strip() and key in prefill:
                 fields[key] = prefill[key]
     elif ref:
-        matches = [s for s in idea_inbox.read(desk.inbox_path) if _ref(s) == ref]
-        if len(matches) != 1:
-            raise ValueError("노션 자료가 갱신됐거나 번호가 일치하지 않습니다. 원문을 확인하고 새 번호를 사용하세요.")
-        source = matches[0]
+        source = _source_for_ref(desk, ref)
         if not fields.get("title"):
             fields["title"] = source["title"]
     private = {k: product_ideas._text(fields.pop(k, ""), 2048, optional=True) for k in ("market", "assets", "brand")}
@@ -89,10 +132,125 @@ def save_proposal(desk, owner, data):
         development.check_reference(desk, reference)
     # The complete, checked citation and draft are a single append-only event.
     # Never depend on a second database transaction to reconstruct the original.
-    return product_ideas.submit(desk.idea_path, owner, fields, source=source, **private)
+    return product_ideas.submit(desk.idea_path, owner, fields, source=source, base_version=base_version, **private)
 
 
-def _card(row, refs):
+def _stock_diagnostics(basket):
+    seeds = basket["seeds"]
+    if (not isinstance(seeds, list) or not 3 <= len(seeds) <= 5
+            or any(not isinstance(s, str) or not re.fullmatch(r"[A-Z0-9]{1,8}([./-][A-Z0-9]{1,3})?", s)
+                   for s in seeds)
+            or len(set(seeds)) != len(seeds)):
+        raise ValueError("서로 다른 대표 종목 3~5개를 선택하세요.")
+    # The target names need not be constituents of the candidate basket.
+    if (not isinstance(basket["start"], str) or date.fromisoformat(basket["start"]).isoformat() != basket["start"]
+            or basket["start"] >= basket["as_of"] or type(basket["eligible"]) is not int or basket["eligible"] < 1
+            or any(type(basket[k]) not in (float, int) or not isfinite(basket[k]) or basket[k] < 0
+                   for k in ("tracking_error", "market_corr")) or basket["market_corr"] > 1):
+        raise ValueError("종목 분석 기간과 비교 결과를 확인하세요.")
+
+
+def _stock_weights(basket):
+    """Check the server-computed allocation against the selected rule, preserving zero weights."""
+    members, weights = basket["members"], basket["weights"]
+    method, pct = basket["weighting"], basket["seed_pct"]
+    if (method not in ("equal", "optimized") or type(pct) is not int or not 0 <= pct <= 100
+            or not isinstance(weights, list) or len(weights) != len(members)
+            or any(type(w) not in (float, int) or not 0 <= w <= 1 for w in weights)
+            or abs(fsum(weights) - 1) > 1e-8):
+        raise ValueError("종목별 비중과 배분 방식을 확인하세요.")
+    if (any(type(v) not in (float, int) or not isfinite(v) or v < 0
+            for v in (basket["equal_te"], basket["optimized_te"]))
+            or basket["tracking_error"] != basket[method + "_te"]):
+        raise ValueError("선택한 비중 방식의 추적오차를 확인하세요.")
+    if method == "equal":
+        if any(abs(w - 1 / len(members)) > 1e-8 for w in weights):
+            raise ValueError("동일비중 바스켓의 종목별 비중을 확인하세요.")
+        return
+    seed_weights = [w for m, w in zip(members, weights, strict=True) if m["symbol"] in basket["seeds"]]
+    if 0 < len(seed_weights) < len(members) and abs(fsum(seed_weights) - pct / 100) > 1e-8:
+        raise ValueError("대표 종목과 나머지 종목의 합산 비중을 확인하세요.")
+
+
+def _basket_members(basket):
+    """Accept server-verified memberships and their original method-specific evidence."""
+    fields = {"as_of", "snapshot", "members", "window"}
+    stock_pc1 = isinstance(basket, dict) and basket.get("method") in _STOCK_METHODS
+    if stock_pc1:
+        fields.update(("method", "seeds", "tracking_error", "market_corr", "eligible", "start"))
+        if basket["method"] in _WEIGHTED_METHODS:
+            fields.update(("weighting", "seed_pct", "weights", "equal_te", "optimized_te"))
+    windows = (252, 504) if stock_pc1 else periods.SVD_WINDOWS
+    if (not isinstance(basket, dict) or basket.keys() != fields
+            or not isinstance(basket["as_of"], str) or date.fromisoformat(basket["as_of"]).isoformat() != basket["as_of"]
+            or not isinstance(basket["snapshot"], str) or not basket["snapshot"].strip()
+            or type(basket["window"]) is not int or basket["window"] not in windows
+            or not isinstance(basket["members"], list) or not 1 <= len(basket["members"]) <= 30):
+        raise ValueError("기준일과 바스켓 구성을 확인하세요.")
+    if stock_pc1:
+        _stock_diagnostics(basket)
+    members = basket["members"]
+    for m in members:
+        if (not isinstance(m, dict) or m.keys() != {"symbol", "name", "isin", "listing_id", "mic"}
+                or type(m["listing_id"]) is not int
+                or any(not isinstance(m[k], str) or not m[k].strip() for k in ("symbol", "name", "isin", "mic"))):
+            raise ValueError("바스켓 종목 정보를 확인하세요.")
+    if any(len({m[k] for m in members}) != len(members) for k in ("listing_id", "isin", "symbol")):
+        raise ValueError("바스켓에 중복된 종목이 있습니다.")
+    if stock_pc1 and len(set(basket["seeds"]).union(m["symbol"] for m in members)) > basket["eligible"]:
+        raise ValueError("분석 대상 종목 수를 확인하세요.")
+    if basket.get("method") in _WEIGHTED_METHODS:
+        _stock_weights(basket)
+    return members
+
+
+def save_basket(desk, owner, basket, title, investor_value="", *, idea_id="", version="", source_ref=""):
+    """Save one explicitly requested basket draft. Never register a trial."""
+    if not development._team(desk):
+        raise ValueError("팀 연구 화면에서 바스켓을 저장하세요.")
+    members = _basket_members(basket)
+    key = product_ideas._text(idea_id, 96, optional=True)
+    ref = product_ideas._text(source_ref, 64, optional=True)
+    source = None
+    if ref:
+        if ref.startswith("demo-"):
+            matches = _demo_sources(ref, idea_inbox.read(desk.inbox_path), development._ideas(desk))
+            if len(matches) != 1 or matches[0]["kind"] != "demo":
+                raise ValueError("현재 연구 자료를 다시 선택하세요.")
+            source = matches[0]
+        else:
+            source = _source_for_ref(desk, ref)
+        if key != product_ideas._resolve_theme(desk.idea_path, source):
+            raise ValueError("선택한 아이디어와 연구 자료가 일치하지 않습니다.")
+        if version == "":
+            # A candidate's ID is already visible, but no journal exists until save.
+            key = ""
+    if bool(key) != (version != ""):
+        raise ValueError("아이디어 ID와 제안 버전을 함께 선택하세요.")
+    base = development._select(development._ideas(desk).get(identity(key), {}), version) if key else {}
+    purpose = product_ideas._text(investor_value, 2048, optional=True)
+    proposal = {k: base.get(k, "") for k in product_ideas._FIELDS}
+    stock_pc1 = basket.get("method") in _STOCK_METHODS
+    hypothesis = ("대표 종목의 시장 공통 요인을 제외한 움직임을 다른 기업으로도 구현할 수 있을까?"
+                  if stock_pc1 else
+                  "시장 요인을 제외해도 강세를 보인 기업에 분산 투자할 수 있을까?")
+    proposal.update(idea_id=key, title=title, save_record=True,
+                    investor_value=purpose or base.get("investor_value") or hypothesis)
+    defaults = (_SELECTION_RULE, _PC1_RULE, _OPTIMIZED_RULE, *_QUARTERLY_RULES.values())
+    if not proposal["rule"] or (base.get("basket") and proposal["rule"] in defaults):
+        proposal["rule"] = _PC1_RULE if stock_pc1 else _SELECTION_RULE
+        if basket.get("method") == "stock_pc1_quarterly":
+            proposal["rule"] = _QUARTERLY_RULES[basket["weighting"]]
+        elif basket.get("weighting") == "optimized":
+            proposal["rule"] = _OPTIMIZED_RULE
+    names = development.basket_names(basket)
+    if len(names) > 2048:
+        names = ", ".join(m["symbol"] for m in members)
+    return product_ideas.submit(desk.idea_path, owner, proposal, basket=basket, base_version=version, source=source,
+                                assets=names, brand=base.get("brand"), market=base.get("market"))
+
+
+def _card(row, refs, origins=None):
     title = _e(row["title"])
     url = _e(row["url"])
     code = _ref(row)
@@ -105,15 +263,16 @@ def _card(row, refs):
     label = _KINDS[row["kind"]]
     if row["date"]:
         label += " · " + _e(row["date"])
-    count = len(refs.get(row["version"], ()))
-    state = "노션 원문 ↗"
-    if count:
+    if origins is not None:
+        links = origins.get(row["source_id"], [product_ideas.theme_id(row)])
+        detail += _line("아이디어 ID", _e(", ".join(links)))
+    if refs.get(row["version"]):
         detail += _line("인용한 아이디어", _e(", ".join(sorted(refs[row["version"]]))))
     return (f'<article class="origin"><div><small>{label}</small><small class="flag">{_e(row["status"])}</small></div>'
             f'<h3>{title}</h3>{_details("출처와 조사 내용", detail)}'
             f'<footer><div><code>{code}</code><a title="새 창이 차단되면 출처에서 원문 주소를 복사하세요." '
             'target="_blank" rel="noopener noreferrer" '
-            f'href="{url}">{state}</a></div></footer></article>')
+            f'href="{url}">원문 ↗</a></div></footer></article>')
 
 
 def _versions(groups, *, expanded=False):
@@ -132,6 +291,22 @@ def _versions(groups, *, expanded=False):
     return html or '<p class="caption">일치하는 제안이 없습니다.</p>'
 
 
+def venture(desk, params):
+    """Filter local discovery materials without equating mentions with completed deals."""
+    if not development._team(desk) or params.keys() - {"vc_query", "theme"}:
+        raise ValueError("VC 조사 조건을 확인하세요.")
+    term = product_ideas._text(params.get("vc_query", ""), 256, optional=True)
+    match = re.compile(r"(?<![A-Za-z])VC(?![A-Za-z])|벤처캐피탈|후기\s*투자|growth equity|"
+                       r"late[r -]*stage|시리즈\s*[C-H]|series\s+[C-H]\b|pre-?ipo", re.I)
+    sources = [row for row in idea_inbox.read(desk.inbox_path, term)
+               if match.search(" ".join(row.get(k) or "" for k in ("title", "summary", "next")))]
+    out = _STYLE + '<div class="kicker">신상품 개발</div><h1>VC 투자 동향</h1>'
+    out += _section("팀 조사 자료", f"{len(sources)}건")
+    out += ('<div class="intake">' + "".join(_card(row, {}) for row in sources) + "</div>"
+            if sources else '<p class="caption">검색 조건에 맞는 후기 투자 자료가 없습니다.</p>')
+    return _page(out, params.get("theme"))
+
+
 def inbox(desk, params):
     from . import theme_cases
     if (not development._team(desk) or params.keys() - {"idea_id", "query", "kind", "theme"}
@@ -144,7 +319,7 @@ def inbox(desk, params):
         selected = theme_cases.selected(desk, "inbox", {**params, "idea_id": key})
         if selected is not None:
             return selected
-    groups = product_ideas.read(desk.idea_path, {"query": "" if key else q}, private=True)["ideas"]
+    groups = product_ideas.read(desk.idea_path, {}, private=True)["ideas"]
     # Earlier ACE pilot studies remain accessible in the archive with original version numbers.
     for group in groups:
         group["versions"] = [v for v in group["versions"] if not v["study"]]
@@ -154,25 +329,26 @@ def inbox(desk, params):
         content = (_section("저장한 아이디어", _e(key)) + _versions(matched, expanded=True) if matched else
                    '<p class="notice alert">조회 보류 · 테마 번호 또는 아이디어 ID를 확인하세요.</p>')
         return _page(_STYLE + content, params.get("theme"))
+    origins = product_ideas.theme_origins((g["idea_id"], g["versions"][0]) for g in groups)
+    if q:
+        groups = [g for g in groups if any(product_ideas._matches(v, q, g["idea_id"]) for v in g["versions"])]
     data = idea_inbox.read(desk.inbox_path, q)
     refs = {}
     for g in groups:
         for v in g["versions"]:
             if v.get("source"):
                 refs.setdefault(v["source"]["version"], set()).add(g["idea_id"])
-    out = _STYLE + ('<header class="titleline"><div><div class="kicker">신상품 개발　/　01</div>'
-                    '<h1>어떤 투자자 문제를 풀어야 할까?</h1></div></header>')
-    if not q and params.get("kind", "all") == "all":
+    out = _STYLE + '<h1>아이디어 발굴</h1>'
+    overview = not q and params.get("kind", "all") == "all"
+    if overview:
+        incomplete = sum(any(not g["versions"][-1][k] for k in development._REQUIRED) for g in groups)
+        counts = [(label, sum(s["kind"] == kind for s in data)) for kind, label in _KINDS.items()]
+        counts.extend([("저장한 제안", len(groups)), ("작성 중인 제안", incomplete)])
+        out += '<p>' + '　'.join(f'{label} <b>{count}건</b>' for label, count in counts) + '</p>'
         out += theme_cases.overview(desk, "inbox")
-    out += ('<p class="notice">자동 초안은 테마 번호로 열고 전체 초안 번호로 저장하세요. '
-            '노션 원문을 인용하려면 <b>아이디어 작성</b>에 N- 번호를 넣고 투자자와 사용 목적을 적으세요. '
-            '직접 제안할 때는 번호를 비우세요. 저장 후 아이디어 ID로 전략 연구를 이어갑니다.</p>')
     if groups:
-        out += _details(f"저장한 아이디어 {len(groups)}건 · ID와 수정 이력", _versions(groups), expanded=True)
-    out += _section("팀 노션", "작업유형 · 리서치　/　상태는 노션 원본 기준")
-    if data:
-        out += f'<p class="caption">표시 자료 중 최근 수집 {_stamp(max(s["captured_at"] for s in data))} · 원본 상태와 개발 판단은 별도로 기록합니다.</p>'
-    if not q and params.get("kind", "all") == "all":
+        out += _details("저장한 제안" if overview else f"저장한 제안 {len(groups)}건", _versions(groups), expanded=True)
+    if overview:
         try:
             out += _details("타사 ETF 시세에서 찾은 조사 질문 · 검토 전", external_peers.opportunities(desk))
         except (ValueError, OSError, sqlite3.Error):
@@ -181,8 +357,8 @@ def inbox(desk, params):
         if params.get("kind", "all") not in ("all", key):
             continue
         rows = [r for r in data if r["kind"] == key]
-        cards = "".join(_card(row, refs) for row in rows)
-        out += _section(f"{label} {len(rows)}건")
+        cards = "".join(_card(row, refs, origins) for row in rows)
+        out += _section(label if overview else f"{label} {len(rows)}건")
         out += f'<section class="intake">{cards}</section>' if rows else '<p class="caption">표시할 원본이 없습니다. 수집 내역과 검색 조건을 확인하세요.</p>'
     return _page(out, params.get("theme"))
 
@@ -231,7 +407,7 @@ def _archive(desk, query):
     return _details("기존 공개 파일럿 · 모의 운용 원장 읽기 전용", body) if body else ""
 
 
-def knowledge(desk, params):
+def knowledge(desk, params, *, include_management=True):
     if params.keys() - {"query", "theme"}:
         raise ValueError("검색어를 확인하세요.")
     query = product_ideas._text(params.get("query", ""), 256, optional=True).casefold()
@@ -252,6 +428,8 @@ def knowledge(desk, params):
             out += _details(_e(r["title"]) + f' · {r["version"]}차 · ' + development._VERDICTS[r["verdict"]],
                             _line(_e(r["actor"]), _stamp(r["recorded_at"])) + _line("근거", _e(r["rationale"]))
                             + _line("다음 확인", _e(r["next_check"])) + _line("검토 ID", _e(r["id"])))
+    if not include_management:
+        return _page(out, params.get("theme"))
     out += _section("출시 상품 판단", "해당 상품의 분석과 검토 단계는 출시 상품 관리에서 확인하세요.")
     records = []
     for ticker, fund in desk.catalog.items():

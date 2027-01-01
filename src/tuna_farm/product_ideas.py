@@ -1,5 +1,8 @@
 """Pre-experiment ETF hypotheses. Only explicit submissions create draft records."""
 
+import json
+import sqlite3
+from contextlib import closing
 from datetime import timedelta, timezone
 from pathlib import Path
 
@@ -46,7 +49,44 @@ def _text(value, limit, *, optional=False, label="입력값"):
     return value.strip()
 
 
-def submit(path, owner, data, *, evidence=None, source=None, brand=None, market=None, assets=None):
+def theme_id(source):
+    """An intake item has one identity across edits, previews and authors."""
+    if not source or source.get("kind") not in ("theme", "task", "demo"):
+        return ""
+    return "idea-" + lab_log.digest([source["kind"], identity(source["source_id"])])[:16]
+
+
+def theme_origins(first_drafts):
+    """Resolve pre-existing IDs by original theme, never by a later citation."""
+    origins = {}
+    for key, draft in first_drafts:
+        source = draft.get("source")
+        if source and source.get("kind") in ("theme", "task"):
+            origins.setdefault(source["source_id"], []).append(key)
+    return origins
+
+
+def _resolve_theme(path, source):
+    candidate = theme_id(source)
+    # Local examples never share a source namespace with imported tasks.
+    if not candidate or source["kind"] == "demo" or not Path(path).is_file():
+        return candidate
+    # Original proposals may predate stable theme IDs. Never rewrite them or
+    # join two historical experiments simply because their source is shared.
+    first = {}
+    for row in lab_log.history(path, _KIND):
+        if not row.get("study"):
+            first.setdefault(row["experiment_id"], row)
+    linked = theme_origins(first.items()).get(source["source_id"], [])
+    if len(linked) > 1:
+        raise ValueError("이 테마의 기존 제안 중 수정할 제안을 선택하세요.")
+    if not linked and candidate in first:
+        raise ValueError("기존 제안의 원본을 확인하세요.")
+    return linked[0] if linked else candidate
+
+
+def submit(path, owner, data, *, evidence=None, source=None, brand=None, market=None, assets=None,
+           basket=None, base_version=""):
     identity(owner)
     if (not isinstance(data, dict) or data.get("save_record") is not True
             or data.keys() - _FIELDS.keys() - {"idea_id", "save_record"}):
@@ -60,8 +100,21 @@ def submit(path, owner, data, *, evidence=None, source=None, brand=None, market=
             identity(raw)
         except ValueError:
             raise ValueError(message) from None
-        if not Path(path).exists() or not lab_log.history(path, _KIND, raw):
-            raise ValueError(message)
+    parent = raw or _resolve_theme(path, source)
+    history = lab_log.history(path, _KIND, parent) if parent and Path(path).is_file() else []
+    if raw and not history:
+        raise ValueError(message)
+    if base_version != "":
+        revisions = {str(i): row for i, row in enumerate(history, 1) if not row.get("study")}
+        if not raw or str(base_version) not in revisions:
+            raise ValueError("제안 버전을 확인하세요.")
+        prior = revisions[str(base_version)]
+    else:
+        prior = next((row for row in reversed(history) if not row.get("study")), {})
+    # Only the private workflow can supply structured membership. A normal edit
+    # carries the chosen version's membership, not the latest market selection.
+    if basket is not None or prior.get("basket"):
+        draft["basket"] = basket if basket is not None else prior["basket"]
     if evidence:
         draft["study"] = evidence(draft) if callable(evidence) else evidence
     # A citation belongs to this revision, even if the Notion page later changes.
@@ -74,13 +127,19 @@ def submit(path, owner, data, *, evidence=None, source=None, brand=None, market=
         if value:
             draft[key] = _text(value, 2048)
     key = lab_log.digest([owner, draft])
-    idea = raw or "idea-" + key[:16]
+    idea = parent or "idea-" + key[:16]
+
+    def same_version(row):
+        return (row["actor"] == owner and all(row.get(k) == draft.get(k)
+                for k in (*_FIELDS, "study", "source", "brand", "market", "assets", "basket")))
+
+    # Replaying a confirmed first attachment is safe. A stale open tab must
+    # explicitly choose the saved version before changing its membership.
+    if basket is not None and source and not raw and history and not any(map(same_version, history)):
+        raise ValueError("이미 저장한 제안의 버전을 선택하세요.")
     added = lab_log.append(path, _KIND, idea, owner, [(key, "draft", draft)])
     versions = lab_log.history(path, _KIND, idea)
-    version = next(i for i, row in enumerate(versions, 1)
-                   if row["actor"] == owner and all(row.get(k) == draft.get(k)
-                                                   for k in ("study", "source", "brand", "market", "assets"))
-                   and all(row[k] == draft[k] for k in _FIELDS))
+    version = next(i for i, row in enumerate(versions, 1) if same_version(row))
     outcome = "초안을 저장했습니다." if added else "이미 저장한 초안입니다."
     return {"idea_id": idea, "version": version, "added": added,
             "message": f'{draft["title"]} · {version}차 · {idea}　{outcome}'}
@@ -92,15 +151,32 @@ def _matches(row, query, key=""):
     return query.casefold() in " ".join(values).casefold()
 
 
+def _drafts(path):
+    """Looking up an example or a saved proposal must not initialize a journal."""
+    path = Path(path)
+    if not path.exists():
+        return []
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='lab_events'").fetchone():
+            return []
+        rows = db.execute("""SELECT experiment_id, actor, recorded_at, body FROM lab_events
+                             WHERE data_kind=? AND event='draft' ORDER BY seq""", (_KIND,))
+        return [{**json.loads(body), "experiment_id": key, "actor": actor, "recorded_at": stamp}
+                for key, actor, stamp, body in rows]
+
+
 def read(path, params, *, private=False):
     if not isinstance(params, dict) or params.keys() - {"query", "theme"} or params.get("theme", "") not in (
             "", "light", "dark"):
         raise ValueError("검색어와 화면 테마를 확인하세요.")
     query = _text(params.get("query", ""), 256, optional=True)
-    rows = lab_log.history(path, _KIND) if Path(path).exists() else []
+    rows = _drafts(path)
     groups = {}
     matches = set()
-    fields = (*_FIELDS, "source", "brand") + (("market", "assets") if private else ())
+    if not private:
+        private_ids = {row["experiment_id"] for row in rows if row.get("basket")}
+        rows = [row for row in rows if row["experiment_id"] not in private_ids]
+    fields = (*_FIELDS, "source", "brand") + (("market", "assets", "basket") if private else ())
     for row in rows:
         key = row["experiment_id"]
         versions = groups.setdefault(key, [])

@@ -48,7 +48,6 @@ function basketCard(f, compare=false) {
     <div class="legend">${entries.map((r,i)=>`<button class="item" ${r.id?`data-stock="${h(r.id)}" data-from="${h(f.id)}"`:`data-basket="${h(f.id)}"`}>
       <span class="dot s${i}"></span><span class="label">${h(r.name)}</span>
       ${separate?bar(r.weight,1,"s"+i):r.id?`<small>${h(r.id)}</small>`:""}<b>${weight(r.weight)}</b></button>`).join("")}</div>
-    <div class="foot"><span>공시 합계 ${weight(f.total)}</span><span>실제 보유와 구분</span></div>
     ${compare?`<p class="caption">${h(f.benchmark)}</p>${sourceLink(f,"basket","설정 바스켓 원문")}`:""}
   </section>`;
 }
@@ -106,7 +105,7 @@ function basketRows(risk) {
 function basketView(risk) {
   const g=fund.risk;
   const headline = risk ? "어떤 종목이 변동성에 가장 크게 기여했나요?" : "공개 설정 바스켓은 어떻게 구성됐나요?";
-  const meta = risk ? coverage() : `${h(fund.date)} · 공시 ${fund.basket.length}개 항목 · 비중 합계 ${weight(fund.total)}`;
+  const meta = risk ? coverage() : h(fund.date);
   return `<section class="card page">
     ${heading(headline,"sources","분석 근거")}
     <p>${meta}</p>
@@ -120,8 +119,7 @@ function basketView(risk) {
     <div class="filter"><label>${icon("search",17)}<input id="memberSearch" type="search" placeholder="종목명 또는 코드 검색" aria-label="종목명 또는 코드 검색" value="${h(query)}"></label>
       <span>${sourceLink(fund,"basket","ACE 바스켓 공시")}</span></div>
     <div id="stockTable">${basketRows(risk)}</div>
-    <p class="caption">설정 바스켓은 실제 보유 내역이나 운용 목표와 다를 수 있습니다. 선물의 공시 비중만으로 경제적 노출을 알 수 없습니다. ‘—’는 확인되지 않은 값입니다.</p>
-    <p class="caption">최근 60거래일의 수정종가 중 공통 날짜를 사용합니다. 달러 자산은 해당일 ECB 환율로 원화 환산합니다. 공시 비중을 고정한 사후 분석으로, 제외 항목의 비중을 재배분하지 않습니다. 부호를 유지한 기여도의 합과 잔차가 분석 범위의 연간 변동성(√252)에 해당합니다.</p>
+    ${risk?`<details class="caption"><summary>계산 기준</summary>최근 3개월(60거래일)의 수정종가 중 공통 날짜를 사용합니다. 달러 자산은 해당일 ECB 환율로 원화 환산합니다. 공시 비중을 고정한 사후 분석으로, 제외 항목의 비중을 재배분하지 않습니다. 부호를 유지한 기여도의 합과 잔차가 분석 범위의 연간 변동성(√252)에 해당합니다.</details>`:""}
   </section>`;
 }
 
@@ -177,8 +175,8 @@ function studyView() {
   return `<section class="card page">
     ${heading("국내 경쟁 상품과 해외 참고 상품","hypothesis","연구 가설")}
     <div class="filter"><div class="group">${Object.keys(fund.studies).map(k=>
-      choice("window",k,k+"거래일",k===windowSize)).join("")}</div>
-      <span>${s.start?h(s.start)+" ~ ":""}${h(s.day)} · 한국 거래일 기준</span></div>
+      choice("window",k,data.periodLabels[k]||k+"일",k===windowSize)).join("")}</div>
+      <span>${s.start?h(s.start)+" ~ ":""}${h(s.day)}</span></div>
     <div class="products">${product(a)}${product(b)}${product(u)}</div>
     ${domesticChart(s)}
     <p class="caption">분할·분배금을 반영한 수정종가 기준입니다. 최대낙폭은 하락 폭을 양수로 표시합니다. 미국 ETF는 거래일과 마감 시각, 통화가 달라 국내 혼합 실험에서 제외합니다.</p>
@@ -219,6 +217,7 @@ function sources(){
     <p>${h(fund.name)} · ${h(fund.isin)} · ${h(fund.date)} 기준</p>
     ${table(["ACE 자료","수집 시각 (KST)","출처"],fund.sources.map(s=>`<tr><td>${h(names[s.role]||s.role)}</td>
       <td>${kst(s.retrieved_at)}</td><td>${external(s.url,"원문 보기")}</td></tr>`).join(""))}
+    ${data.savedNotice||data.stale||fund.history_stale?"<p>갱신 보류 · "+h(fund.date)+" 저장본</p>":""}
     <h3>근거 자료</h3>
     <dl>${detail("연구 기준 시각 (KST)",kst(data.as_of))}
     ${detail("공시 실행 ID",h(data.run_id))}${detail("시세 자료판",h(fund.market_snapshot_id))}

@@ -5,38 +5,52 @@ import sqlite3
 from . import development_workspace as development
 from . import (
     explorer_ideas,
-    explorer_management,
     external_peers,
-    journal,
-    research_render,
+    history_finos,
     workflow_research,
 )
 from .analysis import identity
-from .research_desk import PHASES
-from .workflow_workspace import _PREFIX, MANAGE
+from .workflow_workspace import _PREFIX, DEVELOP
 
 _REQUESTS = {
+    "theme_context": {"op", "idea_id", "version"},
+    "neighbors": {"op", "as_of", "snapshot", "window", "seeds", "symbols", "query", "seed_pct"},
+    "stocks": {"op", "as_of", "snapshot", "window", "query"},
+    "save_basket": {"op", "values", "confirm"},
     "catalog": {"op"},
     "prefill": {"op", "idea_id", "version"},
     "view": {"op", "widget", "params"},
     "submit": {"op", "widget", "params", "form", "values", "confirm"},
 }
 _INVALID = "화면과 입력 항목을 다시 확인하세요."
+_LOOKUPS = {"market": "ETF 거래량", "quality": "데이터 품질"}
+# FINOS keeps its experimental and review tools. Only these placements are
+# available to Explorer, for both catalog discovery and direct requests.
+_WIDGETS = {"inbox", "venture", "strategy", "patterns", "timing", "peers", "knowledge", "filings"}
 
 
 def _overview(desk, slug, params):
     """Use the same authenticated selection for the cards and their supporting evidence."""
-    if slug in {"inbox", "strategy", "validation", "incubation", "verdict"}:
-        return explorer_ideas.project(desk, slug, params)
-    if slug in {"brief", "funds", "issuer", "postlaunch", "evidence", "report", "decision", "followup", "history"}:
-        return explorer_management.project(desk, slug, params)
-    if slug in {"knowledge", "knowledge_m"}:
+    if slug in {"inbox", "strategy"}:
+        result = explorer_ideas.project(desk, slug, params)
+        record = result.get("selected")
+        if slug == "strategy" and record and record.get("basket", {}).get("seeds"):
+            from . import strategy_brief, theme_backtest
+            basket = _revision(desk, record["id"], record["version"])["basket"]
+            try:
+                study = theme_backtest.analyze(basket)
+            except ValueError as exc:
+                record["study_error"] = str(exc)
+            else:
+                record.update(study=study, brief=strategy_brief.build(study))
+        return result
+    if slug == "knowledge":
         query = params.get("query", "").strip().casefold()
         notes = [n for n in reversed(workflow_research._notes(desk))
                  if query in " ".join(map(str, n.values())).casefold()]
         return {"notes": [{k: row[k] for k in ("experiment_id", "actor", "question", "recorded_at",
                                                "finding", "challenge", "next_check")} for row in notes]}
-    if slug in {"peers", "peers_m"}:
+    if slug == "peers":
         terms = [s.strip().casefold() for s in params.get("peer", "").split(",") if s.strip()]
         return {"peers": [{"id": key, **profile} for key, profile in external_peers._profiles().items()
                           if not terms or any(t in " ".join((key, profile["name"], profile["style"],
@@ -49,25 +63,6 @@ def _fields(values, names):
             or not all(isinstance(v, str) and "\0" not in v for v in values.values())):
         raise ValueError(_INVALID)
     return values
-
-
-def _funds(desk):
-    # WorkflowDesk registered these runs when it pinned the selected research
-    # cohort. Reading their timestamps avoids rebuilding every replay on launch.
-    if not desk.catalog:
-        return []
-    runs = {row["id"]: row for row in journal.records(desk.path, kind="run")}
-    funds = []
-    for ticker, fund in desk.catalog.items():
-        stages = []
-        for stage, run_id in fund["runs"].items():
-            row = runs.get(run_id, {})
-            phase = "monitor" if stage == "proposal" else stage
-            if row.get("fund_id") != ticker or row.get("phase") != phase:
-                raise ValueError("등록된 ETF와 실행 기록을 확인하세요.")
-            stages.append({"id": stage, "label": PHASES[stage], "run_id": run_id, "as_of": row["as_of"]})
-        funds.append({"id": ticker, "name": fund["name"], "stages": stages})
-    return funds
 
 
 def _revision(desk, key, version):
@@ -88,10 +83,14 @@ class ExplorerWorkspace:
         self.widgets = {}
         self.tabs = []
         for app in desk.discovery["/apps.json"]:
+            if app["name"] != DEVELOP:
+                continue
             for tab in app["tabs"].values():
                 placed = []
                 for item in tab["layout"]:
                     slug = item["i"].removeprefix(_PREFIX)
+                    if slug not in _WIDGETS:
+                        continue
                     widget = desk.discovery["/widgets.json"][item["i"]]
                     self.widgets[slug] = widget
                     fields = [{k: v for k, v in p.items() if k != "endpoint"} for p in widget["params"]]
@@ -99,18 +98,39 @@ class ExplorerWorkspace:
                         fields.append({"paramName": "version", "label": "제안 버전", "type": "text", "value": ""})
                     placed.append({"id": slug, "name": widget["name"], "description": widget["description"],
                                    "params": fields})
-                self.tabs.append({"id": tab["id"], "name": tab["name"], "manage": app["name"] == MANAGE,
-                                  "widgets": placed})
+                if tab["id"] == "compare":
+                    # Market lookups use the price registry directly. No fund or reviewed run is required.
+                    selectors = history_finos.view_params()
+                    for slug, label in _LOOKUPS.items():
+                        fields = [*selectors[slug], history_finos._field("audit_id", "검증 ID · 선택")]
+                        self.widgets[slug] = {"params": fields}
+                        placed.append({"id": slug, "name": label, "description": label, "params": fields})
+                if placed:
+                    self.tabs.append({"id": tab["id"], "name": tab["name"], "widgets": placed})
 
     def handle(self, request):
         op = request.get("op") if isinstance(request, dict) else None
         if not isinstance(op, str) or op not in _REQUESTS or request.keys() - _REQUESTS[op]:
             raise ValueError(_INVALID)
+        if op in ("stocks", "save_basket", "theme_context", "neighbors"):
+            from . import timing_discovery
+            if op == "theme_context":
+                key, version = request.get("idea_id", ""), request.get("version", "")
+                if not isinstance(key, str) or not isinstance(version, str) or (version and not key):
+                    raise ValueError(_INVALID)
+                row = _revision(self.desk, key, version) if key else None
+                return timing_discovery.context(self.desk, row)
+            if op == "neighbors":
+                return timing_discovery.neighbors(self.desk, request)
+            if op == "stocks":
+                return timing_discovery.screen(self.desk, request.get("as_of"), request.get("snapshot"),
+                                               request.get("window"), request.get("query", ""))
+            return timing_discovery.save(self.desk, self.owner, request)
         if op == "catalog":
             ideas = [{"id": key, "title": versions[max(versions)]["title"], "version": max(versions),
                       "versions": list(versions), "titles": {str(v): row["title"] for v, row in versions.items()}}
                      for key, versions in development._ideas(self.desk).items() if versions]
-            return {"tabs": self.tabs, "funds": _funds(self.desk), "ideas": ideas, "owner": self.owner}
+            return {"tabs": self.tabs, "ideas": ideas, "owner": self.owner}
         if op == "prefill":
             key = request.get("idea_id")
             row = _revision(self.desk, key, request.get("version", ""))
@@ -128,19 +148,19 @@ class ExplorerWorkspace:
         params = _fields(request.get("params", {}), names | {"theme"})
         if params.get("theme", "") not in ("", "dark", "light"):
             raise ValueError(_INVALID)
-        if "fund_id" in names:
-            fund = self.desk.catalog.get(params.get("fund_id"))
-            if not fund or ("stage" in names and params.get("stage") not in fund["runs"]):
-                raise ValueError("ETF와 검토 단계를 확인하세요.")
         if op == "view":
-            if slug == "followup":
-                # Bind the picker and the report to one dated, verified set of decisions.
-                data = self.desk._data(slug, params)
-                targets = [{"value": row["id"], "label": f'{PHASES[row["snapshot"]["stage"]]} · '
-                            f'{row["choice"][:48]} · {row["owner"]} · {row["id"]}',
-                            "independent": row["owner"].casefold() != self.owner.casefold()}
-                           for row in reversed(data["decisions"])]
-                result = {"html": research_render.render(slug, data, params.get("theme")), "targets": targets}
+            if slug == "strategy":
+                key = params.get("idea_id", "").strip()
+                if not params.get("version") and key in development._ideas(self.desk):
+                    params = {**params, "version": str(_revision(self.desk, key, "")["version"])}
+            if slug == "timing":
+                from . import timing_view
+                return timing_view.view(self.desk, params)
+            if slug in _LOOKUPS:
+                return {"html": history_finos.read_view(history_finos._HTML + slug, params, self.desk.markets),
+                        "overview": {}}
+            if slug == "knowledge":
+                result = {"html": workflow_research.knowledge(self.desk, params, include_management=False)}
             else:
                 # The original inbox contains the entire history, including earlier versions.
                 original = {k: v for k, v in params.items() if slug != "inbox" or k != "version"}
@@ -165,18 +185,12 @@ class ExplorerWorkspace:
         if route not in self.desk.write_routes:
             raise ValueError(_INVALID)
         ticker, stage, action = self.desk.write_routes[route]
-        if ticker and values.get("run_id") != self.desk.catalog[ticker]["runs"][stage]:
-            raise ValueError("현재 ETF와 검토 단계의 실행 ID를 확인하세요.")
+        if ticker or stage or action not in ("ideas", "note"):
+            raise ValueError(_INVALID)
         idea = params.get("idea_id", "").strip()
-        if idea and (action != "ideas" or values.get("idea_id", "").strip()):
-            if values.get("idea_id", "").strip() != idea:
+        if action == "ideas" and idea and values.get("idea_id", "").strip():
+            if values["idea_id"].strip() != idea:
                 raise ValueError("화면과 같은 아이디어 ID를 선택하세요.")
-            if "version" in names:
-                selected = _revision(self.desk, idea, params.get("version", ""))
-                if values.get("version") != str(selected["version"]):
-                    raise ValueError("화면과 같은 제안 버전을 선택하세요.")
-        experiment = params.get("experiment_id", "").strip()
-        if (experiment and "experiment_id" in names and action != "study"
-                and values.get("experiment_id", "") != experiment):
-            raise ValueError("화면과 같은 실험 ID를 선택하세요.")
+            return workflow_research.save_proposal(self.desk, self.owner, {**values, "save_record": True},
+                                                   base_version=params.get("version", ""))
         return self.desk.submit(self.owner, route, {**values, "save_record": True})

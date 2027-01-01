@@ -2,12 +2,14 @@
 
 import re
 from collections import Counter
+from unicodedata import normalize
 
 from . import development_workspace as development
 from . import (
     idea_inbox,
     lab,
     lab_log,
+    periods,
     product_ideas,
     proposal_score,
     theme_cases,
@@ -30,11 +32,20 @@ def _pick(row, *keys):
 
 
 def _summary(key, versions, row):
-    return {
+    summary = {
         "id": key, **_pick(row, *_STAMP, "investor_value", "next_check"),
         "missing": [name for field, name in development._REQUIRED.items() if not row[field]],
         "versions": [_pick(v, *_STAMP) for v in reversed(versions.values())],
     }
+    if basket := row.get("basket"):
+        summary["basket"] = {"as_of": basket["as_of"], "period": periods.LABELS[basket["window"]],
+                             "members": [_pick(m, "symbol", "name") for m in basket["members"]]}
+        if basket.get("method") in workflow_research._STOCK_METHODS:
+            summary["basket"].update(_pick(basket, "method", "seeds", "window", "tracking_error",
+                                            "start", "market_corr", "eligible"))
+        if basket.get("method") in workflow_research._WEIGHTED_METHODS:
+            summary["basket"].update(_pick(basket, "weighting", "seed_pct", "weights", "equal_te", "optimized_te"))
+    return summary
 
 
 def _status(study):
@@ -70,23 +81,99 @@ def _experiments(desk, key, ref, experiment):
         studies = [development._experiment(studies, experiment)]
     return [{"id": s["experiment_id"], "status": _status(s), "kind": development._KINDS[s["idea"]["data_kind"]],
              "as_of": s["idea"]["as_of"], "recorded_at": s["registration"]["recorded_at"],
+             "methods": list(s["methods"]), "observations": len(s["forward"]),
+             "next_step": "" if "retired" in s or "design_failed" in s else
+                          "forward" if "oos" in s else "oos" if "freeze" in s else "design",
              "method_id": s.get("freeze", {}).get("method_id", "")}
             for s in sorted(studies, key=lambda s: s["registration"]["recorded_at"], reverse=True)]
 
 
-def _selected(desk, key, versions, version, experiment):
+def _selected(desk, slug, key, versions, version, experiment):
     row = development._select(versions, version or max(versions))
+    selected = {**_summary(key, versions, row), **_pick(row, *development._OUTLINE, "brand")}
+    if slug in ("inbox", "strategy"):
+        return selected
     ref = development._draft_ref(row)
     reviews = [{"label": development._VERDICTS[r["verdict"]], "owner": r["actor"],
                 **_pick(r, "independent", "rationale", "next_check", "recorded_at", "experiment_id")}
-               for r in reversed(development.review_history(desk)) if r["idea_id"] == key and r["draft_ref"] == ref]
+               for r in reversed(development.review_history(desk)) if r["idea_id"] == key and r["draft_ref"] == ref
+               and (not experiment or not r.get("experiment_id") or r["experiment_id"] == experiment)]
     scores = [{"owner": r["actor"], **_pick(r, "total", "band", "next_check", "recorded_at")}
               for r in reversed(proposal_score.history(desk, key, row["version"])) if r["draft_ref"] == ref]
-    return {**_summary(key, versions, row), **_pick(row, *development._OUTLINE, "brand"),
-            "experiments": _experiments(desk, key, ref, experiment), "reviews": reviews, "scores": scores}
+    return {**selected, "experiments": _experiments(desk, key, ref, experiment), "reviews": reviews, "scores": scores}
 
 
-def _theme_rows(batch, rows, key):
+def _link(source, origins):
+    """Expose an opaque idea selection, never the team's external source ID."""
+    if source["kind"] not in ("theme", "task"):
+        return {}
+    linked = origins.get(source["source_id"], [])
+    if len(linked) > 1:
+        return {"idea_id": "", "saved": False, "choices": linked}
+    return {"idea_id": linked[0] if linked else product_ideas.theme_id(source), "saved": bool(linked)}
+
+
+def _origins(ideas):
+    return product_ideas.theme_origins((idea, versions[min(versions)])
+                                       for idea, versions in ideas.items() if versions)
+
+
+def intake_choices(desk, query=""):
+    """Current, unambiguous task and theme selections for the private basket editor."""
+    if not development._team(desk):
+        raise ValueError("팀 연구 화면에서 원본을 선택하세요.")
+    query = product_ideas._text(query, 256, optional=True)
+    terms = re.findall(r"[^\W_]+", normalize("NFKC", query).casefold())
+    rows = idea_inbox.read(desk.inbox_path)
+    refs = Counter(workflow_research._ref(row) for row in rows)
+    ideas = development._ideas(desk)
+    origins = _origins(ideas)
+    choices = []
+    for row in rows:
+        title = re.sub(r"[\W_]+", "", normalize("NFKC", row["title"]).casefold())
+        if any(term not in title for term in terms):
+            continue
+        link = _link(row, origins)
+        ref = workflow_research._ref(row)
+        if not link.get("idea_id") or refs[ref] != 1:
+            continue
+        version = str(max(ideas[link["idea_id"]])) if link["saved"] else ""
+        choices.append({**_pick(row, "kind", "title"), **link, "ref": ref, "version": version})
+    return choices
+
+
+def demo_choices(desk):
+    """Stable example selections only. Never expose an external ID or save on read."""
+    if not development._team(desk):
+        raise ValueError("팀 연구 화면에서 예시 테마를 선택하세요.")
+    return _demos(idea_inbox.read(desk.inbox_path), development._ideas(desk))
+
+
+def _demos(rows, ideas):
+    refs = Counter(workflow_research._ref(row) for row in rows)
+    origins = _origins(ideas)
+    result = {}
+    for ref in workflow_research._DEMO_TITLES:
+        choices = []
+        for row in workflow_research._demo_sources(ref, rows, ideas):
+            if row["kind"] == "demo":
+                key, code = product_ideas.theme_id(row), ref
+            else:
+                key, code = _link(row, origins).get("idea_id"), workflow_research._ref(row)
+                if not key or refs[code] != 1:
+                    continue
+            versions = ideas.get(key, {})
+            latest = versions[max(versions)] if versions else {}
+            choice = dict(kind=row["kind"], ref=code, saved=bool(latest), idea_id=key,
+                          title=latest.get("title", row["title"]), version=str(latest.get("version", "")))
+            if seeds := (latest.get("basket") or {}).get("seeds"):
+                choice["seeds"] = seeds
+            choices.append(choice)
+        result[ref.removeprefix("demo-")] = choices
+    return result
+
+
+def _theme_rows(batch, rows, key, origins):
     if not batch:
         return []
     # A dated preview remains readable after a Notion edit. Only its current,
@@ -102,7 +189,7 @@ def _theme_rows(batch, rows, key):
         source = case["source"]
         valid = current and counts[case["code"]] == 1 and versions.get(source["source_id"]) == source["version"]
         themes.append({
-            **_pick(case, "code", "title", "status", "gate"), "as_of": batch["as_of"],
+            **_pick(case, "code", "title", "status", "gate"), **_link(source, origins), "as_of": batch["as_of"],
             "summary": case["proposal"]["investor_value"], "next_check": case["proposal"]["next_check"],
             "observation": theme_cases._short(case), "ref": theme_cases._token(batch, case) if valid else "",
             "draft": _pick(case["proposal"], "title", *development._OUTLINE) if valid else {},
@@ -110,7 +197,7 @@ def _theme_rows(batch, rows, key):
     return themes
 
 
-def _source_rows(desk, batch, rows, kind, key, query):
+def _source_rows(desk, batch, rows, kind, key, query, origins):
     codes = {}
     try:
         # Filtering the inbox hides the draft list, not the links from matched
@@ -135,6 +222,7 @@ def _source_rows(desk, batch, rows, kind, key, query):
             continue
         ref = workflow_research._ref(source)
         result.append({**_pick(source, "kind", "title", "status", "summary", "date", "edited_at", "captured_at"),
+                       **_link(source, origins),
                        "next_check": source["next"], "code": code, "ref": ref if refs[ref] == 1 else ""})
     return result
 
@@ -155,19 +243,23 @@ def project(desk, slug, params):
     candidate = re.fullmatch("T[0-9]{2}|N[0-9A-F]{10}", key.upper())
     if (not key or candidate) and (version or experiment):
         return result
+    ideas = development._ideas(desk)
     if key and not candidate:
-        versions = development._ideas(desk).get(key)
+        versions = ideas.get(key)
         if versions:
-            result["selected"] = _selected(desk, key, versions, version, experiment)
+            result["selected"] = _selected(desk, slug, key, versions, version, experiment)
         return result
     if not key:
-        for idea, versions in development._ideas(desk).items():
+        for idea, versions in ideas.items():
             if versions and (not query or any(product_ideas._matches(v, query, idea) for v in versions.values())):
                 result["ideas"].append(_summary(idea, versions, versions[max(versions)]))
     batch = theme_cases._batch(desk) if key or (not query and kind == "all") else None
     if batch or slug == "inbox" or candidate:
         rows = idea_inbox.read(desk.inbox_path)
-        result["themes"] = _theme_rows(batch, rows, key.upper())
+        origins = _origins(ideas)
+        if slug == "inbox" and not key:
+            result["demos"] = _demos(rows, ideas)
+        result["themes"] = _theme_rows(batch, rows, key.upper(), origins)
         if slug == "inbox" or candidate:
-            result["sources"] = _source_rows(desk, batch, rows, kind, key.upper(), query)
+            result["sources"] = _source_rows(desk, batch, rows, kind, key.upper(), query, origins)
     return result

@@ -49,9 +49,10 @@ class ResearchViews(ResearchFixture):
             params = {p["paramName"]: p for p in widgets["tuna_farm_desk_" + tab]["params"]}
             return {p["paramName"]: p for p in params[form]["inputParams"]} if form else params
 
-        for name, unit in (("study_days", "거래일"), ("budget", "%p"), ("index_every", "거래일마다")):
-            field = fields("overview")[name]
-            self.assertTrue(all(o["label"].endswith(unit) for o in field["options"]))
+        overview = fields("overview")
+        self.assertTrue(all(o["label"].endswith("%p") for o in overview["budget"]["options"]))
+        self.assertEqual([o["label"] for o in overview["study_days"]["options"]], ["2주", "1개월", "3개월", "6개월"])
+        self.assertEqual([o["label"] for o in overview["index_every"]["options"]], ["1주", "1개월"])
         idea = fields("ideas", "idea_form")
         self.assertEqual({p["label"] for p in idea.values() if "필수" in p["label"]},
                          {"아이디어 이름 · 필수", "투자자에게 줄 이점 · 필수"})

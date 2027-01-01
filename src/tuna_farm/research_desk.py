@@ -24,6 +24,7 @@ from . import (
     issuer_research,
     journal,
     peer_study,
+    periods,
     postlaunch,
     product_ideas,
     rebalance_finos,
@@ -124,19 +125,18 @@ def definitions(catalog, *, public=True):
             params.append(_field("peer_id", "연구 주제 또는 비교 ETF", choices[0][0], choices))
             if with_study:
                 params.extend([
-                    _field("study_days", "비교 기간", "60", [(str(n), f"{n}거래일") for n in peer_study.WINDOWS]),
+                    _field("study_days", "비교 기간", "60", periods.options(peer_study.WINDOWS)),
                     _field("budget", "혼합 실험 허용 차이", "1", [(str(n), f"허용 차이 {n}%p") for n in peer_study.BUDGETS]),
                     _field("issuer", "종목명 또는 코드"),
                     _field("index_pick", "종목 선정", "default", [("default", "종목 선정 · 기본")] +
                            [(s + str(n), f"{name} {n}개") for s, name in index_study.SIGNALS.items() for n in (4, 6)]),
                     _field("index_weight", "비중 결정", "default", [("default", "비중 · 기본"),
                                                                 *index_study.WEIGHTS.items()]),
-                    _field("index_every", "비중 조정 주기", "20", [(str(n), f"{n}거래일마다") for n in index_study.INTERVALS])])
+                    _field("index_every", "비중 조정 주기", "20", periods.options(index_study.INTERVALS))])
         if slug == "funds":
             params += [_field("view", "보기", "summary", [
                 ("summary", "상품 개요"), ("positions", "보유 내역 · 지수"), ("nav", "NAV · 성과")]),
-                _field("window", "NAV 표시 기간", "60", [
-                    ("20", "최근 20건"), ("60", "최근 60건"), ("252", "최근 252건"), ("all", "전체")]),
+                _field("window", "NAV 표시 기간", "60", [*periods.options((20, 60, 252)), ("all", "전체")]),
                 _field("page", "NAV 페이지", "1")]
             if public:
                 params.append(_field("run_id", "공시 실행 ID · 선택",

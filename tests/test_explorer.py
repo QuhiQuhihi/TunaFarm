@@ -1,12 +1,38 @@
 """Explorer uses the public snapshot with a local, session-bound workspace."""
 
 import json
+import os
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest import TestCase
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from tuna_farm import explorer
+
+
+@skipUnless(os.name == "nt", "Windows Explorer launcher")
+class ExplorerLauncherTests(TestCase):
+    def run_help(self, **overrides):
+        launcher = Path(__file__).resolve().parents[1] / "Tuna Farm Explorer.cmd"
+        env = dict(os.environ, PATH=os.path.join(os.environ["SystemRoot"], "System32"), **overrides)
+        with TemporaryDirectory() as cwd:
+            return subprocess.run([env["COMSPEC"], "/d", "/c", "call", str(launcher), "--help"],
+                                  env=env, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+
+    def test_installed_python_without_path_from_another_directory(self):
+        alias = Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WindowsApps/python3.12.exe"
+        if not alias.is_file():
+            self.skipTest("Microsoft Store Python 3.12 is not installed")
+        result = self.run_help()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"--refresh", result.stdout)
+
+    def test_no_installation_explains_how_to_start(self):
+        with TemporaryDirectory() as empty:
+            result = self.run_help(LOCALAPPDATA=empty, PROGRAMFILES=empty)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"Python 3.12 was not found", result.stdout)
 
 
 class ExplorerTests(TestCase):
@@ -25,8 +51,24 @@ class ExplorerTests(TestCase):
             self.assertIn('"funds":[]', html)
             catalog = factory().handle({"op": "catalog"})
             self.assertEqual(catalog["owner"], "writer")
-            self.assertEqual(catalog["funds"], [])
+            self.assertNotIn("funds", catalog)
             self.assertIn("inbox", [tab["id"] for tab in catalog["tabs"]])
+
+    def test_launcher_does_not_register_managed_cases_or_depend_on_replay(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        (root / "pilot" / "rebalance").mkdir(parents=True)
+        (root / "pilot" / "funds").mkdir()
+        sample = {"scope": "public", "phase": "monitor", "data_kind": "historical",
+                  "funds": {"123456": {"fund_id": "123456"}}}
+        with (patch.object(explorer.research_desk, "PILOT_HOME", root / "pilot"),
+              patch.object(explorer.research_desk, "HOME", root / "pilot" / "research"),
+              patch.object(explorer.workflow_workspace, "default_home", return_value=root / "team"),
+              patch.object(explorer.fund_monitor, "read_run", return_value=sample)):
+            local = explorer.local_workspace("analyst")
+            self.assertIn("123456", local.desk.catalog)
+            self.assertNotIn("123456", json.dumps(local.handle({"op": "catalog"})))
+            self.assertFalse(local.desk.path.exists())
+            self.assertFalse(local.desk.idea_path.exists())
 
     def test_open_existing_page_skips_refresh_and_handles_browser_failure(self):
         page = Path(self.enterContext(TemporaryDirectory())) / "index.html"

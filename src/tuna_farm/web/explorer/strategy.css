@@ -1,0 +1,119 @@
+.strategy-page {container-type:inline-size;overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums}
+.strategy-head,.strategy-head>div,.strategy-legend {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.strategy-head {justify-content:space-between;color:var(--muted);font-size:13px}
+.strategy-head h2 {color:var(--fg)}
+.strategy-head .outline {font-size:12px;padding:6px 11px}
+.strategy-page .strategy-lead {margin:18px 0 12px;font-size:clamp(18px,2.2cqw,24px);font-weight:690;color:var(--fg);line-height:1.45;letter-spacing:-.55px}
+.strategy-page .strategy-error {color:var(--warn);margin:12px 0 0}
+.strategy-notes {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px 24px;font-size:14px;color:var(--secondary);line-height:1.6}
+.strategy-notes dt {font-weight:660;color:var(--mint);margin-bottom:3px;font-size:13px}
+.strategy-evidence+.strategy-notes {border-top:1px solid var(--line);padding-top:14px}
+.strategy-evidence+.strategy-notes dt {color:var(--fg)}
+.strategy-evidence+.strategy-notes>div:first-child dt {color:var(--warn)}
+.strategy-note,.strategy-basis {color:var(--muted);font-size:12px;line-height:1.5;margin-top:7px}
+.strategy-basis {margin:18px 0 8px}
+.strategy-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(180px,1.2fr);gap:12px 0;background:var(--surface);padding:13px 0;border-radius:9px}
+.strategy-stats div {padding:0 14px}
+.strategy-stats div+div {border-left:1px solid var(--border)}
+.strategy-stats dt {color:var(--secondary);font-size:12px}
+.strategy-stats dd {font-weight:680;font-size:19px;margin-top:4px;letter-spacing:-.3px}
+.strategy-evidence {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(445px,1fr);margin:19px 0;gap:22px}
+.strategy-evidence>div {min-width:0}
+.strategy-legend strong {margin-right:auto}
+.strategy-legend button {font-size:12px;color:var(--secondary);gap:0;padding:3px 0}
+.strategy-legend button:hover {color:var(--fg)}
+.strategy-legend button[aria-pressed=false] {color:var(--muted);text-decoration:line-through}
+.strategy-legend button[aria-pressed=false] i {background:var(--border)}
+.strategy-key {display:inline-block;background:var(--series);width:9px;height:9px;border-radius:50%;margin-right:5px}
+.strategy-chart {height:174px;margin:14px 3px 0 51px;position:relative;cursor:crosshair;touch-action:pan-y}
+.strategy-chart svg {height:100%;width:100%;overflow:visible;stroke-linejoin:round}
+.strategy-axis span {position:absolute;white-space:nowrap;right:calc(100% + 6px);font-size:11px;color:var(--muted);transform:translateY(-50%)}
+.strategy-dates {margin:9px 3px 0 51px;position:relative;height:16px;font-size:11px;color:var(--muted)}
+.strategy-dates span {position:absolute;white-space:nowrap;transform:translateX(-50%)}
+.strategy-dates span:first-child {transform:none}
+.strategy-dates span:last-child {transform:translateX(-100%)}
+.strategy-cursor,.strategy-tip {position:absolute;top:0;pointer-events:none}
+.strategy-cursor {border-left:1px dashed var(--secondary);bottom:0}
+.strategy-tip {z-index:2;padding:8px 12px;line-height:1.7;font-size:12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 3px 14px #0002}
+.strategy-tip>div {display:flex;align-items:center;white-space:nowrap;color:var(--secondary)}
+.strategy-tip b {margin-left:auto;padding-left:15px;color:var(--fg)}
+.strategy-scroll {overflow-x:auto}
+.strategy-scroll :is(td,th) {padding:9px 8px}
+.strategy-scroll td:first-child {color:var(--secondary)}
+.strategy-scroll small {color:var(--muted)}
+.strategy-evidence tbody tr:first-child td {font-weight:690}
+.strategy-attribution {margin-top:16px;border-top:1px solid var(--line)}
+.strategy-attribution summary {cursor:pointer;color:var(--secondary);padding-top:14px;font-size:13.5px}
+.strategy-attribution summary:hover {color:var(--mint)}
+.strategy-attribution[open] summary {margin-bottom:12px}
+.strategy-attribution tfoot {font-weight:650}
+.strategy-attribution .strategy-note{margin:6px 0 10px}
+.strategy-attribution td:not(:first-child){white-space:nowrap}
+.strategy-attribution td:first-child{min-width:145px;white-space:normal}
+.strategy-attribution th:first-child,.strategy-attribution td:first-child{position:sticky;left:0;background:var(--panel);max-width:230px}
+.strategy-attribution tr:hover>td:first-child{background:var(--header)}
+@container (max-width:910px) {
+  .strategy-evidence {grid-template-columns:minmax(0,1fr);gap:15px}
+  .strategy-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .strategy-stats div:nth-child(4) {border-left:none}
+}
+@container (max-width:650px) {
+  .strategy-notes {grid-auto-flow:row;font-size:13px;gap:7px}
+  .strategy-notes>div {display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px}
+  .strategy-stats div {padding:0 8px}
+  .strategy-stats dd {font-size:16px}
+  .strategy-legend strong {flex-basis:100%}
+  .strategy-scroll :is(td,th) {padding:9px 5px;font-size:12px}
+  .strategy-attribution td:first-child {white-space:normal;min-width:105px}
+}
+@container (max-width:425px) {
+  .strategy-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strategy-stats div:nth-child(odd) {border-left:none}
+  .strategy-stats div:nth-child(4) {border-left:1px solid var(--border)}
+  .strategy-dates span:nth-child(even) {display:none}
+  .strategy-chart,.strategy-dates {margin-left:44px}
+  .strategy-tip {padding:6px;font-size:11px}
+  .strategy-tip b {padding-left:5px}
+  .strategy-scroll :is(td,th) {padding:9px 3px;font-size:11px}
+  .strategy-evidence th {white-space:normal}
+  .strategy-evidence td .strategy-key {display:none}
+}
+.strategy-blanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:16px;margin:12px 0}
+.strategy-blanks>div{display:flex;align-items:center;gap:10px}
+.strategy-blanks dt{color:var(--muted);font-size:13px}
+.strategy-blanks dd{margin:0;flex:1;min-height:1.6em;border-bottom:1px solid var(--border)}
+.strategy-print{display:none}
+@media print {
+  @page strategy {size:A4;margin:15mm 14mm}
+  html:has(.strategy-page),body:has(.strategy-page){background:white!important;color-scheme:light!important}
+  body:has(.strategy-page){page:strategy}
+  .strategy-print.holdings span{display:inline-block}
+  .strategy-print.study-source{font-size:8pt;color:var(--muted);margin-top:20px}
+  .strategy-page .strategy-print{display:block}
+  .strategy-page .imprint{color:var(--mint);font-size:10pt;letter-spacing:.3px;font-weight:700;border-bottom:2px solid currentColor;padding-bottom:8px;margin-bottom:14px}
+  .strategy-page .holdings{font-size:9pt;line-height:1.65;margin-top:12px;color:var(--secondary)}
+  .strategy-page .strategy-chart{outline:none}
+  .strategy-page .strategy-blanks{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px}
+  .strategy-page .strategy-blanks dt{font-size:9pt}
+
+  body:has(.strategy-page) :has(.strategy-page)>:not(.strategy-page):not(:has(.strategy-page)),
+  body:has(.strategy-page)>:not(:has(.strategy-page)),
+  .strategy-page :is(.strategy-actions,.strategy-attribution,.strategy-tip,.strategy-cursor) {display:none!important}
+  body:has(.strategy-page),body:has(.strategy-page) :has(.strategy-page),.strategy-page.card {
+    display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+    border:none;background:white;color:#161f2d;min-height:0!important;height:auto!important;overflow:visible!important;
+  }
+  .strategy-page {
+    --line:#d2d8df;--surface:#edf0f5;--fg:#161f2d;--muted:#465269;--secondary:#303c4e;--border:#aab3be;
+    --mint:#007661;--blue:#1852ad;--purple:#7748c1;--warn:#915018;--up:#007661;--down:#a21d3a;
+    print-color-adjust:exact;container-type:normal;
+  }
+  .strategy-page .strategy-lead {font-size:13pt;margin:12px 0}
+  .strategy-page .strategy-notes {font-size:9pt;gap:12px}
+  .strategy-page .strategy-stats div {padding:0 7px}
+  .strategy-page .strategy-stats dt {font-size:8pt}
+  .strategy-page .strategy-stats dd {font-size:12pt}
+  .strategy-page .strategy-evidence {grid-template-columns:1fr;margin:12px 0;gap:12px}
+  .strategy-page .strategy-chart {height:39mm}
+  .strategy-page .strategy-scroll :is(td,th) {padding:5px 8px;font-size:9pt}
+}

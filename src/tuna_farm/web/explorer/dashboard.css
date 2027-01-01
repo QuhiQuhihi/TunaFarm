@@ -71,6 +71,12 @@ kbd { margin-left:auto; padding:0 6px; background:var(--hover); border:1px solid
 #rail button[aria-current] span { background:var(--mint-bg); }
 #rail hr { width:52px; border:0; border-top:1px solid var(--line); margin:4px 0; }
 #rail button:last-child { margin-top:auto; }
+@media (max-height:830px) {
+  #rail { padding-block:7px; gap:4px; }
+  #rail button { gap:3px; margin-block:2px; }
+  #rail button span { height:33px; }
+  #rail hr { margin-block:2px; }
+}
 main { margin-left:var(--rail); padding-top:var(--top); }
 #instrument:not(:empty) { background:var(--strip); border-bottom:1px solid var(--line); }
 @media (min-width:931px) and (min-height:700px) {
@@ -86,11 +92,18 @@ main { margin-left:var(--rail); padding-top:var(--top); }
 .ticker,.date { font-size:13px; letter-spacing:.1px; color:var(--muted); }
 .style { color:var(--secondary); background:var(--hover); border-radius:5px; font-size:12px; padding:2px 8px; font-weight:550; }
 .date { margin-left:auto; margin-right:8px; display:flex; align-items:center; gap:7px; white-space:nowrap; }
-#tabs { display:flex; align-items:center; gap:clamp(18px,2.25vw,45px); overflow-x:auto; scrollbar-width:none; position:relative; }
-#tabs button { color:var(--muted); position:relative; padding:13px 1px 14px; font-weight:550; font-size:14.5px; }
-#tabs button:focus-visible { outline-offset:-3px; }
-#tabs button:hover,#tabs button[aria-current] { color:var(--fg); }
-#tabs button[aria-current] { font-weight:700; box-shadow:inset 0 -3px var(--mint); }
+:is(#tabs,#fundTabs) { display:flex; align-items:center; gap:clamp(18px,2.25vw,45px); overflow-x:auto; scrollbar-width:none; position:relative; }
+:is(#tabs,#fundTabs) button { color:var(--muted); position:relative; padding:13px 1px 14px; font-weight:550; font-size:14.5px; }
+:is(#tabs,#fundTabs) button:focus-visible { outline-offset:-3px; }
+:is(#tabs,#fundTabs) button:hover,:is(#tabs,#fundTabs) button[aria-current] { color:var(--fg); }
+:is(#tabs,#fundTabs) button[aria-current] { font-weight:700; box-shadow:inset 0 -3px var(--mint); }
+.library-tabs+#fundTabs,.library-tabs+.fund-head { border-top:1px solid var(--line); }
+#fundTabs [data-go=list] { margin-left:auto; }
+#globalNav [data-desk="library"] { gap:7px; }
+@media (min-width:761px) {
+  body:not(.collapsed) .workflow :is(#tabs,#timingTabs) { display:none; }
+  body:not(.collapsed) .workflow .work-head { padding-block:15px; }
+}
 #content { padding-block:20px 48px; }
 .split,.pair,.products,.stats { display:grid; gap:var(--gap); }
 .split { grid-template-columns:minmax(0,2.13fr) minmax(335px,1fr); }
@@ -305,8 +318,11 @@ body:has(dialog[open]) { overflow:hidden; }
   .fund-head h1 { font-size:18px; }
   .fund-head h1 button { gap:6px; }
   .badge { width:30px; height:30px; font-size:11px; }
-  #tabs { gap:20px; }
-  #tabs button { font-size:13.5px; padding:8px 0 11px; }
+  :is(#tabs,#fundTabs) { gap:20px; }
+  :is(#tabs,#fundTabs) button { font-size:13.5px; padding:8px 0 11px; }
+  .workflow #tabs { gap:12px; justify-content:space-between; }
+  .workflow #tabs button { font-size:clamp(11px,3.25vw,13.5px); }
+  #fundTabs :is([data-go=list],[data-go=favorites]) { order:-1; margin-left:0; }
   .date,.ticker { font-size:12px; }
   .date { margin-left:0; }
   .date svg { display:none; }

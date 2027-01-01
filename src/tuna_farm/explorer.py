@@ -14,7 +14,9 @@ from . import (
     explorer_data,
     explorer_quotes,
     explorer_server,
+    fund_monitor,
     peer_study,
+    periods,
     research_desk,
     workflow_workspace,
 )
@@ -31,12 +33,13 @@ def render(data):
     def asset(filename):
         return (WEB / filename).read_text(encoding="utf-8")
 
-    payload = json.dumps({"researchDate": peer_study.RESEARCH_DATE, **data},
+    payload = json.dumps({"researchDate": peer_study.RESEARCH_DATE, **data, "periodLabels": periods.LABELS},
                          ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    modules = ("icons", "chart", "comparisons", "views", "examples", "research_cards", "ideas", "management",
-               "workspace", "editor", "dashboard")
+    modules = ("icons", "chart", "comparisons", "views", "examples", "research_cards", "ideas",
+               "timing", "launch", "regime_plot", "strategy", "discovery", "workspace", "editor", "dashboard")
     js = "\n".join(asset(name + ".js") for name in modules)
-    css = "\n".join(asset(name + ".css") for name in ("dashboard", "workspace", "research_cards", "editor"))
+    sheets = ("dashboard", "workspace", "research_cards", "editor", "timing", "strategy", "product", "launch")
+    css = "\n".join(asset(name + ".css") for name in sheets)
     return (asset("index.html").replace("/*CSS*/", css)
             .replace("/*JS*/", js).replace("/*DATA*/", payload.replace("<", "\\u003c")))
 
@@ -84,12 +87,19 @@ def open_page(url):
 
 def local_workspace(owner):
     from .explorer_workspace import ExplorerWorkspace
-    from .research_sources import ResearchSources
 
+    # Keep the development desk independent of managed cases and the decisions journal.
+    desk = workflow_workspace.WorkflowDesk(None, research_desk.HOME, workflow_workspace.default_home())
     funds = research_desk.PILOT_HOME / "funds"
-    replay = research_desk.PILOT_HOME / "rebalance"
-    sources = ResearchSources(funds, replay, local=True) if funds.exists() or replay.exists() else None
-    desk = workflow_workspace.WorkflowDesk(sources, research_desk.HOME, workflow_workspace.default_home())
+    if funds.is_dir():
+        # Only public symbols are needed for the brand comparison and exclusion checks.
+        try:
+            run = fund_monitor.read_run(funds)
+            if (run["scope"] == "public" and run["phase"] == "monitor" and run["data_kind"] == "historical"
+                    and all(f["fund_id"] == key and "records_sha256" not in f for key, f in run["funds"].items())):
+                desk.catalog = {key: {} for key in run["funds"]}
+        except (ValueError, OSError, KeyError, TypeError):
+            pass
     return ExplorerWorkspace(desk, owner)
 
 

@@ -101,7 +101,7 @@ class WorkflowIntegrationTest(ResearchFixture):
         self.assertEqual(self.request("/agents.json"), {})
         dev, managed = self.request("/apps.json")
         self.assertEqual([dev["name"], managed["name"]], [DEVELOP, MANAGE])
-        self.assertEqual(list(dev["tabs"]), ["inbox", "strategy", "validation", "incubation", "verdict",
+        self.assertEqual(list(dev["tabs"]), ["inbox", "venture", "strategy", "validation", "incubation", "timing", "verdict",
                                               "compare", "knowledge", "filings"])
         self.assertEqual(list(managed["tabs"]), ["brief", "funds", "issuer", "evidence", "report", "postlaunch",
                                                   "compare_m", "knowledge_m", "filings_m"])
@@ -109,7 +109,7 @@ class WorkflowIntegrationTest(ResearchFixture):
         self.assertEqual({g["paramName"] for g in dev["groups"]}, {"idea_id", "version", "experiment_id"})
         group = next(g for g in dev["groups"] if g["paramName"] == "idea_id")
         self.assertEqual(group["name"], "테마 번호 또는 아이디어 ID")
-        self.assertEqual(len(group["widgetIds"]), 5)
+        self.assertEqual(len(group["widgetIds"]), 6)
         for wid in group["widgetIds"]:
             self.assertEqual(widgets[wid]["params"][0]["label"], group["name"])
         inputs = next(p["inputParams"] for p in widgets["tuna_farm_desk_inbox"]["params"] if p["type"] == "form")
@@ -146,7 +146,7 @@ class WorkflowIntegrationTest(ResearchFixture):
                     for ticker, cfg in self.desk.catalog.items():
                         for stage in cfg["runs"]:
                             forms.add("/" + field["endpoint"].format(fund_id=ticker, stage=stage))
-        self.assertEqual((len(seen), len(set(seen)), len(widgets)), (24, 24, 30))
+        self.assertEqual((len(seen), len(set(seen)), len(widgets)), (26, 26, 32))
         self.assertEqual(set(widgets) - set(seen), {_PREFIX + slug for slug in _LIBRARY})
         self.assertEqual({"/" + w["endpoint"] for w in widgets.values()},
                          self.desk.read_routes - self.desk.reader_routes - self.desk.discovery.keys())
@@ -164,6 +164,26 @@ class WorkflowIntegrationTest(ResearchFixture):
                 self.assertEqual("조회 보류" in light, slug == "funds")
                 self.assertNotIn("<script", dark)
                 self.assertNotIn("@import", dark)
+
+    def test_timing_and_venture_are_private_and_read_only(self):
+        for slug in ("timing", "venture"):
+            for who in (None, "agent"):
+                self.request(_HTML + slug, user=who, status=401)
+            self.request(_HTML + slug, user="reader", status=403)
+            self.request(_HTML + slug, {"save_record": True}, status=405)
+            self.request(_API + slug, status=404)
+        self.assertIn("조회 보류", self.page("timing", timing_symbol="QQQ/XLK"))
+        with patch("tuna_farm.timing_data.load_panel", side_effect=ValueError("private source")):
+            missing = self.page("timing")
+            self.assertIn("조회 보류", missing)
+            self.assertNotIn("private source", missing)
+        self.ingest(_TASK, {**_THEME, "title": "후기 투자 · 가상 로봇 <script>"})
+        hits = self.page("venture", vc_query="로봇")
+        self.assertIn("후기 투자 · 가상 로봇 &lt;script&gt;", hits)
+        self.assertNotIn("<script>", hits)
+        self.assertNotIn(_TASK["title"], hits)
+        self.assertNotIn("가상 로봇", self.page("venture", vc_query="없는 기업"))
+        self.assertFalse(self.desk.idea_path.exists())
 
     def test_library_is_unplaced_read_only_and_uses_existing_selectors(self):
         widgets = self.request("/widgets.json")
@@ -252,7 +272,7 @@ class WorkflowIntegrationTest(ResearchFixture):
         for user in ("agent", None):
             self.request(_HTML + "inbox", user=user, status=401)
             self.request(_API + "ideas", _IDEA, user=user, status=401)
-        for tab in ("inbox", "strategy", "validation", "incubation", "verdict", "report", "knowledge", "peers", "filings"):
+        for tab in ("inbox", "venture", "strategy", "validation", "incubation", "timing", "verdict", "report", "knowledge", "peers", "filings"):
             self.request(_HTML + tab + "?raw=true", status=400)
         self.request(_HTML + "overview?raw=true", status=404)
         self.request(_API + "history", status=404)
@@ -330,7 +350,7 @@ class WorkflowIntegrationTest(ResearchFixture):
         empty = WorkflowDesk(None, self.pilot, self.home.parent / "ideas-only", history=self.history)
         self.assertFalse(empty.catalog)
         widgets = empty.get("/widgets.json", {})
-        self.assertEqual(len(widgets), 15)
+        self.assertEqual(len(widgets), 17)
         for slug in _FUND_VIEWS:
             self.assertNotIn(_PREFIX + slug, widgets)
             with self.assertRaises(LookupError):

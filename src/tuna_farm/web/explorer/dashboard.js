@@ -27,9 +27,10 @@ const external=(url,text)=>url.startsWith("https://")?`<a href="${h(url)}" targe
 const choice=(key,value,label,pressed,title)=>`<button data-${key}="${h(value)}" aria-pressed="${pressed}" ${title?`title="${h(title)}" aria-label="${h(title)}"`:""}>${label}</button>`;
 const filterRows=(rows,q)=>rows.filter(r=>`${r.name} ${r.id}`.toLowerCase().includes(q.trim().toLowerCase()));
 const byId=id=>data.funds.find(f=>f.id===id);
-let fund=data.funds[0],peer=data.funds[1],view=fund?"overview":"develop",query="",sortKey="weight",sortDir=-1;
+let fund=data.funds[0],peer=data.funds[1],view="develop",query="",sortKey="weight",sortDir=-1;
 let windowSize=fund?.studies["60"]?"60":Object.keys(fund?.studies||{})[0],chartType="candle",months=6,filter="전체",toastTimer;
 const work=createWorkspace();
+if(!work.connected&&fund) view="overview";
 const saved=new Set();
 try {
   for(const id of JSON.parse(localStorage.getItem("tuna.explorer.saved")||"[]")) if(byId(id)) saved.add(id);
@@ -54,39 +55,47 @@ function themeButton(){
   $("#theme").setAttribute("aria-label",$("#theme").title);
 }
 
+// One rail for every screen. The ETF-only controls live alongside the selected ETF.
+function installRail(){
+  const shortcut=(key,glyph,title)=>`<button data-step="${key}" title="${title}">
+    <span>${icon(glyph,22)}</span>${title}</button>`;
+  $("#rail").innerHTML=shortcut("inbox","idea","아이디어 발굴")+shortcut("discovery","grid","종목 발굴")+
+    shortcut("strategy","flask","전략 연구")+"<hr>"+
+    shortcut("launch","calendar","출시 판단")+shortcut("outlook","line","종합 전망")+
+    shortcut("analysis","compare","타이밍 분석")+"<hr>"+
+    shortcut("etf","candle","ETF 리서치")+shortcut("knowledge","book","연구 기록")+
+    `<button data-action="help"><span>${icon("help",22)}</span>도움말</button>`;
+}
+
 function navigation() {
   for(const btn of $("#globalNav").children) {
-    if((btn.dataset.desk||"overview")===(work.active()?view:"overview")) btn.setAttribute("aria-current","page");
+    if(btn.dataset.desk===(work.active()?view:"library")) btn.setAttribute("aria-current","page");
     else btn.removeAttribute("aria-current");
   }
-  const railButton=(key,glyph,title,desk=false)=>{
-    const active=work.active()?key===work.tabKey():view===key || (key==="overview"&&!["compare","hypothesis","list","favorites"].includes(view));
-    return `<button data-${desk?"desk":"go"}="${key}" ${active?'aria-current="page"':""} title="${title}">
-      <span>${icon(glyph,22)}</span>${title}</button>`;
-  };
-  $("#rail").innerHTML=railButton("favorites","star","관심 ETF")+"<hr>"+
-    railButton("overview","candle","ETF 분석")+railButton("list","grid","ETF 목록")+
-    railButton("compare","compare","ETF 비교")+railButton("hypothesis","idea","연구 가설")+"<hr>"+
-    railButton("filings","file","공시 검색",true)+railButton("knowledge","book","연구 기록",true)+
-    `<button data-action="help"><span>${icon("help",22)}</span>도움말</button>`;
-  if(work.active()||!fund){ $("#instrument").innerHTML=""; return; }
-  if(view==="list" || view==="favorites"){
-    $("#instrument").innerHTML="";
+  const active=work.active()?work.tabKey():"etf";
+  for(const btn of document.querySelectorAll("#rail [data-step]")){
+    if(btn.dataset.step===active) btn.setAttribute("aria-current","page");
+    else btn.removeAttribute("aria-current");
+  }
+  if(work.active()){ $("#instrument").innerHTML=""; return; }
+  const library=work.etfHeader();
+  if(!fund){
+    $("#instrument").innerHTML=`<div class="wrap">${library}</div>`;
     return;
   }
-  $("#instrument").innerHTML=`<div class="wrap">
-    <div class="fund-head">
+  $("#instrument").innerHTML=`<div class="wrap">${library}
+    ${view==="list"||view==="favorites"?"":`<div class="fund-head">
       <h1><button data-action="search" title="다른 ETF 선택"><span class="badge" aria-hidden="true">ACE</span>
         <span>${h(fund.name)}</span>${icon("down",19)}</button></h1>
       <span class="ticker">${h(fund.id)}</span><span class="style">${h(fund.style)}</span>
-      <span class="date">${icon("calendar",16)}${h(fund.date.replaceAll("-","."))} 기준 · 저장본</span>
+      <span class="date">${icon("calendar",16)}${h(fund.date.replaceAll("-","."))}</span>
       ${star(fund,true)}
       <button data-go="compare" class="primary">${icon("plus",17)}ETF 비교</button>
-    </div>
-    <nav id="tabs" aria-label="ETF 분석 탭">${Object.entries(tabs).map(([id,t])=>
+    </div>`}
+    <nav id="fundTabs" aria-label="ETF 분석 탭">${Object.entries({...tabs,list:"ETF 목록",favorites:"관심 ETF"}).map(([id,t])=>
       `<button data-go="${id}" ${id===view?'aria-current="page"':""}>${t}</button>`).join("")}</nav></div>`;
-  const tab=$("#tabs [aria-current]");
-  if(tab.offsetLeft+tab.offsetWidth>$("#tabs").clientWidth) $("#tabs").scrollLeft=tab.offsetLeft-55;
+  const tab=$("#fundTabs [aria-current]");
+  if(tab.offsetLeft+tab.offsetWidth>$("#fundTabs").clientWidth) $("#fundTabs").scrollLeft=tab.offsetLeft-55;
 }
 
 function listRows(){
@@ -104,11 +113,10 @@ function listRows(){
 
 function catalog(){
   return `<section class="card page">
-    ${heading(view==="favorites"?"관심 ETF":"ETF 목록",view==="favorites"?"list":"favorites",view==="favorites"?"ETF 목록":"관심 ETF")}
+    ${heading(view==="favorites"?"관심 ETF":"ETF 목록")}
     <div class="filter"><label>${icon("search",17)}<input type="search" id="fundSearch" placeholder="ETF 이름 또는 코드 검색" aria-label="ETF 이름 또는 코드 검색" value="${h(query)}"></label>
       <div class="group">${["전체","패시브","액티브"].map(k=>choice("filter",k,k,k===filter)).join("")}</div></div>
     <div id="listRows">${listRows()}</div>
-    <p class="caption">ACE 공개 공시 · 설정 바스켓 상위 3개 항목의 공시 비중 합계 · 미확인 값은 ‘—’로 표시</p>
   </section>`;
 }
 
@@ -147,14 +155,13 @@ function render(){
   const content=$("#content");
   document.title=`${!fund?"ETF 리서치":tabs[view]?fund.name+" · "+tabs[view]:view==="list"?"ETF 목록":"관심 ETF"} | Tuna Farm`;
   navigation();
+  work.track();
   if(work.active()){ work.show(); return; }
   if(!fund){
     content.innerHTML=empty("등록된 ETF 공시 없음 · 신상품 개발에서 ETF 없이도 제안 작성 가능");
     return;
   }
-  const stale=data.savedNotice?note(data.savedNotice):
-    data.stale||fund.history_stale?note("최근 갱신 실패 · 마지막 검증 자료 기준"):"";
-  content.innerHTML=stale+(screens[view]?screens[view]():catalog());
+  content.innerHTML=(screens[view]?screens[view]():catalog());
   if($("#plot")){ drawChart(); observer.observe($("#plot")); }
 }
 
@@ -164,7 +171,6 @@ function go(next,f=fund){
   document.body.classList.remove("expanded","drawer");
   if(f!==fund){
     fund=f;
-    work.selectFund(f.id);
     if(fund===peer) peer=data.funds.find(v=>v!==fund);
     if(!fund.studies[windowSize]) windowSize=Object.keys(fund.studies)[0]||"60";
   }
@@ -194,9 +200,10 @@ const actions={
     btn.setAttribute("aria-label",btn.title);
     btn.innerHTML=icon(expanded?"close":"expand",17);
   },
-  help:()=>openPanel("연구 화면 사용법",`<h3>ETF 리서치</h3><p>상단 검색 또는 / 키로 ETF·공시 종목 검색. 좌우 방향키로 날짜 이동, 표 버튼으로 같은 기간의 가격 확인. 공개 설정 바스켓과 실제 보유 내역은 구분 필요</p>
+  help:()=>openPanel("연구 화면 사용법",`<h3>연구 자료 · ETF 리서치</h3><p>상단 검색 또는 / 키로 ETF·공시 종목 검색. 좌우 방향키로 날짜 이동, 표 버튼으로 같은 기간의 가격 확인. 공개 설정 바스켓과 실제 보유 내역은 구분 필요</p>
     <h3>신상품 개발</h3><p>조사 후보 선택 후 자료를 바탕으로 제안 작성. 기존 제안의 수정은 같은 아이디어 ID에 새 버전으로 추가</p>
-    <h3>출시 상품 관리</h3><p>상품·기준일·검토 단계 확인 후 판단과 보고서 저장. 독립 검토는 다른 작성자의 판단만 가능</p>
+    <h3>출시 타이밍</h3><p>시장·섹터·바스켓별 출시 시점 비교. 종합 전망과 타이밍 분석에서 국면별 근거 확인</p>
+    <h3>그 밖의 연구 자료</h3><p>시장·전략 비교, 팀 연구 기록, 공시 검색과 VC 투자 동향</p>
     <p class="caption">이 PC의 연구 원장에 저장 버튼으로 기록 추가. ETF 리서치 저장본 갱신 명령 <code>&amp; ".\\Tuna Farm Explorer.cmd" --refresh</code></p>`)
 };
 
@@ -208,9 +215,10 @@ document.addEventListener("click",e=>{
   const button=e.target.closest("button");
   if(!button) return;
   const d=button.dataset;
+  if(button.classList.contains("brand")) return work.connected?work.open("home"):go("overview");
   if(button.id==="menu"){ document.body.classList.toggle(mobile.matches?"drawer":"collapsed"); updateMenu(); return; }
   if(d.go) return go(d.go);
-  if(d.fund) return go(view==="manage"&&work.hasFund(d.fund)?view:tabs[view]?view:"overview",byId(d.fund));
+  if(d.fund) return go(tabs[view]?view:"overview",byId(d.fund));
   if(d.basket) return go("basket",byId(d.basket));
   if(d.action) return actions[d.action]();
   if(d.desk) return work.open(d.desk);
@@ -275,11 +283,11 @@ document.addEventListener("keydown",e=>{
     e.preventDefault(); search();
   }
 });
-$("#globalNav").innerHTML=`<button data-go="overview" aria-current="page">ETF 리서치</button>
-  <button data-desk="develop">신상품 개발</button>
-  <button data-desk="manage">출시 상품 관리</button>`;
+$("#globalNav").innerHTML=`<button data-desk="develop">신상품 개발</button>
+  <button data-desk="library">${icon("book",16)}연구 자료</button>`;
 $("#menu").innerHTML=icon("menu",22);
 $("#search").innerHTML=icon("search",18)+"<span>ETF · 종목명 또는 코드 검색</span><kbd>/</kbd>";
+installRail();
 themeButton();
 render();
 updateMenu();

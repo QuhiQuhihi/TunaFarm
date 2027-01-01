@@ -13,7 +13,9 @@ from . import (
     history_render,
     idea_inbox,
     peer_study,
+    periods,
     proposal_score,
+    timing_data,
     workflow_library,
 )
 from . import managed_workspace as managed
@@ -25,13 +27,14 @@ from .research_desk import _HTML, _JSON, HISTORY_HOME, ResearchDesk, definitions
 DEVELOP = "Tuna Farm · 신상품 개발"
 MANAGE = "Tuna Farm · 출시 상품 관리"
 _LABELS = {"inbox": "아이디어 발굴", "strategy": "전략 연구", "validation": "전략 검증",
+           "venture": "VC 투자 동향", "timing": "시장 타이밍",
            "incubation": "모의 운용", "verdict": "검토와 결과", "compare": "시장·전략 비교",
            "knowledge": "팀 연구 기록", "filings": "공시 검색", "brief": "변경 브리핑", "funds": "상품 분석",
            "issuer": "종목 이슈", "evidence": "리밸런싱", "report": "판단과 보고서", "postlaunch": "출시 후 점검"}
 # Only these placements determine the default apps. Retiring a placement must
 # not break an existing dashboard or remove its widget from the library.
-_NEW = {"inbox": ("inbox",), "strategy": ("strategy", "patterns"), "validation": ("validation",),
-        "incubation": ("incubation",), "verdict": ("verdict",), "compare": ("peers",),
+_NEW = {"inbox": ("inbox",), "venture": ("venture",), "strategy": ("strategy", "patterns"), "validation": ("validation",),
+        "incubation": ("incubation",), "timing": ("timing",), "verdict": ("verdict",), "compare": ("peers",),
         "knowledge": ("knowledge",), "filings": ("filings",)}
 _EXISTING = {"brief": ("brief",), "funds": ("funds",), "issuer": ("issuer", "security"),
              "evidence": ("evidence",), "report": ("report", "decision", "followup"),
@@ -69,7 +72,7 @@ def _seed(source, destination):
 def _parameters(base):
     fund = base[_PREFIX + "funds"]["params"][0] if base else None
     stage = base[_PREFIX + "evidence"]["params"][1] if base else None
-    period = _field("study_days", "비교 기간", "60", [(str(n), f"{n}거래일") for n in peer_study.WINDOWS])
+    period = _field("study_days", "비교 기간", "60", periods.options(peer_study.WINDOWS))
     selection = _field("idea_id", "테마 번호 또는 아이디어 ID")
     idea = [selection, _field("version", "제안 버전 · 비우면 최신")]
     experiment = [*idea, _field("experiment_id", "실험 ID · 선택")]
@@ -82,6 +85,13 @@ def _parameters(base):
             _field("kind", "자료 구분", "all", [("all", "전체 자료"), ("theme", "테마 후보"), ("task", "리서치 작업")]),
             _field("query", "자료와 제안 검색"), research.proposal_form()]),
         "strategy": ("고객 가설과 반론", [*idea, research.proposal_form()]),
+        "venture": ("VC 투자 동향", [_field("vc_query", "기업·산업·투자자 검색")]),
+        "timing": ("시장과 바스켓 전망", [*experiment,
+            _field("timing_method", "방법론 ID · 선택"),
+            _field("timing_symbol", "섹터·대표지수", "XLK", [
+                (k, f"{timing_data._NAMES[k]} ({k})") for k in timing_data.SECTORS + timing_data.MARKET]),
+            _field("timing_peer", "국내 경쟁 ETF", description="6자리 종목코드"),
+            _field("timing_date", "미국 기준일", description="YYYY-MM-DD · 최신 종가")]),
         "patterns": ("ACE 브랜드와 라인업 · 중복 검토", []),
         "validation": ("독립 종목군과 규칙 검증", [*experiment, development.study_form(), development.method_form()]),
         "incubation": ("고정 방법론과 등록 후 관측", [*experiment, development.method_form()]),
@@ -95,6 +105,8 @@ def _parameters(base):
 def _original_widgets(has_funds):
     """Stable IDs, sections and original FINOS heights, independent of today's layout."""
     yield "inbox", DEVELOP, "inbox", 30
+    yield "venture", DEVELOP, "venture", 24
+    yield "timing", DEVELOP, "timing", 42
     yield "strategy", DEVELOP, "strategy", 16
     yield "patterns", DEVELOP, "strategy", 21
     for slug in ("validation", "incubation", "verdict"):
@@ -250,6 +262,11 @@ class WorkflowDesk(ResearchDesk):
         return super().submit(owner, route, data)
 
     def _get(self, slug, params, html):
+        if slug == "timing":
+            from . import timing_view
+            return timing_view.view(self, params)["html"]
+        if slug == "venture":
+            return research.venture(self, params)
         if slug in workflow_library.VIEWS:
             definition = self.discovery["/widgets.json"][_PREFIX + slug]
             return workflow_library.render(self, slug, params, definition)

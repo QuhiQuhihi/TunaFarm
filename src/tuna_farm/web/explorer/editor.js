@@ -46,11 +46,6 @@ const editorGroups={
     ["상품 설계","assets rule reference brand"],
     ["검증과 수요","counterargument next_check demand"]
   ],
-  score_form:[
-    ["항목별 평가","market investor difference assets construction"],
-    ["근거와 반례","rationale contrary missing next_check"],
-    ["후속 조사","handoff_owner effort"]
-  ],
   decision_form:[
     ["운용 판단","choice finding"],
     ["검토 근거","hypothesis counterargument next_check"],
@@ -72,17 +67,14 @@ function editorSections(ctx,form,initial,fixed){
   const hints={
     source_refs:"미입력 시 해당 단계의 전체 입력 자료 인용 · 여러 ID는 쉼표로 구분",
     resource_ids:"여러 ID는 쉼표로 구분",
-    target_id:"같은 사례에서 선택한 검토 단계까지 기록한 판단",
-    reason:"방법론 고정·탈락·중단 시 입력",
-    source:name==="method_form"?"미사용 구간 검증 또는 모의 운용 관측 시에만 입력":""
+    target_id:"같은 사례에서 선택한 검토 단계까지 기록한 판단"
   };
   const labels={};
   if(name==="idea_form"){
     Object.assign(labels,{title:"아이디어 이름",source_ref:"자료 번호 · 선택",market:"시장과 시점",
       assets:"투자 대상과 기초자산",brand:"ACE 브랜드 적합성과 상품 중복",reference:"경쟁 상품과 개선점"});
     Object.assign(hints,{
-      source_ref:fixed.idea_id?"노션 원문 인용 시 N-으로 시작하는 자료 번호 입력":"자동 초안 전체 번호(T01-…) 또는 노션 자료 번호(N-…)",
-      title:"이름 생략 시 인용 자료의 제목 사용",
+      source_ref:fixed.idea_id?"N-…":"N-… 또는 T01-…",
       investor_value:"대상 투자자가 해결하려는 문제",
       market:"지금 이 시장을 검토하는 이유",
       assets:"대상 기업과 기초자산을 선정한 근거",
@@ -154,20 +146,21 @@ function openEditor(ctx,form,initial,fromExample,save){
     if(contains("version")) fixed.version=version;
     if(fixed.idea_id) selection=`<strong>${h(idea.titles[version])}</strong> ${h(version)}차${revision?" 기준 수정":""}
       <code>${h(fixed.idea_id)}</code>`;
-    else if(fromExample) selection="검증 전 예시 가설 · 투자자와 전략 확인 후 새 제안으로 저장";
+    else if(fromExample) selection="예시 가설";
+    else if(proposal&&initial.source_ref){
+      const candidate=ctx.library?.find(r=>r.ref===initial.source_ref);
+      if(candidate){
+        fixed.source_ref=candidate.ref;
+        selection=`<strong>${h(candidate.title)}</strong> <code>${h(candidate.idea_id||candidate.ref)}</code>`;
+      }
+    }
   }
-  if(params.experiment_id&&contains("experiment_id")&&name!=="study_form"){
+  if(params.experiment_id&&contains("experiment_id")){
     fixed.experiment_id=params.experiment_id;
     selection+=`<code>실험 ${h(params.experiment_id)}</code>`;
   }
   const guidance={
-    idea_form:revision?"기존 버전 보존 · 노션 자료 인용 시 자료 번호 재확인":
-      "직접 작성 시 아이디어 이름, 대상 투자자, 사용 목적 필수. 자동 초안 인용 시 빈 항목만 보완",
     report_form:"선택한 실행의 근거와 검토 상태를 초안으로 저장 · 내용이 같으면 기존 버전 유지",
-    study_form:"선택한 제안 버전에 새 실험 등록",
-    method_form:"실험 담당자만 진행 가능 · 선택한 검토 단계에 맞는 사유 또는 자료 필요",
-    verdict_form:"해당 제안 버전에 검토 결과와 재검토 조건 기록",
-    score_form:"제안 작성자를 제외한 평가자의 항목별 1~5점 평가 · 재평가 이력 보존",
     note_form:"특정 상품이나 제안 없이 연구 방법과 반례 기록 가능",
     decision_form:"선택한 ETF와 검토 단계에 운용 판단 또는 보류 사유 기록",
     review_form:"다른 작성자가 남긴 판단에 대한 독립 검토",
@@ -180,7 +173,7 @@ function openEditor(ctx,form,initial,fromExample,save){
     ${jumps}
     <div class="editor-body">
       ${selection?`<div class="editor-context">${selection}</div>`:""}
-      <p class="editor-guide">${h(guidance[name]||deskCopy(form.description))}</p>
+      ${proposal?"":`<p class="editor-guide">${h(guidance[name]||deskCopy(form.description))}</p>`}
       ${sections}
     </div>
     <footer><div class="editor-status" role="alert"></div>

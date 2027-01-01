@@ -1,0 +1,267 @@
+const themeSeeds={semiconductor:["AVGO","NVDA","MRVL"],cyber:["PANW","NET","CSCO"]};
+// The target and working basket are independent. Only an explicit save writes an idea.
+function createThemeDiscovery(request,saved,open,calculated){
+  let draft,saving=false;
+  // Each idea keeps its own unsaved basket in this document only.
+  const drafts=new Map();
+  const reset=()=>{drafts.delete("");draft=null;};
+  const tickers=rows=>rows.map(r=>r.symbol);
+  const split=s=>s.trim().toUpperCase().split(/[\s,;，]+/).filter(Boolean);
+  const errorPct=n=>finite(n)?num(n*100,2)+"%":"—";
+  const delta=(before,after)=>{
+    if(!finite(before)||!finite(after)) return "—";
+    const diff=(after-before)*100;
+    return `<span class="${Math.abs(diff)<.005?"":diff<0?"te-less":"te-more"}">${Math.abs(diff)<.005?"0.00":signed(diff,2)}%p</span>`;
+  };
+  function mount(root,init,id,source){
+    const prior=init.selected;
+    const ref=id?"":source?.ref||"";
+    const asset=id||source?.idea_id||"", version=String(prior?.version||"");
+    const key=JSON.stringify([asset,version,ref,init.snapshot]);
+    const demo=source?.demo||Object.keys(init.demos).find(k=>init.demos[k].some(t=>t.idea_id===asset));
+    const defaults=themeSeeds[demo]||[];
+    const legacy=prior?.symbols||[];
+    const initial=prior?.seeds.length?prior.seeds:defaults.length?defaults:
+      legacy.length>=3&&legacy.length<=5?legacy:[];
+    draft=drafts.get(asset);
+    const fresh=draft?.key!==key;
+    if(fresh) draft={key,id:asset,version,pct:prior?.seed_pct??60,mode:prior?.weighting||"optimized",title:prior?.title||source?.title||"",purpose:prior?.investor_value||"",
+      input:initial.join(", "),window:prior?.window===504?504:252,date:prior?.as_of||init.latest,
+      symbols:legacy.length?legacy:initial,query:"",history:[],original:initial};
+    drafts.set(asset,draft);
+    let edited=false;
+    if(source?.inputs){
+      const {seeds,extras,pct,mode}=source.inputs;
+      delete source.inputs;
+      const tickers=split(seeds),more=split(extras);
+      const original=draft.spec?.seeds||initial;
+      const other=draft.symbols.filter(s=>!original.includes(s));
+      const replaced=tickers.join()!==original.join();
+      if(replaced||more.join()!==other.join()||pct!==draft.pct||mode!==draft.mode){
+        draft.pct=pct;draft.mode=mode;
+        draft.input=seeds;
+        const retained=replaced?tickers:draft.symbols.filter(s=>tickers.includes(s));
+        draft.symbols=[...retained,...more];
+        draft.result=null;draft.spec=null;draft.history=[];
+        draft.original=tickers;edited=true;
+      }
+    }
+    const state=draft;
+    const attached=()=>root.isConnected&&draft===state;
+    const selectedTE=s=>state.mode==="optimized"?s.optimized_te:s.tracking_error;
+    const demos=!asset&&!source?.demo;
+    root.innerHTML=`<section id="stockDiscovery" class="card stock-screen">
+      <div class="board-head"><h2>대표 종목으로 바스켓 만들기</h2>
+        <div class="seed-actions">${asset?`<small title="${h(asset)}">${prior?version+"차":"조사 후보"} · ${h(asset)}</small>`:""}
+          <button type="button" class="link" data-reset-draft>새 테마</button></div></div>
+      <form id="seedForm" autocomplete="off">
+        <label class="work-field"><span>테마명</span><input name="title" maxlength="160" placeholder="테마명 입력" value="${h(state.title)}"></label>
+        <label class="work-field"><span>대표 종목 3~5개</span><input name="seeds" required maxlength="96" spellcheck="false" placeholder="AVGO, NVDA, MRVL" value="${h(state.input)}"></label>
+        <label class="work-field"><span>관측 기간</span><select name="window">${[252,504].map(n=>`<option value="${n}" ${n===state.window?"selected":""}>${data.periodLabels[n]}</option>`).join("")}</select></label>
+        <label class="work-field"><span>미국 기준일</span><input name="as_of" type="date" required min="${h(init.first)}" max="${h(init.latest)}" value="${h(state.date)}"></label>
+        <button type="submit" class="primary">${icon("search",16)}후보 찾기</button>
+      </form>
+      ${demos?`<div class="seed-examples"><span>예시</span>
+        ${["semiconductor","cyber"].flatMap(k=>init.demos[k].map((t,i)=>
+          `<button type="button" data-${k==="cyber"?"cyber":"design"}-example="${i}">${h(t.title)} <small>${h((t.seeds||themeSeeds[k]).join(" · "))}</small></button>`)).join("")}
+        </div>`:""}
+      <div class="seed-status" role="status"></div>
+      <button type="button" class="link" data-reset-members hidden>대표 종목으로 다시 조회</button>
+      <div class="stock-body" hidden>
+        <div class="screen-list">
+          <div class="board-head"><h3>편입 후보</h3>
+            <form class="stock-query" autocomplete="off"><label class="work-field">
+              <input type="search" name="query" aria-label="후보 종목 검색" placeholder="종목명 또는 티커" maxlength="96" value="${h(state.query)}"></label>
+              <button class="outline" type="submit">검색</button></form></div>
+          <div class="results"></div>
+        </div>
+        <form class="theme-draft" autocomplete="off">
+          <div class="board-head"><h3>테마 바스켓</h3><button type="button" class="link" data-restore-seeds>대표 종목으로 복원</button></div>
+          <div class="te-box" aria-live="polite"></div>
+          <div class="chosen"></div>
+          <details class="te-history"></details>
+          <details><summary>투자 가설</summary><label class="work-field">
+            <textarea aria-label="투자 가설" name="purpose" maxlength="2048" placeholder="선택 입력">${h(state.purpose)}</textarea></label></details>
+          <button type="submit" class="primary">${version?"새 버전 저장":"바스켓 저장"} 후 전략 연구 ${icon("right",14)}</button>
+          <small class="save-status" role="status"></small>
+        </form>
+      </div></section>`;
+    const seed=$("#seedForm",root),fields=seed.elements,form=$(".theme-draft",root),query=$(".stock-query",root);
+    const status=$(".seed-status",root),body=$(".stock-body",root),results=$(".results",root);
+    const message=$(".save-status",root);
+    const spec=()=>({snapshot:init.snapshot,as_of:state.date,window:state.window,seeds:split(state.input)});
+    const changed=()=>JSON.stringify(spec())!==JSON.stringify(state.spec);
+    let busy=false;
+    function lock(value){
+      busy=value;
+      for(const el of root.querySelectorAll("input,select,textarea,button")) el.disabled=value||el.hasAttribute("data-limit");
+      const valid=state.result&&!changed();
+      body.hidden=!valid;
+      form.querySelector("[type=submit]").disabled=value||!valid||!state.symbols.length||saving;
+      body.setAttribute("aria-busy",String(value));
+    }
+    function chosen(s){
+      const size=s.members.length,err=selectedTE(s),last=state.history.at(-1);
+      const held=new Set(state.symbols),seeds=new Set(tickers(s.seeds));
+      const opt=state.mode==="optimized";
+      const actual=opt?s.effective_pct:size?100*s.members.filter(r=>seeds.has(r.symbol)).length/size:null;
+      $(".te-box",root).innerHTML=`<div class="quota-text">
+        <label for="seedShare">대표 <b>${s.seed_pct}%</b></label><span>추가 <b>${100-s.seed_pct}%</b></span></div>
+        <input id="seedShare" type="range" min="0" max="100" step="1" value="${s.seed_pct}" aria-label="최적화 대표 종목 비중">
+        <div class="te-choices" role="group" aria-label="저장할 비중 방식">
+          <button type="button" data-weight="optimized" aria-pressed="${opt}">추적오차 최적화<b>${errorPct(s.optimized_te)}</b></button>
+          <button type="button" data-weight="equal" aria-pressed="${!opt}">전체 동일비중<b>${errorPct(s.tracking_error)}</b></button>
+        </div>
+        <small>연환산 추적오차 · 그룹 내 동일비중 ${errorPct(s.group_equal_te)}</small>
+        ${last?`<div class="te-change">${h(last.label)} · ${errorPct(last.before)} → <strong>${errorPct(err)}</strong> ${delta(last.before,err)}</div>`:""}`;
+      const restored=s.seeds.filter(r=>!held.has(r.symbol));
+      $(".chosen",root).innerHTML=`<div class="basket-count">${size}종목${size?` · 대표 ${num(actual,1)}% · 추가 ${num(100-actual,1)}%`:""}</div>`+
+        [...s.members,...restored].map((r,i)=>{
+          const remove=held.has(r.symbol);
+          const action=remove?"제외":"복원";
+          return `<div class="chosen-row ${remove?"":"held-out"}">
+            <span>${h(r.name)} (${h(r.symbol)})${seeds.has(r.symbol)?'<em>대표</em>':""}</span>
+            <b>${remove?errorPct(opt?s.weights[i]:1/size):"—"}</b>
+            <button type="button" ${remove?"data-remove-stock":"data-choose-stock"}="${h(r.symbol)}"
+              ${!remove&&size>=30?"data-limit":""} aria-label="${h(r.symbol)} ${action}">${remove?"×":"＋"}</button></div>`;
+        }).join("");
+      const history=$(".te-history",root);
+      history.hidden=!state.history.length;
+      history.innerHTML=`<summary>변경 내역 · ${state.history.length}회</summary>`+
+        [...state.history].reverse().map(e=>`<div><span>${h(e.label)}</span><span>${errorPct(e.after)}　${delta(e.before,e.after)}</span></div>`).join("");
+    }
+    function render(s){
+      const held=new Set(state.symbols);
+      const list=state.query?s.matches:s.rows;
+      const change=(n,vol)=>`<td>${finite(n)?signed(n*100,2)+"%":"—"} <small>(${errorPct(vol)})</small></td>`;
+      const row=r=>{
+        const active=held.has(r.symbol);
+        return `<tr><td><button type="button" data-choose-stock="${h(r.symbol)}" aria-pressed="${active}"
+          aria-label="${h(r.name+" "+r.symbol)} ${active?"제외":"추가"}" ${!active&&held.size>=30?"data-limit":""}>${active?"✓":"＋"}</button></td>
+          <td class="stock-name"><details data-business="${h(r.symbol)}"><summary><strong>${h(r.name)}</strong> (${h(r.symbol)})</summary>
+            <div>${h(r.industry||"산업 분류 미확인")}</div></details></td>
+          <td class="correlation"><b>${finite(r.corr)?num(r.corr,3):"—"}</b></td>
+          ${change(r.change_1m,r.vol_1m)}${change(r.change_3m,r.vol_3m)}</tr>`;
+      };
+      const scroll=$(".stock-rows",root);
+      const position=scroll?[scroll.scrollLeft,scroll.scrollTop]:[0,0];
+      const expanded=new Set([...results.querySelectorAll("[data-business][open]")].map(el=>el.dataset.business));
+      results.innerHTML=`<div class="screen-stats"><span>미국 주식 ${num(s.eligible,0)}개 · 1요인과 SPY 상관 ${num(s.market_corr,3)}</span>
+        ${state.query?'<button class="link" type="button" data-clear-query>전체 후보</button>':""}</div>
+        ${list.length?table(["","종목","잔차 상관","1개월 수익률 (변동성)","3개월 수익률 (변동성)"],list.map(row).join(""),"stock-rows"):boardEmpty("조건에 맞는 후보 없음")}
+        <details class="screen-basis"><summary>산출 기준 · ${h(s.start)} ~ ${h(state.date)}</summary>
+        <p>미국 상장 주식 ${num(s.universe,0)}개 중 전체 구간의 수정종가가 있는 ${num(s.eligible,0)}개로 SVD 계산. 개별 종목과 대표 종목 동일비중 수익률에서 1요인 제거 후 잔차 상관이 양수인 상위 100개 표시.</p>
+        <p>1개월·3개월은 최근 21·63거래일 누적 수익률. 괄호는 일수익률의 연환산 변동성.</p>
+        <p>추적오차는 대표 종목 동일비중 대비 달러 일수익률 차이의 표본 표준편차 × √252. 비용 차감 전 모의값 (분기 리밸런싱).</p>
+        <p>최적화는 그룹별 합계 고정, 개별 종목은 0% 이상. 한 그룹만 남으면 해당 그룹에 100% 배분. 전체 동일비중은 그룹 제한 없이 종목마다 같은 비중 적용.</p></details>`;
+      results.querySelectorAll("[data-business]").forEach(el=>el.open=expanded.has(el.dataset.business));
+      $(".stock-rows",root)?.scrollTo(...position);
+      chosen(s);
+    }
+    async function run(symbols,label="",term=state.query,pct=state.pct,mode=state.mode){
+      if(busy||saving) return;
+      const p=spec();
+      if(p.seeds.length<3||p.seeds.length>5){status.textContent="대표 종목을 3~5개 입력하세요.";return;}
+      if(new Set(p.seeds).size!==p.seeds.length){status.textContent="중복 티커를 확인하세요.";return;}
+      lock(true);
+      const restart=changed();
+      status.textContent=restart?"미국 주식 분석 중":"";
+      message.textContent="";
+      try{
+        const result=await request({op:"neighbors",...p,symbols,query:term,seed_pct:pct});
+        if(!attached()) return;
+        const before=state.result?selectedTE(state.result):null;
+        state.mode=mode;
+        $("[data-reset-members]",root).hidden=true;
+        if(restart) state.history=[];
+        else if(label) state.history.push({label,before,after:selectedTE(result)});
+        Object.assign(state,{spec:p,pct,result,query:term,symbols:tickers(result.members)});
+        calculated(asset,version);
+        status.textContent="";
+        body.hidden=false;
+        render(result);
+        if(!label) $(".stock-rows",root)?.scrollTo(0,0);
+      }catch(e){ if(attached()){status.textContent=e.message;if(state.result) chosen(state.result);else $("[data-reset-members]",root).hidden=false;} }
+      finally{ if(attached()) lock(false); }
+    }
+    function sync(){
+      state.title=fields.title.value;state.input=fields.seeds.value;
+      state.window=Number(fields.window.value);state.date=fields.as_of.value;
+      status.textContent="";
+      if(!busy) lock(false);
+    }
+    seed.oninput=seed.onchange=sync;
+    seed.onsubmit=e=>{
+      e.preventDefault();sync();
+      const p=spec();
+      const previous=state.spec?.seeds||state.original;
+      const extras=state.symbols.filter(k=>!previous.includes(k)&&!p.seeds.includes(k));
+      const sameSeeds=p.seeds.join()===previous.join();
+      query.elements.query.value="";
+      run(sameSeeds?state.symbols:[...p.seeds,...extras],"","");
+    };
+    form.oninput=e=>{
+      if(e.target.id==="seedShare"){
+        const [a,b]=root.querySelectorAll(".quota-text b");
+        a.textContent=e.target.value+"%";b.textContent=(100-e.target.value)+"%";
+      }else state.purpose=form.elements.purpose.value;
+    };
+    form.onchange=e=>{
+      if(e.target.id==="seedShare"){
+        const pct=Number(e.target.value);
+        run(state.symbols,"대표 "+pct+"%",state.query,pct,"optimized");
+      }
+    };
+    query.onsubmit=e=>{e.preventDefault();run(state.symbols,"",query.elements.query.value.trim());};
+    root.onclick=e=>{
+      const btn=e.target.closest("button");
+      if(!btn||busy||saving) return;
+      const a=btn.dataset;
+      if("resetDraft" in a) return open();
+      if("resetMembers" in a) return run(spec().seeds,"","");
+      if("designExample" in a) return open({...init.demos.semiconductor[Number(a.designExample)],demo:"semiconductor"});
+      if("cyberExample" in a) return open({...init.demos.cyber[Number(a.cyberExample)],demo:"cyber"});
+      if(!state.result||changed()) return;
+      if(a.weight&&a.weight!==state.mode){
+        const before=selectedTE(state.result);
+        state.mode=a.weight;
+        state.history.push({label:state.mode==="equal"?"전체 동일비중":"추적오차 최적화",before,after:selectedTE(state.result)});
+        chosen(state.result);lock(false);return;
+      }
+      if("clearQuery" in a){query.elements.query.value="";return run(state.symbols,"","");}
+      if("restoreSeeds" in a) return run(state.spec.seeds,"대표 종목 복원");
+      const symbol=a.chooseStock||a.removeStock;
+      if(!symbol) return;
+      const remove=state.symbols.includes(symbol);
+      const symbols=remove?state.symbols.filter(k=>k!==symbol):[...state.symbols,symbol];
+      run(symbols,symbol+(remove?" 제외":" 추가"));
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(busy||saving||!attached()||changed()||!state.symbols.length) return;
+      if(!state.title.trim()){message.textContent="테마명을 입력하세요.";fields.title.focus();return;}
+      saving=true;lock(true);message.textContent="저장 중";
+      try{
+        const result=await request({op:"save_basket",confirm:true,values:{...state.spec,
+          title:state.title.trim(),investor_value:state.purpose.trim(),idea_id:asset,version,
+          source_ref:ref,symbols:state.symbols,seed_pct:state.pct,weighting:state.mode}});
+        const navigate=attached();
+        if(drafts.get(asset)===state) drafts.delete(asset);
+        if(state===draft) draft=null;
+        saved(result,state.date,navigate);
+      }catch(e){message.textContent=e.message;}
+      finally{saving=false;if(attached()) lock(false);}
+    };
+    if(state.result){render(state.result);lock(false);}
+    else if(edited||initial.length&&state.input===initial.join(", ")) run(state.symbols);
+  }
+  function preview(id){
+    const draft=drafts.get(id);
+    if(!draft?.id||!draft.result) return null;
+    const s=draft.result;
+    return {as_of:draft.spec.as_of,id:draft.id,version:draft.version,title:draft.title,seeds:tickers(s.seeds),
+      members:s.members,weights:draft.mode==="optimized"?s.weights:s.members.map(()=>1/s.members.length),
+      seed_pct:draft.pct,weighting:draft.mode,equal_te:s.tracking_error,optimized_te:s.optimized_te};
+  }
+  return {mount,reset,preview};
+}

@@ -1,15 +1,16 @@
 """Explorer controls against synthetic evidence and temporary team journals."""
 
 from pathlib import Path
+from unittest.mock import patch
 
-from test_fund_monitor import _ACTIVE, _PASSIVE
+from test_fund_monitor import _ACTIVE
 from test_research_desk import _DECISION
 from test_research_sources import ResearchFixture
 
-from tuna_farm import development_workspace, product_ideas
+from tuna_farm import development_workspace, product_ideas, timing_basket
 from tuna_farm.explorer_workspace import ExplorerWorkspace
 from tuna_farm.research_sources import ResearchSources
-from tuna_farm.workflow_workspace import MANAGEMENT_TABS, TABS, WorkflowDesk
+from tuna_farm.workflow_workspace import WorkflowDesk
 
 _IDEA = {"title": "가상 연구", "investor_value": "편중 완화", "assets": "가상 종목군", "market": "합성 시점"}
 _SAVE = {"op": "submit", "widget": "inbox", "form": "idea_form", "params": {}, "values": _IDEA, "confirm": True}
@@ -21,26 +22,34 @@ class ExplorerWorkspaceTest(ResearchFixture):
         self.desk = WorkflowDesk(self.sources, self.path.parent, self.home.parent / "team", history=self.history)
         self.handle = ExplorerWorkspace(self.desk).handle
 
-    def test_placed_views_with_registered_funds_and_stage_dates(self):
+    @patch("tuna_farm.timing_data.load_panel", side_effect=ValueError("no delivery"))
+    def test_development_and_general_lookups_only(self, _panel):
         catalog = self.handle({"op": "catalog"})
         self.assertEqual(catalog["owner"], "local-analyst")
-        self.assertEqual(tuple(t["id"] for t in catalog["tabs"]), TABS)
-        self.assertEqual(tuple(t["id"] for t in catalog["tabs"] if t["manage"]), MANAGEMENT_TABS)
+        self.assertEqual([t["id"] for t in catalog["tabs"]],
+                         ["inbox", "venture", "strategy", "timing", "compare", "knowledge", "filings"])
+        self.assertEqual({p["paramName"] for t in catalog["tabs"] for w in t["widgets"]
+                          for p in w["params"] if p["type"] == "form"}, {"idea_form", "note_form"})
+        timing, = [t["widgets"][0] for t in catalog["tabs"] if t["id"] == "timing"]
+        self.assertTrue({"idea_id", "version", "experiment_id", "timing_method"} <=
+                        {p["paramName"] for p in timing["params"]})
+        self.assertNotIn("funds", catalog)
+        compare, = [t for t in catalog["tabs"] if t["id"] == "compare"]
+        self.assertEqual([w["id"] for w in compare["widgets"]], ["peers", "market", "quality"])
         self.assertEqual(catalog["ideas"], [])
-        for fund in catalog["funds"]:
-            ticker = fund["id"]
-            self.assertEqual(fund["name"], self.desk.catalog[ticker]["name"])
-            for stage in fund["stages"]:
-                run = self.sources.context(ticker, stage["id"])["run"]
-                self.assertEqual((stage["run_id"], stage["as_of"]), (run["run_id"], run["context"]["as_of"]))
         for tab in catalog["tabs"]:
+            self.assertNotIn("manage", tab)
             for widget in tab["widgets"]:
+                self.assertFalse(widget["id"].endswith("_m"))
                 self.assertNotIn("endpoint", widget)
                 for field in widget["params"]:
+                    self.assertNotIn(field["paramName"], ("fund_id", "stage", "run_id"))
                     self.assertNotIn("endpoint", field)
                 params = {f["paramName"]: f["value"] for f in widget["params"] if f["type"] != "form"}
                 view = self.handle({"op": "view", "widget": widget["id"], "params": params})
                 self.assertIn("<html", view["html"])
+                if widget["id"] == "inbox":
+                    self.assertEqual(set(view["overview"]["demos"]), {"semiconductor", "cyber"})
         self.assertFalse(self.desk.idea_path.exists())
 
     def test_reject_unplaced_views_and_unconfirmed_or_forged_writes(self):
@@ -83,15 +92,21 @@ class ExplorerWorkspaceTest(ResearchFixture):
                   "params": {"idea_id": key, "version": ""},
                   "values": {"idea_id": key, "version": "1", "verdict": "hold",
                              "rationale": "과거 자료 미확인", "next_check": "조사 기간 확인"}}
-        with self.assertRaises(ValueError):
-            self.handle(review)  # Latest changed while the form was open.
-        self.assertEqual(development_workspace.review_history(self.desk), [])
-        self.handle({**review, "params": {"idea_id": key, "version": "1"}})
+        self.desk.submit("local-analyst", "/tuna-farm/desk/verdict", {**review["values"], "save_record": True})
+        for slug in ("verdict", "evaluation"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({**review, "widget": slug, "params": {"idea_id": key, "version": "1"},
+                             "values": {**review["values"], "rationale": "다른 내용"}})
+        for slug in ("strategy", "inbox"):
+            summary = self.handle({"op": "view", "widget": slug, "params": {"idea_id": key, "version": "1"}})
+            self.assertEqual(summary["overview"]["selected"]["version"], 1)
+            self.assertTrue({"reviews", "scores", "experiments"}.isdisjoint(summary["overview"]["selected"]))
         record, = development_workspace.review_history(self.desk)
         self.assertFalse(record["independent"])
         self.assertEqual(record["version"], 1)
+        self.assertEqual(record["rationale"], review["values"]["rationale"])
 
-    def test_lab_freeze_independent_score_and_cross_desk_note(self):
+    def test_finos_experiment_remains_selectable_for_timing_without_explorer_evaluation(self):
         doc = Path(__file__).resolve().parents[1] / "docs" / "development-lab.md"
         example = doc.read_text(encoding="utf-8").split("```json", 1)[1].split("```", 1)[0]
         folder = self.desk.team_home / "study_inputs"
@@ -103,64 +118,83 @@ class ExplorerWorkspaceTest(ResearchFixture):
         params = {"idea_id": key, "version": "1", "experiment_id": "trial-01"}
         study = {**_SAVE, "widget": "validation", "form": "study_form", "params": params,
                  "values": {**params, "source": "training"}}
-        self.assertEqual(self.handle(study)["experiment_id"], "trial-01")
+        for slug in ("validation", "incubation", "verdict", "evaluation"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({"op": "view", "widget": slug, "params": params})
+        for slug in ("validation", "evaluation"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({**study, "widget": slug})
+        registered = self.desk.submit("local-analyst", "/tuna-farm/desk/study",
+                                      {**study["values"], "save_record": True})
+        self.assertEqual(registered["experiment_id"], "trial-01")
         freeze = {**study, "widget": "incubation", "form": "method_form",
                   "values": {**params, "method_id": "test-one", "operation": "freeze", "reason": "비용 검토"}}
-        with self.assertRaises(ValueError):
-            self.handle({**freeze, "params": {**params, "experiment_id": "other"}})
-        self.handle(freeze)
-        self.assertIn("미사용 구간 검증", self.handle({"op": "view", "widget": "incubation", "params": params})["html"])
+        for slug in ("validation", "incubation", "evaluation"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({**freeze, "widget": slug})
+        self.desk.submit("local-analyst", "/tuna-farm/desk/method", {**freeze["values"], "save_record": True})
+        self.assertIn("미사용 구간 검증", self.desk.get("/finos/desk/incubation", params))
+        basket = timing_basket.read_basket(self.desk, key, "1", "trial-01", "test-one")
+        self.assertEqual(basket["experiments"], ["trial-01"])
+        self.assertEqual(basket["method_id"], "test-one")
         score = {**study, "widget": "verdict", "form": "score_form",
                  "values": {"idea_id": key, "version": "1", "market": "3", "investor": "4", "assets": "4",
                             "difference": "3", "construction": "4", "rationale": "개선점 대조", "contrary": "집중 위험",
                             "missing": "이전 기록", "next_check": "시점 재검토"}}
-        with self.assertRaises(ValueError):
-            self.handle(score)
-        self.assertTrue(ExplorerWorkspace(self.desk, owner="reviewer").handle(score)["added"])
+        reviewer = ExplorerWorkspace(self.desk, owner="reviewer")
+        for slug in ("verdict", "evaluation"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                reviewer.handle({**score, "widget": slug})
+        self.assertTrue(self.desk.submit("reviewer", "/tuna-farm/desk/score",
+                                         {**score["values"], "save_record": True})["added"])
+
+    def test_cross_desk_note(self):
         note = {**_SAVE, "widget": "peers", "form": "note_form",
                 "values": {"question": "중복 여부", "method": "분기말 기준", "finding": "차이 확인",
                            "challenge": "시점 차이", "next_check": "공시일 검토"}}
         ref = self.handle(note)["id"]
-        self.assertIn(ref, self.handle({"op": "view", "widget": "knowledge_m", "params": {"query": ref}})["html"])
+        self.assertIn(ref, self.handle({"op": "view", "widget": "knowledge", "params": {"query": ref}})["html"])
 
-    def test_decisions_reviews_and_reports_stay_bound_to_the_selected_run(self):
-        run = self.desk.catalog[_ACTIVE]["runs"]["monitor"]
+    def test_managed_routes_stay_on_finos_and_never_enter_explorer(self):
         params = {"fund_id": _ACTIVE, "stage": "monitor"}
-        values = {k: v for k, v in _DECISION.items() if k != "save_record"}
-        decision = {"op": "submit", "widget": "decision", "form": "decision_form", "params": params,
-                    "values": {**values, "run_id": run}, "confirm": True}
-        report = {**decision, "widget": "report", "form": "report_form", "values": {"run_id": run}}
-        for request in (decision, report):
-            for wrong in ({"fund_id": _PASSIVE, "stage": "monitor"}, {"fund_id": _ACTIVE, "stage": "post"}):
-                with self.assertRaises(ValueError):
-                    self.handle({**request, "params": wrong})
-        note = self.handle(decision)
-        review = {**decision, "widget": "followup", "form": "review_form",
-                  "values": {"run_id": run, "target_id": note["id"], "verdict": "unresolved", "comment": "검토 중"}}
-        with self.assertRaises(ValueError):
-            self.handle(review)
-        ExplorerWorkspace(self.desk, owner="reviewer").handle(review)
-        outcome = {"run_id": run, "target_id": note["id"], "comment": "현금 자료 확인"}
-        self.assertTrue(self.handle({**review, "form": "outcome_form", "values": outcome})["added"])
-        saved = self.handle(report)
-        self.assertFalse(self.handle(report)["added"])
-        current = self.handle({"op": "view", "widget": "report", "params": params})["html"]
-        for text in (saved["id"], note["id"], "검토 중", "현금 자료 확인", run):
-            self.assertIn(text, current)
-        self.assertNotIn(saved["id"], self.desk.get("/finos/desk/report", {**params, "stage": "post"}))
+        run = self.desk.catalog[_ACTIVE]["runs"]["monitor"]
+        record = self.desk.submit("manager", f"/tuna-farm/desk/{_ACTIVE}/monitor/decision",
+                                  {**_DECISION, "run_id": run, "save_record": True})
+        before = self.desk.path.read_bytes()
+        for slug in ("brief", "funds", "issuer", "security", "postlaunch", "evidence", "decision", "report",
+                     "followup", "history", "knowledge_m", "peers_m", "filings_m"):
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({"op": "view", "widget": slug, "params": params})
+            with self.subTest(slug=slug), self.assertRaises(ValueError):
+                self.handle({**_SAVE, "widget": slug, "params": params, "form": slug + "_form",
+                             "values": {"run_id": run}})
+        with patch("tuna_farm.workflow_research._history", side_effect=AssertionError):
+            view = self.handle({"op": "view", "widget": "knowledge"})
+        self.assertNotIn("출시 상품", view["html"])
+        self.assertNotIn(record["id"], view["html"])
+        self.assertEqual(self.desk.path.read_bytes(), before)
+        self.assertIn(record["id"], self.desk.get("/finos/desk/report", params))
+        self.assertIn(record["id"], self.desk.get("/finos/desk/knowledge", {}))
 
-    def test_fundless_and_private_proposal_catalogues(self):
+    def test_general_lookups_remain_independent_of_registered_funds(self):
         desk = WorkflowDesk(None, self.path.parent, self.home.parent / "empty", history=self.history)
         empty = ExplorerWorkspace(desk)
-        self.assertEqual(empty.handle({"op": "catalog"})["funds"], [])
+        self.assertNotIn("funds", empty.handle({"op": "catalog"}))
         self.assertTrue(empty.handle(_SAVE)["added"])
-        with self.assertRaises(ValueError):
-            empty.handle({"op": "view", "widget": "decision", "params": {}})
+        for slug in ("market", "quality"):
+            request = {"op": "view", "widget": slug}
+            with patch.object(desk.markets, "get", wraps=desk.markets.get) as get:
+                self.assertIn("<html", empty.handle(request)["html"])
+                get.assert_called_once_with(slug, {})
+            with self.assertRaises(ValueError):
+                empty.handle({**request, "params": {"fund_id": _ACTIVE}})
+        self.assertFalse(desk.path.exists())
         funds, replay = self.private(proposal=True)
         private = WorkflowDesk(ResearchSources(funds, replay, local=False), self.path.parent,
                                self.home.parent / "private", history=self.history)
         catalog = ExplorerWorkspace(private).handle({"op": "catalog"})
-        monitor, proposal = catalog["funds"][0]["stages"]
-        self.assertEqual((monitor["id"], proposal["id"]), ("monitor", "proposal"))
-        self.assertNotEqual(monitor["run_id"], proposal["run_id"])
+        self.assertNotIn("funds", catalog)
         self.assertEqual(catalog["ideas"], [])
+        for fund in private.catalog.values():
+            for run_id in fund["runs"].values():
+                self.assertNotIn(run_id, str(catalog))

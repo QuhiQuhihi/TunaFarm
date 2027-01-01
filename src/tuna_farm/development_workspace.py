@@ -1,9 +1,10 @@
 """Versioned proposals, independent lab studies and append-only review in FINOS."""
 import re
 from pathlib import Path
+from statistics import median
 from unicodedata import normalize
 
-from . import house_patterns, idea_inbox, lab, lab_log, lab_render, product_ideas
+from . import house_patterns, idea_inbox, lab, lab_log, lab_render, periods, product_ideas
 from .ace_disclosure import _FUNDS
 from .analysis import identity, required
 from .history_finos import _field
@@ -277,7 +278,7 @@ def _choices(ideas):
 
 
 def _citation(source):
-    if not isinstance(source, dict):
+    if not isinstance(source, dict) or source.get("kind") == "demo":
         return ""
     title = _e(source.get("title"))
     try:
@@ -292,9 +293,44 @@ def _citation(source):
             f'원본 ID　{_e(source.get("source_id"))} · 버전　<code>{_e(source.get("version"))}</code></p>')
 
 
+def basket_names(basket):
+    return ", ".join(f'{m["name"]} ({m["symbol"]})' for m in basket["members"])
+
+
 def _strategy(row, versions):
-    out = "".join(_section(title) + f'<p>{_e(row.get(key) or "미작성")}</p>'
-                  for key, title in _OUTLINE.items())
+    names, out = "", ""
+    if basket := row.get("basket"):
+        names = basket_names(basket)
+        quarterly = basket.get("method") == "stock_pc1_quarterly"
+        weighted = quarterly or basket.get("method") == "stock_pc1_weighted"
+        optimized = weighted and basket["weighting"] == "optimized"
+        title = "추적오차 최적화 바스켓" if optimized else "동일비중 바스켓"
+        out += _section(title, f'{_e(basket["as_of"])} · SVD {periods.LABELS[basket["window"]]}')
+        if weighted or basket.get("method") == "stock_pc1":
+            out += _line("비중 조정", "분기 리밸런싱" if quarterly else "매일")
+            labels = {m["symbol"]: f'{m["name"]} ({m["symbol"]})' for m in basket["members"]}
+            out += _line("대표 종목", _e(" · ".join(labels.get(s, s) for s in basket["seeds"])))
+            out += _line("선정 시 추적오차 · 연환산", f'{basket["tracking_error"]:.2%}')
+            if weighted:
+                alternate = ("동일비중", "equal_te") if optimized else ("최적화", "optimized_te")
+                out += _line(f"{alternate[0]} 추적오차 · 연환산", f'{basket[alternate[1]]:.2%}')
+                pairs = list(zip(basket["members"], basket["weights"], strict=True))
+                actual = sum(w for m, w in pairs if m["symbol"] in basket["seeds"])
+                out += _line("대표 종목 합산 비중", f'{actual:.2%}')
+                out += _line("최적화 시 대표 종목 설정 비중", f'{basket["seed_pct"]}%')
+                out += _table(["종목", "비중"], [(_e(labels[m["symbol"]]), f"{w:.2%}") for m, w in pairs])
+            diagnostic = (_line("관측 기간", f'{_e(basket["start"])} ~ {_e(basket["as_of"])}')
+                          + _line("시장과 1요인 상관", f'{basket["market_corr"]:.3f}')
+                          + _line("분석 대상", f'{basket["eligible"]:,}종목'))
+            out += _details("종목 SVD", diagnostic)
+        if not weighted:
+            out += f'<p>{_e(names)}</p>'
+        identifiers = [(_e(m["name"]), _e(m["symbol"]), _e(m["mic"]), _e(m["isin"]), m["listing_id"])
+                       for m in basket["members"]]
+        out += _details("종목 식별자와 시세 출처", _table(["종목", "티커", "시장", "ISIN", "상장 ID"], identifiers)
+                        + f'<code>{_e(basket["snapshot"])}</code>')
+    out += "".join(_section(title) + f'<p>{_e(row[key])}</p>' for key, title in _OUTLINE.items()
+                   if row.get(key) and not (key == "assets" and row[key] == names))
     if row.get("brand"):
         out += _section("자사 브랜드 적합성과 상품 중복", "전략 검증과 수요 평가에서 제외")
         out += f'<p>{_e(row["brand"])}</p>'
@@ -350,15 +386,91 @@ def _study(study, slug):
     return out + _details("실험 이력과 실패 사유", lab_render._trials(study, "all"))
 
 
-def render(desk, slug, params):
+def _selection(slug, params):
     if (slug not in _PAGES or not isinstance(params, dict)
             or params.keys() - {"idea_id", "version", "experiment_id", "theme"}
             or any(not isinstance(params.get(k, ""), str) for k in ("idea_id", "experiment_id"))
             or params.get("theme", "") not in ("", "dark", "light")):
         raise ValueError("개발 화면의 입력 항목을 확인하세요.")
-    theme = params.get("theme", "dark")
-    key, exp = params.get("idea_id", "").strip(), params.get("experiment_id", "").strip()
-    version = params.get("version", "")
+    return (params.get("idea_id", "").strip(), params.get("version", ""),
+            params.get("experiment_id", "").strip(), params.get("theme", "dark"))
+
+
+def _evaluation_reviews(desk, key, row, exp):
+    ref = _draft_ref(row)
+    reviews = []
+    for note in reversed(review_history(desk)):
+        if note["idea_id"] != key or note["draft_ref"] != ref:
+            continue
+        study = note["experiment_id"]
+        if exp and study and study != exp:
+            continue
+        target = f'실험 {_e(study)} · {_e(note["study_seq"])}번 기록까지' if study else "제안 전체"
+        kind = "독립 검토" if note["independent"] else "작성자 판단"
+        reviews.append((target, _VERDICTS[note["verdict"]], f'{_e(note["actor"])} · {kind}',
+                        _e(note["recorded_at"]), _e(note["rationale"]), _e(note["next_check"])))
+    if not reviews:
+        return ""
+    return _details(f"판단 이력 · {len(reviews)}건", _table(
+        ["대상", "판단", "검토자", "기록 시각", "근거와 반론", "다음 확인"], reviews, prose=(0, 4, 5)))
+
+
+def _evaluation_scores(desk, key, row):
+    from . import proposal_score
+
+    scores = proposal_score.history(desk, key, row["version"])
+    if not scores:
+        return ""
+    criteria = [list(c) for c in proposal_score.CRITERIA]
+    latest = {r["actor"].casefold(): r["ratings"] for r in scores if r["criteria"] == criteria}
+    out = ""
+    if len(latest) > 1:
+        columns = list(zip(*latest.values(), strict=True))
+        points = proposal_score.total([median(ratings) for ratings in columns])
+        out += _line(f"평가자 {len(latest)}명 · 최신 평가의 항목별 중앙값 기준",
+                     f"{points} / 100점 · {proposal_score.band(points)}")
+        out += _table(["항목", "배점", "중앙값", "최저~최고"],
+                      [(label, f"{weight}%", f"{median(values):g}점", f"{min(values)}~{max(values)}점")
+                       for (_, label, weight), values in zip(criteria, columns, strict=True)])
+    out += "".join(proposal_score._evidence(score) for score in reversed(scores))
+    return _details(f"제안 독립 평가 · {len(scores)}건", out)
+
+
+def render_evaluation(desk, params):
+    """Explorer evidence for one proposal revision and at most one linked study."""
+    from . import theme_cases
+
+    if not _team(desk):
+        raise ValueError("검증과 판단은 비공개 연구 환경에서만 조회할 수 있습니다.")
+    key, version, exp, theme = _selection("validation", params)
+    if type(version) not in (str, int):
+        raise ValueError("제안 버전을 확인하세요.")
+    if not key:
+        return render(desk, "validation", params)
+    selected = theme_cases.selected(desk, "validation", {**params, "idea_id": key})
+    if selected is not None:
+        return selected
+    versions = _ideas(desk).get(key, {})
+    row = _select(versions, max(versions, default=0) if version == "" else version)
+    studies = _studies(desk, key, row)
+    if exp:
+        studies = [_experiment(studies, exp)]
+    out = _section("검증과 판단", product_ideas._version(row))
+    if len(studies) == 1:
+        study = studies[0]
+        out += _study(study, "validation")
+        if "freeze" in study:
+            out += _details("미사용 구간과 모의 운용", lab_render._forward(study))
+        if study["forward"] and "retired" not in study:
+            out += _details("출시 검토", lab_render._launch([study]))
+    else:
+        out += _line(_e(row["title"]), "실험을 선택하세요." if studies else "등록된 실험 없음")
+    out += _evaluation_scores(desk, key, row) + _evaluation_reviews(desk, key, row, exp)
+    return _page(out, theme)
+
+
+def render(desk, slug, params):
+    key, version, exp, theme = _selection(slug, params)
     overview = ""
     if _team(desk):
         from . import theme_cases

@@ -7,12 +7,38 @@ function exampleDraft(product){
   }
   return draft;
 }
+const seedCompanies={AVGO:"브로드컴",NVDA:"엔비디아",MRVL:"마벨 테크놀로지",PANW:"팔로알토 네트웍스",NET:"클라우드플레어",CSCO:"시스코 시스템즈"};
 function ideaLibrary(ctx){
-  const {themes,sources}=ctx.overview;
-  const rows=[
-    ...themes.map(t=>({...t,kind:"batch",category:"자동 초안",date:t.as_of})),
-    ...sources.map(t=>({...t,category:t.kind==="theme"?"테마 후보":"리서치 작업",date:t.date||t.edited_at}))
-  ];
+  const {themes,sources,demos={},ideas}=ctx.overview;
+  const latest=new Map(ideas.map(r=>[r.id,r]));
+  const byRef=new Map(sources.filter(r=>r.ref).map(r=>[r.ref,r]));
+  const compact=s=>s.toLowerCase().replace(/[\s·-]/g,"");
+  const q=compact(ctx.params.query||"");
+  const examples=ctx.params.idea_id?[]:["semiconductor","cyber"].flatMap(demo=>(demos[demo]||[])
+    .filter(t=>!q||byRef.has(t.ref)||compact(t.title).includes(q))
+    .map(t=>({...byRef.get(t.ref),...t,demo})));
+  const seen=new Set(examples.map(t=>t.idea_id));
+  // A case code is assigned only to a matching source version. Keep older
+  // investigations separate, and keep the source ref for stock discovery.
+  const linked=new Set();
+  const intake=[...examples,...sources.filter(t=>!seen.has(t.idea_id))].map(t=>{
+    if(!t.code||!t.idea_id) return t;
+    const matches=themes.filter(v=>v.idea_id===t.idea_id&&v.code===t.code);
+    if(matches.length!==1) return t;
+    const analysis=matches[0];
+    linked.add(analysis);
+    return {...t,analysis,summary:t.summary||analysis.summary,next_check:t.next_check||analysis.next_check};
+  });
+  const rows=[...intake,...themes.filter(t=>!linked.has(t)).map(t=>({...t,kind:"batch",date:t.as_of}))].map(t=>{
+    const saved=latest.get(t.idea_id);
+    const edit=ctx.ui.preview(t.idea_id);
+    const draft=t.idea_id&&edit?.id===t.idea_id&&edit.version===String(saved?.version||"")?edit:null;
+    const basket=draft||saved?.basket;
+    return {...t,title:draft?.title||saved?.title||t.title,category:"아이디어 후보",
+      date:basket?.as_of||t.date||t.edited_at,version:saved?.version||t.version,basket,
+      status:draft?"편집 중":t.saved?"저장":t.status||"검토 전",
+      seeds:basket?.seeds||themeSeeds[t.demo]||[]};
+  });
   // Keep prompts from ETF research separate from analyst records.
   if(!ctx.params.idea_id&&!ctx.params.query&&(!ctx.params.kind||ctx.params.kind==="all")){
     for(const f of data.funds){
@@ -25,102 +51,173 @@ function ideaLibrary(ctx){
   return rows;
 }
 
+function allocationEditor(basket,seeds=[]){
+  const equal=basket&&basket.weighting!=="optimized";
+  return `<div class="idea-allocation">
+    <label class="work-field"><span>대표 종목</span><input name="idea_seeds" maxlength="96" value="${h(seeds.join(", "))}" placeholder="티커 3~5개" spellcheck="false"></label>
+    <label class="work-field"><span>추가 종목</span><input name="idea_extras" maxlength="320" value="${h((basket?.members||[]).filter(r=>!seeds.includes(r.symbol)).map(r=>r.symbol).join(", "))}" placeholder="선택 입력" spellcheck="false"></label>
+    <label class="work-field"><span>비중 방식</span><select name="idea_mode"><option value="optimized">추적오차 최적화</option>
+      <option value="equal" ${equal?"selected":""}>전체 동일비중</option></select></label>
+    <label class="work-field"><span>최적화 대표 비중 (%)</span><input name="idea_pct" type="number" required min="0" max="100" step="1" value="${basket?.seed_pct??60}"></label>
+    ${basket?basketSummary(basket):""}
+  </div>`;
+}
+
+function ideaKey(r){
+  return JSON.stringify([r.kind,r.idea_id||r.code||r.ref,r.ref||r.code||r.title]);
+}
+
 function candidatePreview(row,index,ctx){
-  const sample=row.kind==="sample";
-  const proposal=["inbox","strategy"].includes(ctx.widget.id);
-  const canWrite=proposal&&(sample||row.ref);
+  const sample=row.kind==="sample",basket=row.basket,seeds=row.seeds||[];
+  const canWrite=row.kind!=="demo"&&!row.saved&&!row.choices&&(sample||row.ref);
+  const edit=row.idea_id&&(row.saved||row.ref&&["theme","task","demo"].includes(row.kind));
+  const linked=row.saved?`<button class="primary" data-strategy-id="${h(row.idea_id)}" data-version-id="${h(row.version)}">전략 연구 ${icon("right",15)}</button>
+    ${basket?timingIdeaLink({...row,id:row.idea_id}):""}`:
+    (row.choices||[]).map(id=>`<button class="outline" data-pick-idea="${h(id)}">${h(ctx.overview.ideas.find(v=>v.id===id)?.title||id)}</button>`).join("");
   const selected=ctx.params.idea_id===row.code;
-  return `<section class="card preview-card">
-    ${boardHead("선택한 자료","",pill(row.category,sample?"violet":"aqua"))}
-    <div class="preview-meta">${icon("calendar",15)}${boardDate(row.date)}<code>${h(row.code||row.ref)}</code></div>
-    <h3>${h(row.title)}</h3>
-    ${row.gate?`<div class="desk-gate">${h(row.gate)}</div>`:""}
-    ${boardText(sample||row.kind==="batch"?"투자 가설":"조사 내용",row.summary)}
-    ${row.observation?boardText(sample?"반론":"관측 근거",row.observation):""}
-    ${boardText("다음 확인",row.next_check)}
-    ${row.ref?`<code class="ref-label">${h(row.ref)}</code>`:""}
-    ${!row.ref&&!sample?note("자료 버전 확인 전 제안 인용 보류"):""}
-    <div class="preview-actions">${canWrite?`<button class="primary" data-draft="${index}">${icon("plus",16)}이 자료로 제안 작성</button>`:""}
+  const names=seeds.map(s=>{const name=basket?.members?.find(m=>m.symbol===s)?.name||seedCompanies[s];
+    return `<span>${name?h(name)+" ":""}<b>${name?"("+h(s)+")":h(s)}</b></span>`;}).join("");
+  const example=row.kind==="demo"&&{
+    semiconductor:"반도체 설계 기업의 주가가 미국 주식시장 전체의 움직임을 제외한 뒤에도 함께 움직이는지 검토",
+    cyber:"양자내성암호 전환과 관련된 보안 기업 사이에 공통된 주가 흐름이 있는지 검토"
+  }[row.demo];
+  const info=selected&&row.analysis||row;
+  const detail=`${info.summary?boardText("투자 가설",info.summary):example?boardText("검토 가설",example):""}
+    ${info.observation?boardText(sample?"반론":"관측 근거",info.observation):""}
+    ${info.next_check?boardText("다음 확인",info.next_check):""}
+    ${info.gate?`<div class="desk-gate">${h(info.gate)}</div>`:""}`;
+  return `<div class="idea-detail ${edit?"can-build":""}">
+    <section class="card preview-card">
+      <div class="idea-meta">${pill(row.saved?"저장 · "+row.version+"차":row.status||"검토 전",row.saved?"violet":"aqua")}
+        ${row.date?`<small>${boardDate(row.date)}</small>`:""}</div>
+      <h2>${h(row.title)}</h2>
+      ${names?`<div class="idea-seeds">${names}</div>`:""}
+      ${detail}
+      ${!row.ref&&!sample&&!row.saved?note("원본 확인 필요"):""}
+      <div class="preview-actions">${linked}
+      ${canWrite?`<button class="${edit&&seeds.length?"outline":"primary"}" data-draft="${index}">제안 작성</button>`:""}
       ${sample?`<button class="outline" data-example="${h(row.code)}">가설 원문</button>`:
-        row.code&&!selected?`<button class="outline" data-case="${h(row.code)}">분석 근거 ${icon("right",14)}</button>`:proofLink("원자료")}</div>
-  </section>`;
+        row.kind==="demo"?"":row.code&&!selected?`<button class="outline" data-case="${h(row.code)}">분석 근거 ${icon("right",14)}</button>`:proofLink("원자료")}</div>
+    </section>
+    ${edit?`<section class="card idea-design">${boardHead(basket?"바스켓 수정":"바스켓 설계")}
+      ${allocationEditor(basket,seeds)}
+      <button class="primary" data-build-source="${index}">SVD 종목 발굴 ${icon("right",15)}</button>
+    </section>`:""}
+  </div>`;
+}
+
+function ideaCatalog(ctx){
+  const {library,ui,overview}=ctx;
+  const saved=[...overview.ideas].sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at));
+  const recent=saved[0],mode=ui.progress||"candidates",cards=ui.layout==="cards";
+  const resume=recent&&mode==="candidates"?`<section class="idea-resume" aria-label="최근 제안" ${ui.search?"hidden":""}>
+    <div class="resume-mark">${icon("flask",21)}</div>
+    <button class="resume-title" data-pick-idea="${h(recent.id)}"><small>최근 제안 · ${recent.version}차</small><strong>${h(recent.title)}</strong></button>
+    <div class="resume-seeds">${h(recent.basket?.seeds?.join(" · ")||"")}</div>
+    <div class="resume-actions">${recent.basket?`<button class="outline" data-strategy-id="${h(recent.id)}" data-version-id="${h(recent.version)}">전략 연구</button>${timingIdeaLink(recent)}`:
+      `<button class="outline" data-pick-idea="${h(recent.id)}">이어서 작업 ${icon("right",14)}</button>`}</div>
+    </section>`:"";
+  const filters=[["candidates","아이디어 후보",library.length],["all","저장한 제안",saved.length],["missing","작성 중",saved.filter(r=>r.missing.length).length]];
+  return `<div class="idea-hub">${resume}
+    <div class="card idea-board">
+      <div class="idea-tools">
+        <div class="idea-counts" role="group" aria-label="아이디어 구분">${filters.map(([key,label,n])=>
+          `<button class="board-metric" data-register="${key}" aria-pressed="${mode===key}">${label} <b>${num(n,0)}</b></button>`).join("")}</div>
+        <label class="idea-search">${icon("search",16)}<input id="ideaSearch" type="search" maxlength="256" autocomplete="off"
+          value="${h(ui.search||"")}" placeholder="아이디어, 종목 검색" aria-label="아이디어, 종목 검색"></label>
+        <div class="group switches">${[["list","표","table"],["cards","카드","grid"]].map(([k,t,g])=>
+          `<button data-scope="layout" data-mode="${k}" aria-pressed="${cards===(k==="cards")}" aria-label="후보 ${t}" title="후보 ${t}">${icon(g,16)}</button>`).join("")}</div>
+      </div>
+      <div id="ideaResults">${ideaResults(ctx)}</div>
+    </div></div>`;
+}
+
+function ideaResults(ctx){
+  const {ui,overview,library}=ctx,mode=ui.progress||"candidates",cards=ui.layout==="cards";
+  const proposals=mode!=="candidates";
+  const norm=v=>String(v||"").toLowerCase().replace(/[\s·-]/g,"");
+  const q=norm(ui.search);
+  const values=proposals?[...overview.ideas].sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at)):library;
+  const entries=values.map((row,i)=>({row,i})).filter(({row:r})=>
+    (mode!=="missing"||r.missing.length)&&(!q||[r.title,r.id,r.idea_id,r.code,r.summary,r.investor_value,r.next_check,r.observation,
+      r.analysis?.summary,r.analysis?.observation,...(r.seeds||r.basket?.seeds||[]).flatMap(s=>[s,seedCompanies[s]]),
+      ...(r.basket?.members||[]).flatMap(m=>[m.name,m.symbol])].some(t=>norm(t).includes(q))));
+  if(!entries.length) return boardEmpty(q?"검색 결과 없음":proposals?"해당 제안 없음":"아이디어 후보 없음",
+    q?'<button class="link" data-clear-search>검색 초기화</button>':'<button class="link" data-edit="idea_form">새 아이디어</button>');
+  const list=entries.map(({row:r,i})=>{
+    const status=proposals?(r.basket?"바스켓 저장":r.missing.length?"작성 중":"작성 완료"):r.status||r.category;
+    const date=r.recorded_at||r.date;
+    const seeds=r.seeds||r.basket?.seeds||[];
+    const line=seeds.length?seeds.join("  ·  "):r.summary||r.investor_value||r.next_check||"";
+    const attrs=proposals?`data-pick-idea="${h(r.id)}"`:`data-scope="candidate" data-mode="${i}"`;
+    const meta=pill(status,r.saved||r.basket?"aqua":r.kind==="sample"?"violet":"");
+    const text=`<strong>${h(r.title)}${proposals?` <small>${r.version}차</small>`:""}</strong>
+      ${line?`<small class="${seeds.length?"seedline":""}">${boardShort(line,118)}</small>`:""}`;
+    if(cards) return `<button ${attrs}><span>${meta}<small>${date?boardDate(date):""}</small></span>${text}</button>`;
+    return `<div class="idea-line" ${!proposals?`data-candidate-row="${i}"`:""}>
+      <button class="candidate-name" ${attrs}>${text}</button>${meta}<small>${date?boardDate(date):"—"}</small>${icon("right",17)}</div>`;
+  }).join("");
+  return `<div ${proposals?'id="ideaRegister"':""} class="${cards?"candidate-cards":"idea-list"}">${cards?"":`<div class="idea-line idea-list-head"><span>${proposals?"제안":"아이디어"}</span><span>상태</span><span>${proposals?"저장일":"기준일"}</span></div>`}${list}</div>`;
 }
 
 function ideaCandidates(ctx){
-  const {ui}=ctx,items=ctx.library;
-  if(!items.length) return boardEmpty("조건에 맞는 조사 자료 없음",ctx.params.idea_id?
-      '<button class="link" data-case="">전체 후보</button>':'<button class="link" data-clear>검색 초기화</button>');
-  const kinds=["batch","theme","task","sample"].filter(kind=>items.some(r=>r.kind===kind));
-  const kind=kinds.includes(ui.kind)?ui.kind:kinds[0];
-  const rows=items.map((row,i)=>({row,i})).filter(x=>x.row.kind===kind);
-  const index=rows.find(x=>x.i===Number(ui.candidate))?.i??rows[0].i;
-  const grouped=kinds.map(k=>[k,`${items.find(r=>r.kind===k).category} ${items.filter(r=>r.kind===k).length}`]);
-  const cards=ui.layout==="cards";
-  const active=items[index];
-  const rowButton=({row:r,i})=>`<button data-scope="candidate" data-mode="${i}" class="candidate-name"
-    aria-pressed="${i===index}"><b>${h(r.title)}</b><small>${h(r.code||r.ref)}</small></button>`;
-  const list=cards?`<div class="candidate-cards">${rows.map(({row:r,i})=>`<button data-scope="candidate" data-mode="${i}"
-    aria-pressed="${i===index}"><span>${pill(r.status||r.category)}<small>${boardDate(r.date)}</small></span>
-    <strong>${h(r.title)}</strong><span>${boardShort(r.summary,85)}</span></button>`).join("")}</div>`:
-    table(["주제·자료 번호","구분·상태","자료 기준일",""],rows.map(x=>`<tr ${x.i===index?'class="is-chosen"':""} data-candidate-row="${x.i}">
-      <td>${rowButton(x)}</td><td>${pill(x.row.status||x.row.category,x.i===index?"aqua":"")}</td>
-      <td>${boardDate(x.row.date)}</td><td>${icon("right",16)}</td></tr>`).join(""),"candidate-table");
-  return `<div class="board-pair candidates"><section class="card">
-    ${boardHead("조사 후보","",`<div class="group switches">
-      <button data-scope="layout" data-mode="list" aria-pressed="${!cards}" aria-label="후보 표" title="후보 표">${icon("table",16)}</button>
-      <button data-scope="layout" data-mode="cards" aria-pressed="${cards}" aria-label="후보 카드" title="후보 카드">${icon("grid",16)}</button></div>`)}
-    ${boardGroup("kind",grouped,kind)}${list}<div class="foot"><span>${kind==="sample"?"ETF 리서치의 검증 전 예시 · 저장한 제안과 별도":kind==="batch"?"자료 수집 당시의 가설 · 검토 전":"노션 원본의 상태와 자료 기준일"}</span>${proofLink()}</div>
-  </section>${candidatePreview(active,index,ctx)}</div>`;
+  const index=ctx.library.findIndex(r=>ideaKey(r)===ctx.ui.detail);
+  if(index>=0) return candidatePreview(ctx.library[index],index,ctx);
+  if(ctx.params.idea_id&&ctx.library.length) return candidatePreview(ctx.library[0],0,ctx);
+  return ideaCatalog(ctx);
 }
+function basketSummary(b){
+  const labels=b.members.map((m,i)=>m.symbol+" "+timingPct(b.weights?.[i]??1/b.members.length,2));
+  return `<div class="basket-recap">${h(b.weighting==="optimized"?"추적오차 최적화":"동일비중")} · ${h(labels.join(" / "))}
+    ${finite(b.optimized_te)?`<br>추적오차　최소화 ${timingPct(b.optimized_te,2)} · 전체 동일비중 ${timingPct(b.equal_te,2)}`:""}</div>`;
+}
+function timingIdeaLink(row){
+  return `<button class="desk-jump" data-timing-idea="${h(row.id)}" data-timing-version="${row.version}">출시 타이밍 ${icon("right",14)}</button>`;
+}
+
 function ideaRegister(ctx){
   const {ideas}=ctx.overview;
   const title=ctx.params.query?"검색된 제안":"저장한 제안";
   if(!ideas.length) return `<section class="card" id="ideaRegister">${boardHead(title,"0건")}
-    ${boardEmpty(ctx.params.query?"일치하는 제안 없음":"ETF 코드 없이 투자자와 사용 목적부터 기록 가능",toPanel("inbox","아이디어 발굴"))}</section>`;
+    ${boardEmpty(ctx.params.query?"일치하는 제안 없음":"저장한 제안 없음")}</section>`;
   const mode=ctx.ui.progress||"all";
   const rows=ideas.filter(r=>mode==="all"||(mode==="missing")===(r.missing.length>0));
-  const action=boardGroup("progress",[["all","전체"],["missing","작성 중"],["ready","필수 항목 작성"]],mode);
+  const action=boardGroup("progress",[["all","전체"],["missing","작성 중"],["ready","작성 완료"]],mode);
   const entries=rows.map(r=>{
     const ready=4-r.missing.length;
-    return `<tr><td><button class="candidate-name" data-pick-idea="${h(r.id)}"><b>${h(r.title)}</b><small>${h(r.id)}</small></button></td>
+    return `<tr><td><button class="candidate-name" data-pick-idea="${h(r.id)}" title="${h(r.id)}"><b>${h(r.title)}</b></button></td>
       <td>${r.version}차</td><td><span class="check-segments" title="${h(r.missing.join(" · ")||"필수 항목 작성")}">${[1,2,3,4].map(i=>`<i class="${i<=ready?"filled":""}"></i>`).join("")}</span>${ready}/4</td>
-      <td>${h(r.owner)}</td><td>${boardDate(r.recorded_at)}</td><td><button class="desk-jump" data-pick-idea="${h(r.id)}">선택 ${icon("right",14)}</button></td></tr>`;
+      <td>${h(r.owner)}</td><td>${boardDate(r.recorded_at)}</td><td>${timingIdeaLink(r)}</td></tr>`;
   }).join("");
   return `<section class="card" id="ideaRegister">${boardHead(title,`${ideas.length}건`,action)}
-    ${rows.length?table(["제안명 · ID","최신 버전","실험 전 필수 항목","작성자","기록일 (KST)",""],entries,"board-scroll"):boardEmpty("해당 상태의 제안 없음")}
-    <div class="foot">필수 항목은 경쟁 상품 조사, 검증 규칙, 기각 조건, 검증 방법의 작성 여부</div></section>`;
+    ${rows.length?table(["제안명","버전","작성률","작성자","기록일",""],entries,"board-scroll"):boardEmpty("해당 상태의 제안 없음")}</section>`;
 }
 
 function ideaRecord(ctx){
   const r=ctx.overview.selected;
-  const reviewing=ctx.widget.id==="verdict";
-  const testing=["validation","incubation"].includes(ctx.widget.id);
-  const timeline=r.versions.map(v=>`<button class="desk-row" data-version="${v.version}" aria-pressed="${v.version===r.version}">
-    ${pill(v.version+"차",v.version===r.version?"aqua":"")}<span><strong>${h(v.title)}</strong>
-    <small>${h(v.owner)} · ${kst(v.recorded_at).slice(0,16)} KST</small></span>${icon("right",15)}</button>`).join("");
-  const thesis=`<div class="board-pair"><section class="card">
-    ${boardHead(r.title,r.version+"차",proofLink("원문·수정 내역"))}
+  if(ctx.widget.id==="strategy"&&r.basket?.seeds) return strategyPage(ctx,r);
+  const draft=ctx.ui.preview(r.id);
+  const editing=ctx.widget.id==="inbox"&&draft?.id===r.id&&draft.version===String(r.version);
+  const working=editing?draft:r.basket;
+  const members=r.basket?.members.map(m=>m.name+" ("+m.symbol+")").join(", ");
+  const inbox=ctx.widget.id==="inbox";
+  const allocation=inbox&&(!working||working.seeds);
+  const thesis=`
+    ${boardHead(r.title,r.version+"차")}
     <div class="desk-lead">${h(r.investor_value)}</div>
-    <div class="idea-fields">${[["시장과 시점",r.market],["기업·기초자산",r.assets],["경쟁 상품 대비 개선점",r.reference],
-      ["편입·비중 규칙",r.rule],["반론과 기각 조건",r.counterargument],["다음 검증",r.next_check],["예상 수요와 근거",r.demand],["자사 상품과의 중복",r.brand]].map(([label,value])=>boardText(label,value)).join("")}</div>
-    </section><aside class="card">
-    ${boardHead("제안 이력",`${r.versions.length}건`)}<div class="board-scroll">${timeline}</div>
-    ${boardText("실험 전 확인",r.missing.length?"미작성 · "+r.missing.join(", "):"필수 항목 작성 완료 · 검증 결과와 별도")}
-    <div class="foot">${toPanel("validation","전략 검증")}${toPanel("verdict","검토와 결과")}</div>
-    </aside></div>`;
-  const studies=`<section class="card">${boardHead("연결된 실험",`${r.experiments.length}건`,toPanel(testing?"strategy":"validation",testing?"전략 연구":"전략 검증"))}
-    ${r.experiments.length?table(["실험 ID","자료 구분","단계","고정 방법론","기준일"],r.experiments.map(s=>
-      `<tr><td><button class="link" data-trial="${h(s.id)}">${h(s.id)}</button></td><td>${h(s.kind)}</td><td>${pill(s.status)}</td>
-      <td>${h(s.method_id||"—")}</td><td>${boardDate(s.as_of)}</td></tr>`).join("")):boardEmpty("이 제안 버전에 연결된 실험 없음")}
-    ${r.missing.length?note("실험 전 미작성 항목 · "+r.missing.join(", ")):""}</section>`;
-  const reviews=`<div class="board-pair">${boardList("개발 판단",r.reviews.length?r.reviews.map(v=>
-    `<article class="record-line">${pill(v.label,"aqua")} <small>${h(v.owner)} · ${boardDate(v.recorded_at)} · ${v.independent?"독립 검토":"자체 검토"}</small>
-    <p>${h(v.rationale)}</p>${boardText("다음 확인",v.next_check)}</article>`):[boardEmpty("이 버전의 검토 기록 없음")],toPanel("verdict","검토와 결과"))}
-    ${boardList("독립 평가",r.scores.length?r.scores.map(v=>`<div class="record-line"><strong>${num(v.total,1)}점 · ${h(v.band)}</strong>
-    <p>${h(v.next_check)}</p><small>${h(v.owner)} · ${boardDate(v.recorded_at)}</small></div>`):[boardEmpty("이 버전의 평가 기록 없음")])}</div>`;
-  if(reviewing) return reviews+thesis;
-  if(testing) return studies;
-  return thesis+studies+reviews;
+    ${members?boardText(`저장한 바스켓 · ${r.basket.as_of} · SVD ${r.basket.period}`,members):""}
+    ${members&&(!allocation||editing)?basketSummary(r.basket):""}
+    <div class="idea-fields">${[["시장과 시점",r.market],["기업·기초자산",r.assets===members?"":r.assets],["경쟁 상품 대비 개선점",r.reference],
+      ["편입·비중 규칙",r.rule],["반론과 기각 조건",r.counterargument],["다음 검증",r.next_check],["예상 수요와 근거",r.demand],["자사 상품과의 중복",r.brand]].filter(([,value])=>value).map(([label,value])=>boardText(label,value)).join("")}</div>
+    ${r.missing.length?boardText("보완할 항목",r.missing.join(", ")):""}`;
+  const build=`<button class="primary" data-build-idea="${h(r.id)}" data-build-version="${r.version}">SVD 종목 발굴 ${icon("right",15)}</button>`;
+  const study=inbox&&r.basket?.seeds?`<button class="outline" data-strategy-id="${h(r.id)}" data-version-id="${h(r.version)}">전략 연구 ${icon("right",14)}</button>`:"";
+  const timing=r.basket||r.experiments?.length?timingIdeaLink(r):"";
+  if(!allocation) return `<section class="card">${thesis}<div class="preview-actions">${build}${timing}</div></section>`;
+  return `<div class="idea-detail can-build"><section class="card preview-card">${thesis}
+    ${study||timing?`<div class="preview-actions">${study}${timing}</div>`:""}</section>
+    <aside class="card idea-design">${boardHead(editing?"편집 중인 바스켓":working?"바스켓 수정":"바스켓 설계")}
+      ${allocationEditor(working,working?.seeds)}${build}</aside></div>`;
 }
 
 function ideaCards(ctx){
@@ -128,15 +225,6 @@ function ideaCards(ctx){
   if(r.selected) return ideaRecord(ctx);
   if(params.idea_id&&!ctx.library.length) return "";
   if(params.idea_id) return ideaCandidates(ctx);
-  const inbox=widget.id==="inbox";
-  const count=r.ideas.filter(i=>i.missing.length).length;
-  const summary=`<div class="board-strip">
-    ${boardMetric("테마 후보",`${r.sources.filter(s=>s.kind==="theme").length}건`,"노션 원본","aqua",'data-kind-filter="theme"')}
-    ${boardMetric("리서치 작업",`${r.sources.filter(s=>s.kind==="task").length}건`,"노션 원본","blue",'data-kind-filter="task"')}
-    ${boardMetric("저장한 제안",`${r.ideas.length}건`,"아이디어 ID 기준","violet",'data-register="all"')}
-    ${boardMetric("작성 중인 제안",`${count}건`,"실험 전 필수 항목 미작성","gold",'data-register="missing"')}
-  </div>`;
-  if(!inbox) return ideaRegister(ctx)+(r.themes.length?ideaCandidates(ctx):"");
-  const hasResearch=r.ideas.length||r.sources.length||r.themes.length;
-  return (hasResearch&&params.kind==="all"&&!params.query?summary:"")+ideaCandidates(ctx)+ideaRegister(ctx);
+  if(widget.id!=="inbox") return ideaRegister(ctx);
+  return ideaCandidates(ctx);
 }

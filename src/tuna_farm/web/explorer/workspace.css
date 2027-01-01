@@ -11,7 +11,8 @@
 .work-switch { overflow-x:auto; gap:6px; margin-bottom:15px; padding:1px; }
 .work-switch button { padding:7px 13px; border-radius:7px; color:var(--secondary); font-size:13px; }
 .work-switch button:hover { background:var(--surface); }
-.work-switch button[aria-pressed=true] { background:var(--mint-bg); color:var(--mint); }
+.work-switch button[aria-pressed=true],#timingTabs button[aria-current] { background:var(--mint-bg); color:var(--mint); }
+#timingTabs { margin:0; padding:8px 0; border-top:1px solid var(--line); }
 .work-help { margin:0 0 16px; font-size:13px; }
 .work-help .link { margin-left:8px; }
 .work-field { min-width:0; display:flex; flex-direction:column; gap:6px; font-size:13px; }
@@ -49,8 +50,10 @@
 @media (max-width:760px) {
   :root { --top:94px; }
   .global { padding-bottom:40px; }
-  #globalNav { display:flex; position:absolute; bottom:0; inset-inline:0; height:40px; gap:0; margin:0; justify-content:space-evenly; }
-  #globalNav button { font-size:13px; }
+  #globalNav { display:flex; position:absolute; bottom:0; inset-inline:0; height:40px; margin:0;
+    overflow-x:auto;justify-content:space-evenly;padding:0 10px;gap:10px;scrollbar-width:none; }
+  #globalNav button { font-size:clamp(11px,3.3vw,13px);flex:none;white-space:nowrap; }
+  #timingTabs button { flex:1; }
   .work-head { gap:8px; padding:12px 0 7px; }
   .work-head h1 { display:none; }
   .work-head select { font-size:13px; padding:0 5px; max-width:100%; }
