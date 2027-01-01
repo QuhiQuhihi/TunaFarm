@@ -1,0 +1,25 @@
+namespace us-gaap = http://fasb.org/us-gaap/2024
+namespace srt = http://fasb.org/srt/2024
+namespace iso4217 = http://www.xbrl.org/2003/iso4217
+
+output tuna_quarter
+$fact = [@concept = us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
+         @period = duration('2024-12-29', '2025-03-29') @unit = unit(iso4217:USD)];
+"{$fact.id}|{$fact}|{$fact.period}|{$fact.unit}"
+
+output tuna_products
+$fact = [@concept = us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
+         @srt:ProductOrServiceAxis = us-gaap:ProductMember
+         @period = duration('2024-12-29', '2025-03-29') @unit = unit(iso4217:USD)];
+"{$fact.id}|{$fact}|{$fact.period}|{$fact.unit}"
+
+output tuna_services
+$fact = [@concept = us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
+         @srt:ProductOrServiceAxis = us-gaap:ServiceMember
+         @period = duration('2024-12-29', '2025-03-29') @unit = unit(iso4217:USD)];
+"{$fact.id}|{$fact}|{$fact.period}|{$fact.unit}"
+
+output tuna_six_months
+$fact = [@concept = us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
+         @period = duration('2024-09-29', '2025-03-29') @unit = unit(iso4217:USD)];
+"{$fact.id}|{$fact}|{$fact.period}|{$fact.unit}"

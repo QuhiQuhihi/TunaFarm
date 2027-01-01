@@ -5,6 +5,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from . import fund_monitor, history_commands, rebalance_store, research_desk
 from .analysis import identity
 from .journal import record, records
 from .report import render_case
@@ -14,6 +15,10 @@ from .workspace import calculate, launch, load, save
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m tuna_farm")
     commands = parser.add_subparsers(dest="action", required=True)
+    history_commands.configure(commands)
+    fund_monitor.configure(commands)
+    rebalance_store.configure(commands)
+    research_desk.configure(commands)
     backend = commands.add_parser("finos", aliases=["openbb"], help="serve Tuna Farm ETF in FINOS Workspace")
     backend.add_argument("inputs", type=Path, nargs="*")
     backend.add_argument("--demo", action="store_true", help="use only bundled synthetic examples")
@@ -67,6 +72,14 @@ def main(argv=None):
             command.add_argument("--owner", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.action == "research":
+            return research_desk.command(args)
+        if args.action == "rebalance":
+            return rebalance_store.command(args)
+        if args.action == "funds":
+            return fund_monitor.command(args)
+        if args.action == "history":
+            return history_commands.command(args)
         if args.action.startswith("lab"):
             from .lab_commands import command
             return command(args)

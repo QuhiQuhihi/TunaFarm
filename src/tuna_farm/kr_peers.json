@@ -1,0 +1,112 @@
+{
+  "469150": {
+    "code": "091160",
+    "name": "KODEX 반도체",
+    "style": "패시브",
+    "method": "국내 반도체 업종을 대표하는 KRX 반도체 지수를 추종한다.",
+    "fee_pct": 0.45,
+    "fee_label": "총보수",
+    "as_of": "2026-12-23",
+    "url": "https://www.samsungfund.com/etf/product/view.do?id=2ETF07",
+    "fit": "국내 반도체 업종 전반과 비교해 ACE의 AI 반도체 상위 3사 집중이 수익과 변동성에 미친 영향을 살펴본다."
+  },
+  "446770": {
+    "code": "390390",
+    "name": "KODEX 미국반도체",
+    "style": "패시브",
+    "method": "미국에 상장된 반도체 기업 25개로 구성한 MVIS US Listed Semiconductor 25 지수를 추종한다.",
+    "fee_pct": 0.09,
+    "fee_label": "총보수",
+    "as_of": "2026-12-23",
+    "url": "https://www.samsungfund.com/etf/product/view.do?id=2ETFE8",
+    "fit": "ACE는 글로벌 반도체 상위 4사에 집중한다. 미국 상장 여부에 따른 편입 종목 차이와 상위 종목 비중 차이를 구분한다."
+  },
+  "0279G0": {
+    "code": "490090",
+    "name": "TIGER 미국AI빅테크10",
+    "style": "패시브",
+    "method": "KEDI 미국AI빅테크10 지수는 성장성·수익성·기업가치 등을 바탕으로 미국 AI 대형주 10개를 선정한다.",
+    "fee_pct": 0.3,
+    "fee_label": "총보수",
+    "as_of": "2026-12-24",
+    "url": "https://investments.miraeasset.com/tigeretf/ko/product/search/detail/index.do?ksdFund=KR7490090008",
+    "fit": "두 상품 모두 미국 AI 대형주에 투자한다. ACE의 핵심 6개 종목이 TIGER의 성장성·수익성 기준에서도 상위권에 드는지 살펴본다."
+  },
+  "0252V0": {
+    "code": "0224D0",
+    "name": "KIWOOM 미국CPU반도체TOP4+",
+    "style": "패시브",
+    "method": "iSelect 미국CPU반도체TOP4 지수는 정기 변경 시 상위 4개 종목에 합계 80%를 배정한다.",
+    "fee_pct": 0.49,
+    "fee_label": "총보수",
+    "as_of": "2026-12-25",
+    "url": "https://www.kosef.co.kr/service/etf/KO02010200M?gcode=0224D0",
+    "fit": "미국 CPU 산업에서 ACE의 상위 3사와 KIWOOM의 상위 4사에 대한 집중도를 비교한다. 지수의 목표 비중과 실제 편입 비중은 구분한다."
+  },
+  "483340": {
+    "code": "485690",
+    "name": "RISE 미국AI밸류체인TOP3Plus",
+    "style": "패시브",
+    "method": "KEDI 미국 AI 밸류체인 TOP3Plus 지수는 AI 반도체, 소프트웨어, 서비스·인프라 세 분야에 투자한다.",
+    "fee_pct": 0.01,
+    "fee_label": "총보수",
+    "as_of": "2026-12-26",
+    "url": "https://www.riseetf.co.kr/prod/finderDetail/44G9",
+    "fit": "ACE는 구글 생태계에서 종목을 선별한다. 미국 AI 산업 전반과 비교할 때 구글 관련주 비중과 분야별 투자 비중을 함께 확인한다."
+  },
+  "483320": {
+    "code": "479620",
+    "name": "SOL 미국AI반도체칩메이커",
+    "style": "패시브",
+    "method": "Solactive US AI Semiconductor Chip Makers 지수를 따라 미국에 상장된 AI 반도체 기업 10개에 투자한다.",
+    "fee_pct": 0.45,
+    "fee_label": "총보수",
+    "as_of": null,
+    "url": "https://kind.krx.co.kr/disclosure/etfisudetail.do?isuCd=KR7479620007&menuIndex=0&method=searchEftIsuDetail",
+    "fit": "ACE는 엔비디아 공급망에서, SOL은 AI 칩 개발사 중에서 종목을 고른다. 엔비디아 자체 비중과 협력사 비중을 나눠 본다."
+  },
+  "483330": {
+    "code": "0041D0",
+    "name": "KODEX 미국AI소프트웨어TOP10",
+    "style": "패시브",
+    "method": "미국 AI 소프트웨어 기업 10개를 담는 iSelect 미국AI소프트웨어 TOP10 지수를 추종한다.",
+    "fee_pct": 0.45,
+    "fee_label": "총보수",
+    "as_of": "2026-12-23",
+    "url": "https://www.samsungfund.com/etf/product/view.do?id=2ETFQ4",
+    "fit": "마이크로소프트 생태계에 투자하는 ACE와 미국 AI 소프트웨어 업종을 비교한다. 소프트웨어 이외 업종의 비중이 성과 차이를 설명하는지 확인한다."
+  },
+  "0127P0": {
+    "code": "494410",
+    "name": "PLUS 미국S&P500성장주",
+    "style": "패시브",
+    "method": "S&P 500 편입 기업 중 성장주를 선별한 S&P 500 Growth 지수를 추종한다.",
+    "fee_pct": 0.0062,
+    "fee_label": "총보수",
+    "as_of": null,
+    "url": "https://kind.krx.co.kr/disclosure/etfisudetail.do?isuCd=KR7494410004&menuIndex=0&method=searchEftIsuDetail",
+    "fit": "두 상품 모두 미국 대형 성장주에 투자한다. ACE의 종목 선택 효과를 평가하기 전에 모닝스타와 S&P의 성장주 분류 기준 차이를 확인한다."
+  },
+  "494330": {
+    "code": "472720",
+    "name": "TRUSTON 주주가치액티브",
+    "style": "액티브",
+    "method": "코스피 200을 비교지수로 삼고 주주환원과 지배구조 개선으로 주주가치가 높아질 기업을 선별한다.",
+    "fee_pct": 0.785,
+    "fee_label": "총보수",
+    "as_of": "2026-11-30",
+    "url": "https://www.trustonasset.com/wp-content/uploads/2023/12/TRUSTON-jujukachiaektibeujeungkwonsangjangjisutujasintakjusik_2611wol.pdf",
+    "fit": "두 운용사의 주주가치 개선 기업 선정 기준을 비교한다. 초과수익의 기준은 ACE가 FnGuide 기업가치 지수, TRUSTON이 코스피 200이다."
+  },
+  "0221Z0": {
+    "code": "463050",
+    "name": "TIME K바이오액티브",
+    "style": "액티브",
+    "method": "코스피와 코스닥 기업을 포함하는 KRX 헬스케어 지수를 비교지수로 삼아 국내 바이오 기업을 선별한다.",
+    "fee_pct": 0.8,
+    "fee_label": "총보수",
+    "as_of": "2026-12-23",
+    "url": "https://www.timeetf.co.kr/m11_view.php?idx=13",
+    "fit": "두 상품 모두 국내 바이오 기업을 선별한다. ACE의 비교지수는 코스닥에 한정되므로 상장 시장별 비중과 개별 종목 선택 효과를 구분한다."
+  }
+}

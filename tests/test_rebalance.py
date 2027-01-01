@@ -8,6 +8,8 @@ from tempfile import TemporaryDirectory
 from tuna_farm.__main__ import main
 from tuna_farm.analysis import analyze
 from tuna_farm.journal import record, record_openbb, records, register_run
+from tuna_farm.rebalance import replay
+from tuna_farm.rebalance_demo import demo_case
 from tuna_farm.report import render
 
 
@@ -199,3 +201,183 @@ class JournalTests(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertEqual(notes[0]["trading_r1"]["inputs"], ["e1"])
         self.assertNotIn("private", json.dumps(notes))
+
+
+class AceReplayTests(unittest.TestCase):
+    """Use only pilot identifiers and synthetic stage files. No external sources or accounts."""
+
+    @staticmethod
+    def sample(ticker="0155M0"):
+        isin, strategy, benchmark = {
+            "0155M0": ("KR70155M0001", "passive", "SOLSN10P-KRW"),
+            "0087F0": ("KR70087F0003", "active", "SOLCNT2P-KRW"),
+            "435040": ("KR7435040001", "passive", "BGSILTP-KRW"),
+        }[ticker]
+        fund = {"fund_id": ticker, "isin": isin, "strategy": strategy, "currency": "KRW",
+                "benchmark_id": benchmark, "fund_name": "가상 " + ticker}
+        return fund, demo_case(fund)
+
+    def test_frozen_forecast_can_be_reviewed_before_later_files_arrive(self):
+        fund, case = self.sample()
+        case["runs"] = case["runs"][:1]
+        forecast, = replay(case, fund)
+        self.assertEqual(set(forecast["index"]["sources"]), {"prior_drifted", "forecast"})
+        self.assertEqual(forecast["index"]["target"], "forecast")
+        self.assertFalse({"execution", "market", "tracking"} & forecast.keys())
+
+    def test_four_dated_runs_for_each_mandate(self):
+        for ticker in ("0155M0", "0087F0", "435040"):
+            with self.subTest(ticker=ticker):
+                fund, case = self.sample(ticker)
+                reports = replay(case, fund)
+                self.assertEqual([r["context"]["phase"] for r in reports],
+                                 ["forecast", "announcement", "implementation", "post"])
+                self.assertEqual([r["index"]["target"] for r in reports],
+                                 ["forecast", "announced", "effective", "effective"])
+                self.assertEqual({r["case_id"] for r in reports}, {case["case_id"]})
+                self.assertEqual(len({r["run_id"] for r in reports}), 4)
+                self.assertFalse(any(r["checks_failed"] for r in reports))
+                forecast, announced, implementation, post = reports
+                self.assertNotIn("corrected", announced["index"]["sources"])
+                self.assertIn("corrected", implementation["index"]["sources"])
+                self.assertEqual(implementation["market"], post["market"])
+                self.assertEqual(implementation["execution"]["status"], "unverified")
+                self.assertEqual(post["execution"]["totals"]["reconciliation_residual"], 0)
+                self.assertAlmostEqual(post["index"]["one_way_turnover"], .24)
+                self.assertAlmostEqual(post["market"]["summary"]["trade_coverage"], 1)
+                self.assertAlmostEqual(post["market"]["summary"]["stress_max_days_to_trade"],
+                                       2 * post["market"]["summary"]["max_days_to_trade"])
+                target = forecast["portfolio"]["summary"]["target_turnover"]
+                if fund["strategy"] == "active":
+                    self.assertAlmostEqual(target, .19)
+                    self.assertAlmostEqual(post["tracking"]["difference_bps"], 29.98934)
+                else:
+                    self.assertIsNone(target)
+                    self.assertAlmostEqual(post["tracking"]["difference_bps"], -4.02715016)
+
+    def test_active_forecast_cannot_infer_manager_targets(self):
+        fund, case = self.sample("0087F0")
+        case["runs"] = case["runs"][:1]
+        for row in case["runs"][0]["portfolio"]["rows"]:
+            del row["target_weight"]
+        forecast, = replay(case, fund)
+        self.assertIsNone(forecast["portfolio"]["summary"]["target_turnover"])
+        self.assertTrue(all(r["target_gap"] is None for r in forecast["portfolio"]["rows"]))
+
+    def test_manager_proposal_without_index_calendar(self):
+        fund, case = self.sample("0087F0")
+        case.pop("note")
+        case["runs"] = case["runs"][:1]
+        run = case["runs"][0]
+        del run["index"]
+        run["context"]["phase"] = "monitor"
+        for field in ("announcement_at", "effective_at"):
+            del run["context"][field]
+        review, = replay(case, fund)
+        self.assertNotIn("index", review)
+        self.assertAlmostEqual(review["portfolio"]["summary"]["target_turnover"], .19)
+        self.assertEqual(review["context"]["phase"], "monitor")
+
+    def test_pilot_identity_and_each_stage_must_agree(self):
+        for field, value in (("isin", "wrong"), ("fund_id", "0087F0"), ("strategy", "active"),
+                             ("benchmark_id", "different-variant"), ("currency", "USD")):
+            fund, case = self.sample()
+            case[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                replay(case, fund)
+        for field, value in (("fund_id", "0087F0"), ("strategy", "active"), ("data_kind", "historical"),
+                             ("benchmark_id", "different-variant"), ("currency", "USD"),
+                             ("announcement_at", "2026-10-20T16:01:00+09:00")):
+            fund, case = self.sample()
+            case["runs"][2]["context"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_distinct_ids_ordered_stages_and_cutoffs(self):
+        for mutate in (lambda runs: runs[1].update(run_id=runs[0]["run_id"]),
+                       lambda runs: runs[2].update(case_id="other"),
+                       lambda runs: runs.pop(1),
+                       lambda runs: runs[0]["context"].update(as_of=runs[0]["context"]["announcement_at"]),
+                       lambda runs: runs[2]["context"].update(as_of=runs[-1]["context"]["as_of"])):
+            fund, case = self.sample()
+            mutate(case["runs"])
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_later_stage_cannot_rewrite_an_earlier_version(self):
+        for key in ("prior_drifted", "forecast", "announced", "corrected", "effective"):
+            fund, case = self.sample()
+            weights = case["runs"][-1]["index"][key]["weights"]
+            weights["SIM-A"], weights["SIM-B"] = weights["SIM-B"], weights["SIM-A"]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_unknown_index_fields_cannot_bypass_the_mandate(self):
+        for key, value in (("benchmark_id", "different-variant"), ("currency", "USD"),
+                           ("other_file", {"weights": {"FOREIGN": 1}})):
+            fund, case = self.sample()
+            case["runs"][0]["index"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_index_union_requires_exact_ids_and_explicit_zeroes(self):
+        for mutate in (lambda weights: weights.pop("SIM-C"), lambda weights: weights.pop("CASH"),
+                       lambda weights: weights.update(OTHER=weights.pop("SIM-C")),
+                       lambda weights: weights.update({"SIM-A": .50})):
+            fund, case = self.sample()
+            case["runs"] = case["runs"][:1]
+            mutate(case["runs"][0]["index"]["forecast"]["weights"])
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_forecasts_exclude_later_versions_and_post_trade_results(self):
+        for key in ("announced", "corrected", "effective", "execution", "tracking"):
+            fund, case = self.sample()
+            forecast, *_, post = case["runs"]
+            if key in post["index"]:
+                forecast["index"][key] = post["index"][key]
+            else:
+                forecast[key] = post[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_matching_market_files_still_need_signed_order_reconciliation(self):
+        for factor in (-1, 2):
+            fund, case = self.sample()
+            for run in case["runs"][2:]:
+                run["market"]["basket"][0]["trade_value"] *= factor
+            with self.subTest(factor=factor), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_post_trade_does_not_reprice_or_resize_frozen_orders(self):
+        for mutate in (lambda x: x.update(estimate_frozen_at="2026-10-21T11:01:00+09:00"),
+                       lambda x: x["orders"][0].update(estimated_cost_bps=22),
+                       lambda x: x["orders"][0].update(quantity=120, reference_price=25000)):
+            fund, case = self.sample()
+            mutate(case["runs"][-1]["execution"])
+            with self.subTest(mutate=mutate), self.assertRaises(ValueError):
+                replay(case, fund)
+
+    def test_partial_fill_differs_from_missing_feed(self):
+        fund, case = self.sample("435040")
+        partial = replay(case, fund)[-1]["execution"]
+        self.assertEqual(partial["status"], "partial")
+        self.assertGreater(partial["orders"][-1]["unfilled_quantity"], 0)
+        self.assertLess(partial["totals"]["matched_estimated_cost"], partial["totals"]["estimated_cost"])
+        case["runs"][-1]["execution"].update(fills=[], fills_complete=False)
+        unknown = replay(case, fund)[-1]["execution"]
+        self.assertEqual(unknown["status"], "unverified")
+        self.assertTrue(all(r["unfilled_quantity"] is None for r in unknown["orders"]))
+        self.assertIsNone(unknown["totals"]["realized_cost"])
+
+    def test_post_returns_require_exact_basis_and_an_interval_spanning_effectiveness(self):
+        for wrong_basis in (True, False):
+            fund, case = self.sample()
+            tracking = case["runs"][-1]["tracking"]
+            if wrong_basis:
+                tracking["basis"] = "total"
+            else:
+                for field in ("nav_returns", "index_returns"):
+                    tracking[field] = tracking[field][-1:]
+            with self.subTest(wrong_basis=wrong_basis), self.assertRaises(ValueError):
+                replay(case, fund)

@@ -1,0 +1,40 @@
+/* Keep the section navigator and explicit save action reachable in long research forms. */
+#editor { --edge:24px; padding:0; width:min(640px,94vw); max-height:91dvh; overflow:hidden; }
+#editor:has(.editor-jumps) { width:min(850px,94vw); }
+#editor:not(:has(fieldset)) { width:min(520px,94vw); }
+#workEditor { display:flex; flex-direction:column; max-height:calc(91dvh - 3px); }
+#editor .modal-head,#editorTitle,.editor-jumps,.editor-buttons { display:flex; align-items:center; gap:10px; }
+#editor .modal-head { padding:14px var(--edge); margin:0; justify-content:space-between; }
+#editorTitle svg,.editor-context strong { color:var(--mint); }
+.editor-jumps { padding-inline:var(--edge); gap:22px; overflow-x:auto; flex:none; }
+.editor-jumps button { padding:0 0 10px; border-bottom:2px solid transparent; font-size:13px; color:var(--muted); }
+.editor-jumps button:focus-visible { outline-offset:-2px; }
+.editor-jumps button[aria-current] { color:var(--fg); font-weight:650; border-bottom-color:var(--mint); }
+.editor-jumps button:hover { color:var(--mint); }
+.editor-body { position:relative; overflow-y:auto; padding:18px var(--edge) 24px; border-top:1px solid var(--line); }
+.editor-context { font-size:13px; color:var(--secondary); overflow-wrap:anywhere; margin-bottom:12px; }
+.editor-context code { display:block; margin-top:4px; overflow-wrap:anywhere; }
+#editor .editor-guide { color:var(--secondary); font-size:13px; margin:0; line-height:1.6; padding:10px 14px;
+  background:var(--surface); border-radius:8px; border-left:3px solid var(--mint); }
+.editor-body fieldset { padding:0; margin:20px 0 0; min-width:0; border:none; }
+.editor-body legend { margin:0 0 12px; padding:0; font-size:15px; font-weight:650; }
+.editor-body legend span { color:var(--mint); font-variant-numeric:tabular-nums; margin-right:8px; font-size:13px; }
+.editor-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.editor-fields label:last-child:nth-child(odd),.editor-fields label:has([name=target_id],[name=comment],[name=reason]) { grid-column:1/-1; }
+#editor .work-field>span { color:var(--fg); }
+#editor .work-field :is(input,textarea,select) { background:var(--header); font-size:14px; line-height:1.55; }
+#editor .work-field :is(input,select) { height:39px; }
+#editor .work-field textarea { min-height:84px; }
+#editor .work-field select { text-overflow:ellipsis; }
+#editor footer { padding:14px var(--edge); border-top:1px solid var(--line); }
+.editor-status:not(:empty) { color:var(--warn); font-size:13px; max-height:12dvh; overflow-y:auto; margin-bottom:10px; }
+.editor-buttons small { margin-right:auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:660px) {
+  #editor { --edge:15px; }
+  #editor .modal-head,#editor footer { padding-block:10px; }
+  .editor-body { padding-block:14px 18px; }
+  .editor-fields { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .editor-jumps { justify-content:space-between; gap:14px; }
+  .editor-jumps button { font-size:12px; }
+  .editor-buttons small { font-size:11px; }
+}

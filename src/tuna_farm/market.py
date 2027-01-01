@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from math import fsum, isclose, isfinite
 from re import fullmatch
 
+from ._inputs import json_object, object_rows
+
 
 def _time(value, name):
     if name != "as_of":
@@ -27,13 +29,11 @@ def _number(value, name, *, positive=False, signed=False):
 
 
 def _identified_rows(data, name):
-    rows = data.get(name)
-    if not isinstance(rows, list):
-        raise ValueError(f"{name} must be a list")
-    for row in rows:
-        sid = row.get("security_id") if isinstance(row, dict) else None
+    message = f"invalid security_id in {name}"
+    for row in object_rows(data, name, row_error=message):
+        sid = row.get("security_id")
         if not isinstance(sid, str) or not sid or sid != sid.strip():
-            raise ValueError(f"invalid security_id in {name}")
+            raise ValueError(message)
         yield sid, row
 
 
@@ -164,8 +164,7 @@ def compare_market(data: dict, as_of: datetime) -> dict:
     are fractions. Coverage denominators are basket weight and gross trade value.
     Only current, measurable trades enter the maximum days estimate.
     """
-    if not isinstance(data, dict):
-        raise ValueError("market must be an object")
+    data = json_object(data, "market must be an object")
     currency = data.get("currency")
     if not isinstance(currency, str) or not fullmatch(r"[A-Z]{3}", currency):
         raise ValueError("currency must be a three-letter code")

@@ -1,7 +1,7 @@
 """Local case, resource and decision history. All writes are insert-only."""
 import json
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -16,6 +16,19 @@ def _connect(path):
         recorded_at TEXT NOT NULL, payload TEXT NOT NULL,
         turn TEXT UNIQUE, response TEXT UNIQUE)""")
     return db
+
+
+@contextmanager
+def transaction(path):
+    """Group related run and note inserts atomically, including an outer case import."""
+    if isinstance(path, sqlite3.Connection):
+        if not path.in_transaction:
+            raise ValueError("An existing journal connection requires a transaction")
+        yield path
+        return
+    with closing(_connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        yield db
 
 
 def _get(db, key, *kinds):
@@ -68,8 +81,7 @@ def register_run(path, result, *, persist=None):
         "source_refs": source_refs(result), "failed_sections": sorted(result["checks_failed"]),
         "warning_count": len(result["warnings"]),
     }
-    with closing(_connect(path)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
+    with transaction(path) as db:
         prior = db.execute("SELECT payload FROM records WHERE case_id=? AND kind='run' LIMIT 1",
                            (result["case_id"],)).fetchone()
         if prior:
@@ -104,7 +116,7 @@ def _note(db, item):
     if not isinstance(refs, list) or not refs or any(ref not in run["source_refs"] for ref in refs):
         raise ValueError("cite sources from this run")
     resources = item.get("resource_ids", [])
-    if not isinstance(resources, list):
+    if not isinstance(resources, list) or not all(isinstance(key, str) for key in resources):
         raise ValueError("resource_ids must be a list")
     for key in resources:
         _get(db, key, "resource")
@@ -121,8 +133,7 @@ def record(path, entry):
     if "case_id" in item:
         raise ValueError("case_id is derived from the linked run or review target")
     allowed = {"kind", "id", "owner"}
-    with closing(_connect(path)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
+    with transaction(path) as db:
         if item["kind"] == "resource":
             fields = "category title version location_ref scope"
             required(item, fields)

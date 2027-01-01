@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="same-origin">
+  <title>Tuna Farm · ETF 리서치</title>
+  <link rel="icon" href="data:,">
+  <style>/*CSS*/</style>
+</head>
+<body>
+  <a class="skip" href="#content">본문으로 이동</a>
+  <header class="global">
+    <button class="icon" id="menu" aria-label="사이드바 전환" aria-expanded="true" aria-controls="rail"></button>
+    <button class="brand" data-go="overview" aria-label="Tuna Farm 개요">
+      <svg viewBox="0 0 42 38" width="33" height="32" aria-hidden="true">
+        <path fill="var(--mint)" d="M2 33 15 5h9L11 33zM16 33 29 5h9L25 33z"/>
+        <path fill="currentColor" d="M30 33 38 16v17z"/>
+      </svg>Tuna Farm
+    </button>
+    <nav id="globalNav" aria-label="연구 공간"></nav>
+    <div class="tools">
+      <button id="search" data-action="search" aria-label="ETF 및 종목 검색"></button>
+      <button id="theme" class="icon" data-action="theme"></button>
+    </div>
+  </header>
+  <nav id="rail" aria-label="바로가기"></nav>
+  <main>
+    <div id="instrument"></div>
+    <div id="content" tabindex="-1">
+      <p role="status">ETF 공시와 시세를 불러오고 있습니다.</p>
+      <noscript>이 대시보드에는 자바스크립트가 필요합니다.</noscript>
+    </div>
+  </main>
+  <dialog aria-labelledby="dialogTitle" id="overlay"></dialog>
+  <dialog aria-labelledby="editorTitle" id="editor"></dialog>
+  <div id="notice" role="status"></div>
+  <script type="application/json" id="data">/*DATA*/</script>
+  <script>
+  (() => {
+    "use strict";
+    /*JS*/
+  })();
+  </script>
+</body>
+</html>

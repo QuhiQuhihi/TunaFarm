@@ -5,6 +5,8 @@ from datetime import datetime
 from fractions import Fraction
 from re import fullmatch
 
+from ._inputs import json_field
+
 
 def _text(record, field):
     value = record.get(field)
@@ -79,10 +81,8 @@ def analyze_portfolio(data: dict, as_of: datetime, strategy: str) -> dict:
             raise ValueError(f"{sid}: unexpected portfolio row fields")
         for field in ("name", "issuer_id", "sector"):
             _text(row, field)
-        if not isinstance(row.get("is_cash"), bool):
-            raise ValueError(f"{sid}: explicit is_cash boolean required")
-        if not isinstance(row.get("rationale", ""), str):
-            raise ValueError(f"{sid}: rationale must be text")
+        is_cash = json_field(row, "is_cash", bool, f"{sid}: explicit is_cash boolean required")
+        rationale = json_field(row, "rationale", str, f"{sid}: rationale must be text", default="")
 
         weights = {field: _weight(row, field) for field in totals}
         for field, value in weights.items():
@@ -90,7 +90,7 @@ def analyze_portfolio(data: dict, as_of: datetime, strategy: str) -> dict:
         fund, benchmark = weights["fund_weight"], weights["benchmark_weight"]
         sector_totals[row["sector"]][0] += fund
         sector_totals[row["sector"]][1] += benchmark
-        if row["is_cash"]:
+        if is_cash:
             cash += fund
             benchmark_cash += benchmark
         else:
@@ -98,7 +98,7 @@ def analyze_portfolio(data: dict, as_of: datetime, strategy: str) -> dict:
             issuer_totals[row["issuer_id"]][1] += benchmark
         active = fund - benchmark
         gap = weights["target_weight"] - fund if has_target else None
-        if strategy == "active" and (active or gap) and not row.get("rationale", "").strip():
+        if strategy == "active" and (active or gap) and not rationale.strip():
             warnings.append(f"{sid}: active position or proposed change lacks a rationale")
         distance += abs(active)
         overlap += min(fund, benchmark)

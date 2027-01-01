@@ -8,6 +8,8 @@ import json
 import re
 from datetime import datetime
 
+from ._inputs import json_field, json_object
+
 _FIELDS = ("finding", "hypothesis", "counterargument", "next_check")
 NOTE_FORMAT = {
     "type": "json_schema",
@@ -45,8 +47,7 @@ def trading_r1_ref(session_id: str, record: dict) -> dict:
     """
     if not isinstance(session_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", session_id):
         raise ValueError("Invalid Trading-R1 session ID")
-    if not isinstance(record, dict):
-        raise ValueError("Expected a Trading-R1 evidence record")
+    record = json_object(record, "Expected a Trading-R1 evidence record")
     number = _evidence_number(record.get("id"))
     inputs = record.get("inputs", [])
     if not isinstance(inputs, (list, tuple)) or any(_evidence_number(i) >= number for i in inputs):
@@ -54,9 +55,7 @@ def trading_r1_ref(session_id: str, record: dict) -> dict:
     recorded_at = _text(record.get("recorded_at"), "recorded_at")
     if datetime.fromisoformat(recorded_at).utcoffset() is None:
         raise ValueError("recorded_at requires a time zone")
-    run = record.get("run", "")
-    if not isinstance(run, str):
-        raise ValueError("Expected a Trading-R1 run string")
+    run = json_field(record, "run", str, "Expected a Trading-R1 run string", default="")
     return {
         "session_id": session_id,
         "id": record["id"],
@@ -78,9 +77,7 @@ def _final_text(response: dict) -> str:
     if (not isinstance(response, dict) or response.get("status") != "completed"
             or response.get("error") is not None or response.get("incomplete_details") is not None):
         raise ValueError("Expected a completed OpenAI response")
-    output = response.get("output")
-    if not isinstance(output, list):
-        raise ValueError("Expected an OpenAI response output list")
+    output = json_field(response, "output", list, "Expected an OpenAI response output list")
     messages = []
     for item in output:
         if (not isinstance(item, dict) or item.get("status") not in (None, "completed")

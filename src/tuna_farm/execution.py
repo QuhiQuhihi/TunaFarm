@@ -4,6 +4,8 @@ from datetime import datetime
 from fractions import Fraction
 from math import isfinite
 
+from ._inputs import json_field, object_rows
+
 
 def _text(row: dict, key: str) -> str:
     value = row.get(key)
@@ -32,19 +34,9 @@ def _timestamp(row: dict, key: str) -> datetime:
     return value
 
 
-def _records(data: dict, key: str):
-    records = data.get(key)
-    if not isinstance(records, list):
-        raise ValueError(f"{key} must be a list")
-    for row in records:
-        if not isinstance(row, dict):
-            raise ValueError(f"invalid row in {key}")
-        yield row
-
-
 def _read_orders(data: dict, currency: str) -> dict:
     orders = {}
-    for order in _records(data, "orders"):
+    for order in object_rows(data, "orders"):
         order_id = _text(order, "order_id")
         if order_id in orders:
             raise ValueError(f"duplicate order_id: {order_id}")
@@ -73,7 +65,7 @@ def _apply_fills(data: dict, orders: dict, currency: str, as_of: datetime) -> in
     frozen = _timestamp(data, "estimate_frozen_at")
     if frozen > as_of or _timestamp(data, "reference_available_at") > as_of:
         raise ValueError("estimates, order references or NAV not available at cutoff")
-    for fill in _records(data, "fills"):
+    for fill in object_rows(data, "fills"):
         available = _timestamp(fill, "available_at")
         if available > as_of:
             excluded += 1
@@ -162,12 +154,11 @@ def evaluate_execution(data: dict, as_of: datetime) -> dict:
         raise ValueError("currency must be three uppercase letters")
     nav = _amount(data, "nav")
     benchmark = _text(data, "benchmark")
-    if not isinstance(data.get("fills_complete"), bool):
-        raise ValueError("fills_complete must be a boolean")
+    fills_complete = json_field(data, "fills_complete", bool, "fills_complete must be a boolean")
 
     orders = _read_orders(data, currency)
     excluded = _apply_fills(data, orders, currency, as_of)
-    complete = data["fills_complete"] and not excluded
+    complete = fills_complete and not excluded
     totals = {
         key: sum(order[key] for order in orders.values())
         for key in ("reference_notional", "filled_reference_notional", "estimated_cost",

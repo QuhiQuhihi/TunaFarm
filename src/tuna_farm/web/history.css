@@ -1,0 +1,117 @@
+*{box-sizing:border-box}
+body{margin:0;background:#0e151f}
+body:has(.tf.light){background:#fff}
+.tf{--bg:#0e151f;--panel:#161f2c;--line:#2d3b4c;--ink:#eff4fa;--quiet:#aabacc;--accent:#64dec6;--blue:#95c1ff;
+--warn:#ffca7c;--hold:#ff9f95;--hint:#1b2a3c;--track:#344557;
+font:14px/1.62 "Segoe UI","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--bg);
+font-variant-numeric:tabular-nums;min-height:100vh;overflow-wrap:anywhere;word-break:keep-all;padding:20px 24px;
+scrollbar-color:var(--track) var(--bg);color-scheme:dark}
+.tf.light{--bg:#fff;--panel:#f5f8fb;--line:#dce4ec;--ink:#17293b;--quiet:#506479;--accent:#006e61;
+--blue:#1e59b0;--warn:#8b4c04;--hold:#b33336;--hint:#ebf3fd;--track:#dfebf4;color-scheme:light}
+.tf h1,.tf h2,.tf h3,.tf p{margin:0}
+.tf h1{font-size:clamp(20px,3.4vw,24px);line-height:1.35;letter-spacing:-.65px;font-weight:700}
+.tf h2{font-size:16px;letter-spacing:-.3px;font-weight:650}
+.tf h3{font-size:15px}
+.tf small,.muted,.info,.foot,.kicker{font-size:12.5px;color:var(--quiet)}
+.kicker{font-size:12px;letter-spacing:.3px;font-weight:650;color:var(--accent);margin-bottom:4px}
+.tf code,.mono{font:12.5px/1.55 Consolas,monospace}
+.tf .ref-id{user-select:all;color:var(--blue);font-size:13px;cursor:text}
+.tf a{color:var(--blue);text-underline-offset:3px}
+.tf :focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:3px}
+.tf .scroll:focus-visible{outline-offset:-2px}
+.flex,.section-head,.titleline,.foot{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
+.titleline{align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
+.titleline>div{min-width:0}
+.titleline aside{text-align:right;max-width:100%}
+.titleline aside small{display:block;line-height:1.65}
+.tf .titleline .tag{white-space:normal}
+.dot,.tag:before{content:"";display:inline-block;border-radius:50%;width:7px;height:7px;margin-right:6px;background:currentColor}
+.tag{font-size:12px;font-weight:650;white-space:nowrap}
+.ok,.usable,.accent{color:var(--accent)}
+.review,.reference,.warn{color:var(--warn)}
+.disputed,.unresolved,.missing,.hold{color:var(--hold)}
+.blue{color:var(--blue)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(25%,1fr));padding:18px 0;border-bottom:1px solid var(--line)}
+.metric{padding:0 16px;border-left:1px solid var(--line)}
+.metric:first-child{border:0;padding-left:0}
+.metric:last-child{padding-right:0}
+.metric strong{display:block;font-size:clamp(20px,2.35vw,30px);font-weight:650;letter-spacing:-.6px;line-height:1.35;margin:3px 0}
+.metric small{display:block}
+.section-head{margin:21px 0 9px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.duo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:16px}
+.duo>*{min-width:0}
+.rule{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.rule:last-child{border:0;padding-bottom:0}
+.rule>span:first-child{min-width:min(42%,5em)}
+.rule>b{min-width:0;text-align:right}
+.bar{height:8px;overflow:hidden;border-radius:3px;background:var(--track);display:flex;margin:7px 0 4px}
+.bar i,.rail i{display:block;background:currentColor}
+.notice{padding:10px 14px;background:var(--hint);margin:12px 0 0;border-left:3px solid var(--blue);line-height:1.65}
+.notice.alert{border-color:var(--warn);color:var(--warn)}
+.scroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain}
+.tf table{width:100%;border-spacing:0;font-size:13px;line-height:1.5;white-space:nowrap;text-align:right}
+.tf td,.tf th{border-bottom:1px solid var(--line);padding:9px 11px}
+.tf th{font-size:12px;font-weight:600;color:var(--quiet);background:var(--panel);position:sticky;top:0;z-index:1}
+.tf td:first-child,.tf th:first-child,.tf .left{text-align:left}
+.tf tr:hover td{background:var(--hint)}
+.tf td small{display:block;font-size:12px}
+.name{max-width:clamp(180px,23vw,430px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf summary{cursor:pointer;color:var(--blue);font-weight:600}
+.tf details.evidence{border-top:1px solid var(--line);margin-top:14px}
+.tf details.evidence+details.evidence{margin-top:0}
+.tf details.evidence>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;
+padding:12px 3px;color:var(--ink);font-size:13.5px;list-style:none}
+.tf details.evidence>summary::-webkit-details-marker{display:none}
+.tf details.evidence>summary::after{content:"";width:7px;height:7px;flex:none;margin:0 6px 4px;
+border:solid var(--quiet);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.tf details.evidence[open]>summary::after{transform:rotate(225deg);margin:4px 6px 0}
+.tf details.evidence[open]{padding-bottom:12px}
+.tf details>summary:hover,.tf details.evidence[open]>summary{color:var(--blue)}
+.tf td details[open]>summary{margin-bottom:8px}
+.detail{white-space:normal;max-width:310px;line-height:1.55;color:var(--quiet);padding:6px 0}
+.rail{display:inline-flex;background:var(--track);width:57px;border-radius:2px;overflow:hidden;height:5px;vertical-align:middle;margin-right:8px}
+.strip{display:flex;gap:2px;margin:6px 0 3px}
+.strip span{display:block;width:7px;height:13px;background:currentColor;border-radius:1px}
+.strip .missing{background:transparent;border:1px solid currentColor}
+.tf .trace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;white-space:normal;width:296px;font-size:11px}
+.trace div{background:var(--bg);padding:3px 6px;border:1px solid var(--line);border-radius:4px}
+.trace b{display:block;font-weight:500}
+.chart{width:100%;display:block;min-width:600px}
+.chart text{font-size:11.5px;fill:var(--quiet);font-family:"Segoe UI","Malgun Gothic",sans-serif}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .price{stroke:var(--blue);stroke-width:2;fill:none}
+.chart .ref{stroke:var(--warn);stroke-dasharray:4 3;stroke-width:1}
+.chart .volume{fill:var(--accent);opacity:.8}
+.chart .point{fill:var(--blue)}
+.chart .mark{fill:var(--warn)}
+.chart .gap{fill:var(--hold)}
+.chart g:hover .volume,.chart g:hover .point{fill:var(--ink)}
+.quotes{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 10px;margin-top:6px}
+.quotes .axis{display:grid;align-items:start;text-align:right;line-height:1}
+.quotes .axis span{position:relative;grid-area:1/1;transform:translateY(-50%)}
+.quotes .chart{min-width:0;height:230px}
+.quotes .chart line,.quotes .chart path{vector-effect:non-scaling-stroke}
+.quotes .chart path{stroke-width:6;stroke-linecap:round}
+.quotes .point{stroke:var(--blue)}
+.quotes path.mark{stroke:var(--warn)}
+.quotes .chart g:hover path{stroke:var(--ink)}
+.quotes .dates{grid-column:2;display:flex;justify-content:space-between}
+.legend{display:flex;gap:15px;flex-wrap:wrap;align-items:center;font-size:12px}
+.foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.empty{padding:24px;text-align:center;color:var(--quiet);background:var(--panel);border-radius:6px;margin-top:12px}
+.tf .caption{font-size:12.5px;color:var(--quiet);margin:8px 0 4px}
+.tf .wrap{max-width:350px;white-space:normal}
+.tf .ideas .intro{margin:16px 0}
+.tf .ideas .intro b,.tf .ideas .example>small{color:var(--accent)}
+.tf .ideas .example h2{font-size:18px;margin-top:3px}
+.tf .idea-field+.idea-field,.tf .example h2+.idea-field{margin-top:14px}
+.tf .idea-field small{display:block;font-weight:600;margin-bottom:2px}
+.tf .ideas details p,.tf .idea-field p{white-space:pre-wrap}
+.tf .ideas p+p{margin-top:10px}
+.tf .panel>details.evidence:last-child:not([open]){margin-bottom:-10px}
+@media(max-width:940px){.tf{padding:16px}.duo{grid-template-columns:1fr}.metric{padding:0 10px}.tf td,.tf th{padding:8px}}
+@media(max-width:675px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 0}
+.metric:nth-child(odd){border:0;padding-left:0}.tf .titleline{gap:8px}.titleline aside{text-align:left}
+.tf{padding:14px}.tf .panel{padding:12px}.name{max-width:185px}}
+@media(max-width:360px){.tf{padding:10px}.metric strong{font-size:18px}.metric{padding:0 7px}}

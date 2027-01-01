@@ -4,6 +4,7 @@ from datetime import datetime
 from fractions import Fraction
 from re import fullmatch
 
+from ._inputs import json_object, object_rows
 from .market import _number, _time
 
 _FIELDS = ("nav_per_share", "market_price", "bid", "ask", "shares_outstanding", "daily_value")
@@ -11,12 +12,8 @@ _FIELDS = ("nav_per_share", "market_price", "bid", "ask", "shares_outstanding", 
 
 def _history(data, cutoff, warnings):
     """Latest known revision of each observation, never a future correction."""
-    if not isinstance(data.get("snapshots"), list):
-        raise ValueError("snapshots must be a list")
     versions = {}
-    for item in data["snapshots"]:
-        if not isinstance(item, dict):
-            raise ValueError("expected an ETF snapshot object")
+    for item in object_rows(data, "snapshots", row_error="expected an ETF snapshot object"):
         available = _time(item.get("available_at"), "available_at")
         if available > cutoff:
             continue
@@ -86,8 +83,7 @@ def analyze_etf(data: dict, as_of: datetime) -> dict:
     creations or redemptions. The opening shares times the NAV change explain
     the other part of the assets bridge, including any ex-distribution drop.
     """
-    if not isinstance(data, dict):
-        raise ValueError("etf must be an object")
+    data = json_object(data, "etf must be an object")
     currency = data.get("currency")
     if not isinstance(currency, str) or not fullmatch(r"[A-Z]{3}", currency):
         raise ValueError("currency must be three uppercase letters")

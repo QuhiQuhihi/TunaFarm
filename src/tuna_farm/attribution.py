@@ -5,6 +5,8 @@ import re
 from datetime import datetime
 from fractions import Fraction
 
+from ._inputs import json_object
+
 
 def _text(row: dict, field: str) -> str:
     value = row.get(field)
@@ -55,9 +57,8 @@ def attribute(data: dict, as_of: datetime) -> dict:
     sectors = {}
     fund_total = benchmark_total = Fraction(0)
     fund_model = benchmark_model = Fraction(0)
-    for row in data["rows"]:
-        if not isinstance(row, dict):
-            raise ValueError("Invalid security row")
+    for item in data["rows"]:
+        row = json_object(item, "Invalid security row")
         security = _text(row, "security_id")
         if security in seen:
             raise ValueError(f"Duplicate security {security}")

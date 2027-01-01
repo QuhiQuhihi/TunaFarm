@@ -188,9 +188,18 @@ class _WorkspaceServer(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
 
 
-def make_server(connector, port, *, keys, origin):
+def make_server(connector, port, *, keys, origin, reader_key=None):
     if not connector.demo and not keys:
         raise ValueError("Manager keys required")
+    read_routes = getattr(connector, "read_routes", None)
+    write_routes = getattr(connector, "write_routes", {})
+    reader_routes = getattr(connector, "reader_routes", frozenset())
+    if reader_key is not None and (
+        connector.demo or not reader_routes or not reader_routes.issubset(read_routes)
+        or not isinstance(reader_key, str) or not reader_key.isascii() or not reader_key.isprintable()
+        or len(reader_key) < 32 or reader_key.split() != [reader_key] or reader_key in keys.values()
+    ):
+        raise ValueError("Provide a distinct read-only key for the public research service")
     url = urlsplit(origin)
     if (not url.hostname or origin != f"{url.scheme}://{url.netloc}" or url.username is not None
             or "*" in origin or not origin.isascii() or any(ch.isspace() for ch in origin)
@@ -209,10 +218,15 @@ def make_server(connector, port, *, keys, origin):
             body = (response.encode() if html else
                     b"" if status == 204 else json.dumps(response, ensure_ascii=False, allow_nan=False).encode())
             self.send_response(status)
+            if status == 204 and getattr(connector, "team_home", None) is not None:
+                self.send_header("X-Tuna-Workspace", "workflow")
             if self.headers.get("Origin") == origin:
                 self.send_header("Access-Control-Allow-Origin", origin)
                 self.send_header("Vary", "Origin")
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                methods = "GET, OPTIONS" if read_routes else "GET, POST, OPTIONS"
+                if self.path.split("?")[0] in write_routes:
+                    methods = "POST, OPTIONS"
+                self.send_header("Access-Control-Allow-Methods", methods)
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, X-API-KEY, Accept")
                 self.send_header("Access-Control-Allow-Private-Network", "true")
             self.send_header("Content-Type", ("text/html" if html else "application/json") + "; charset=utf-8")
@@ -222,12 +236,15 @@ def make_server(connector, port, *, keys, origin):
             self.end_headers()
             self.wfile.write(body)
 
-        def _reject_upload(self, length):
+        def _reject(self, status, message):
             self.close_connection = True
-            self._send(413, {"error": "Expected a JSON body up to 128 KiB"})
+            self._send(status, {"error": message})
+            if self.command != "POST":
+                return
             # Unread upload bytes can reset the socket on Windows before the client
-            # receives the 413. Bound both the number of reads and the wait per read.
-            with suppress(OSError):
+            # receives the rejection. Bound the reads and never process the body.
+            with suppress(OSError, ValueError):
+                length = int(self.headers.get("Content-Length", 0))
                 self.connection.settimeout(0.1)
                 for _ in range(4):
                     if length <= 0:
@@ -242,8 +259,11 @@ def make_server(connector, port, *, keys, origin):
             hosts = {"localhost", "127.0.0.1", "host.docker.internal"}
             if (self.headers.get("Host") not in {f"{host}:{self.server.server_port}" for host in hosts}
                     or self.headers.get("Origin") not in (None, origin)):
-                return self._send(403, {"error": "Workspace origin or host not allowed"})
+                return self._reject(403, "Workspace origin or host not allowed")
             if self.command == "OPTIONS":
+                if read_routes:
+                    route = self.path.split("?")[0]
+                    return self._send(204 if route in read_routes or route in write_routes else 404, {})
                 routes = {"/", "/widgets.json", "/apps.json", "/agents.json", "/tuna-farm/notes",
                           *("/finos/" + slug for slug in connector.columns),
                           *("/tuna-farm/" + slug for slug in WIDGET_IDS)}
@@ -253,27 +273,38 @@ def make_server(connector, port, *, keys, origin):
                 valid = self.path.split("?")[0] in routes or self.path.startswith("/tuna-farm/notes/")
                 return self._send(204 if valid else 404, {})
             owner = _DEMO_OWNER if connector.demo else None
+            reader = False
             if not connector.demo:
                 key = self.headers.get("X-API-KEY", "").encode()
+                reader = reader_key is not None and secrets.compare_digest(key, reader_key.encode())
                 owner = next((user for user, expected in keys.items()
                               if secrets.compare_digest(key, expected.encode())), None)
-            if not owner:
-                return self._send(401, {"error": "Manager key required"})
+            if not owner and not reader:
+                return self._reject(401, "Manager key required")
+            if reader and self.command != "GET":
+                return self._reject(403, "Read-only source key")
+            if read_routes and self.command != "GET" and self.path not in write_routes:
+                return self._reject(405, "Read-only endpoint")
             try:
                 path = urlsplit(self.path)
                 if self.command == "GET":
+                    if reader and path.path not in reader_routes:
+                        return self._reject(403, "Read-only source key")
                     params = parse_qsl(path.query, max_num_fields=32)
                     if len(dict(params)) != len(params):
                         raise ValueError("Duplicate query field")
                     response = connector.get(path.path, dict(params))
-                elif (path.path == "/tuna-farm/notes" or path.path.startswith("/tuna-farm/notes/") or
-                      (connector.columns and path.path.startswith("/tuna-farm/research/"))) and not path.query:
+                elif (path.path in write_routes or path.path == "/tuna-farm/notes"
+                      or path.path.startswith("/tuna-farm/notes/")
+                      or (connector.columns and path.path.startswith("/tuna-farm/research/"))) and not path.query:
                     if self.headers.get_content_type() != "application/json":
-                        return self._send(415, {"error": "Use application/json"})
+                        return self._reject(415, "Use application/json")
                     length = int(self.headers.get("Content-Length", 0))
                     if not 0 < length <= 128 * 1024 or "Transfer-Encoding" in self.headers:
-                        return self._reject_upload(length)
+                        return self._reject(413, "Expected a JSON body up to 128 KiB")
                     data = load(self.rfile.read(length).decode("utf-8"))
+                    if path.path in write_routes:
+                        return self._send(200, connector.submit(owner, path.path, data))
                     if path.path.startswith("/tuna-farm/research/"):
                         slug = path.path.removeprefix("/tuna-farm/research/")
                         return self._send(200, lab_widgets.submit(connector, slug, owner, data))
@@ -283,7 +314,7 @@ def make_server(connector, port, *, keys, origin):
                             raise ValueError("ETF 필터가 변경되었습니다.")
                     response = connector.submit(owner, data)
                 else:
-                    raise LookupError
+                    return self._reject(404, "Unknown endpoint")
                 self._send(200, response)
             except (UnicodeError, RecursionError, json.JSONDecodeError):
                 self._send(400, {"error": "Invalid JSON or UTF-8"})
@@ -292,6 +323,8 @@ def make_server(connector, port, *, keys, origin):
             except LookupError:
                 self._send(404, {"error": "Unknown endpoint"})
             except (OSError, sqlite3.Error):
+                if read_routes:
+                    return self._send(503, {"error": "History unavailable. Check the local audit and SQLite release."})
                 self._send(503, {"error": "기록 DB와 세션 파일 접근을 확인하세요."})
 
         do_GET = do_POST = do_OPTIONS = _handle

@@ -114,6 +114,36 @@ class TradingR1SessionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_note(self.root, "picked", "t1")
 
+    def test_reject_clarification_and_accept_the_following_seven_field_draft(self):
+        question = "어느 실행의 근거 ID를 사용해야 하나요?"
+        clarification = dict(self.end["data"], messages=[{"role": "assistant", "content": question}],
+                             trajectory={"text": question, "termination": "answer"})
+        self.write([
+            self.events[0],
+            dict(self.events[1], data={"text": "운용 메모를 작성해 주세요."}),
+            dict(self.end, data=clarification),
+            *(dict(event, turn="t2") for event in self.events[1:]),
+        ])
+        with self.assertRaises(ValueError):
+            read_note(self.root, "picked", "t1")
+        draft = read_note(self.root, "picked", "t2")
+        self.assertEqual(set(draft), {"fund_id", "run_id", "finding", "hypothesis", "counterargument",
+                                      "next_check", "source_refs"})
+        self.assertEqual(draft, self.answer)
+
+    def test_incomplete_drafts_cannot_borrow_missing_fields_from_messages(self):
+        for field in self.answer:
+            for missing in (True, False):
+                draft = self.answer.copy()
+                if missing:
+                    del draft[field]
+                else:
+                    draft[field] = [" "] if field == "source_refs" else " "
+                self.end["data"]["trajectory"]["text"] = json.dumps(draft, ensure_ascii=False)
+                self.write(self.events)
+                with self.subTest(field=field, missing=missing), self.assertRaises(ValueError):
+                    read_note(self.root, "picked", "t1")
+
     def test_invalid_paths_and_oversized_inputs(self):
         self.write(self.events)
         for path in ("", "..", "../picked", "picked.jsonl", "A", "a" * 65, "nul", "prn.test"):

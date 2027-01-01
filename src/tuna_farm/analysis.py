@@ -8,6 +8,7 @@ from itertools import pairwise
 from statistics import stdev
 
 from . import __version__
+from ._inputs import json_field, json_object
 from .attribution import attribute
 from .etf import analyze_etf
 from .execution import evaluate_execution
@@ -136,7 +137,7 @@ def _index(data, as_of, announcement, effective):
 
 
 def _context(data):
-    ctx = dict(data["context"])
+    ctx = dict(json_field(data, "context", dict, "expected a case with context"))
     ctx.setdefault("phase", "monitor")
     # v0.1 event files only described index mandates.
     if ctx["phase"] != "monitor" and not {"portfolio", "etf", "attribution"}.intersection(data):
@@ -195,8 +196,7 @@ def _compare_attribution(output, tracking):
 
 
 def analyze(data):
-    if not isinstance(data, dict) or not isinstance(data.get("context"), dict):
-        raise ValueError("expected a case with context")
+    data = json_object(data, "expected a case with context")
     ctx = _context(data)
     cutoff = instant(ctx["as_of"])
     digest = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False,
@@ -215,10 +215,8 @@ def analyze(data):
     for name, calculate in modules.items():
         if name not in data:
             continue
-        section = data[name]
         try:
-            if not isinstance(section, dict):
-                raise ValueError("expected object")
+            section = json_object(data[name])
             if name == "index" and ctx["phase"] == "monitor":
                 raise ValueError("index version comparison needs announcement and effective dates")
             if name != "index" and section["currency"] != ctx["currency"]:

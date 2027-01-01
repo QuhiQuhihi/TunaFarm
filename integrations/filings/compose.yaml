@@ -1,0 +1,66 @@
+name: tuna-farm-filings
+services:
+  ledger:
+    image: postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    environment:
+      POSTGRES_USER: filings
+      POSTGRES_DB: research
+      POSTGRES_PASSWORD_FILE: /run/secrets/ledger_password
+    secrets: [ledger_password]
+    volumes:
+      - ledger:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "filings", "-d", "research"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+  search:
+    build:
+      context: .
+      dockerfile: Search.Dockerfile
+    image: tuna-farm-nori:3.6.0
+    environment:
+      discovery.type: single-node
+      search.insights.top_queries.cpu.enabled: "false"
+      search.insights.top_queries.latency.enabled: "false"
+      search.insights.top_queries.memory.enabled: "false"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms1024m -Xmx1024m"
+    volumes:
+      - index:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=3s"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  tool:
+    profiles: [cli]
+    build:
+      context: .
+      dockerfile: Tool.Dockerfile
+    image: tuna-farm-filings-tool:1
+    secrets: [ledger_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${FILINGS_HOME:?set FILINGS_HOME}/input:/input:ro
+      - ${FILINGS_HOME}/kr:/kr:ro
+      - ${FILINGS_HOME}/us:/us:ro
+      - ./engine.py:/app/engine.py:ro
+      - ./market_db.py:/app/market_db.py:ro
+      - ./market.sql:/app/market.sql:ro
+      - ./evidence_db.py:/app/evidence_db.py:ro
+      - ./standalone_db.py:/app/standalone_db.py:ro
+      - ./evidence.sql:/app/evidence.sql:ro
+      - ./schema.sql:/app/schema.sql:ro
+networks:
+  default:
+    internal: true
+secrets:
+  ledger_password:
+    file: ${FILINGS_HOME}/ledger.key
+volumes:
+  ledger:
+  index:

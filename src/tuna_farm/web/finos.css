@@ -1,0 +1,116 @@
+/* FINOS Workspace v0.1.0-alpha.1. HTML widgets receive the mode, not the
+   parent's custom properties or web fonts. Keep the frame self-contained. */
+.tf {
+    --bg: #0b2432;
+    --panel: #123244;
+    --line: #1a4154;
+    --track: #355867;
+    --hint: #0e2b3a;
+    --ink: #e7f2f8;
+    --quiet: #b7cdd8;
+    --blue: #00b5e2;
+    --accent: #59cf6d;
+    --warn: #f18a1a;
+    --hold: #ffc5c5;
+    --gutter: clamp(8px, 1.5vw, 16px);
+    --value-size: clamp(16px, 2vw, 20px);
+    font: 14px/1.5 Montserrat, "Segoe UI", "Malgun Gothic", sans-serif;
+    font-variant-numeric: tabular-nums;
+    padding: 12px var(--gutter);
+}
+.tf.light {
+    --bg: #fff;
+    --panel: #e7f2f8;
+    --line: #d6e6f0;
+    --track: #b7cdd8;
+    --hint: #f4f9fc;
+    --ink: #1a3248;
+    --quiet: #3e5c74;
+    --blue: #005e8a;
+    --accent: #15803d;
+    --warn: #914d04;
+    --hold: #b91c1c;
+}
+/* Let the workspace frame and its scrollbars follow the same theme. */
+html:has(.tf) { color-scheme: dark; scrollbar-color: #375c6c #1f4a60 }
+html:has(.tf.light) { color-scheme: light; scrollbar-color: #b7cdd8 #e7f2f8 }
+body { background: #0b2432 }
+main.tf { max-width: none }
+.tf .titleline { gap: 8px 16px; padding-bottom: 8px }
+.tf .titleline + p { margin-top: 8px }
+.tf h1 { font-size: 16px; line-height: 1.5; font-weight: 600; letter-spacing: normal }
+.tf h2, .tf h3, main.tf :is(.origin, .card > header, .themebox) h3,
+main.tf .issuers .focus h2, main.tf .lab .rowtitle, main.tf .lab .insight strong {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: normal;
+}
+.tf :is(small, .muted, .info, .foot, .caption, .kicker) { font-size: 12px }
+.tf .kicker { margin-bottom: 2px; letter-spacing: normal; color: var(--quiet); font-weight: 500 }
+.tf .section-head { margin: 16px 0 6px; gap: 4px 12px }
+.tf .section-head:first-child { margin-top: 0 }
+.tf .foot { margin-top: 12px; padding-top: 8px }
+.tf .tag { white-space: normal; font-weight: 600 }
+.tf .ref-id, main.tf .case-code, main.tf .origin code, main.tf .noteid { color: var(--blue) }
+main.tf .case-code { white-space: normal }
+main.tf .origin .flag { color: var(--quiet) }
+
+/* Metrics, research cards and nested evidence share the widget's grid. */
+.tf .metrics { padding: 12px 0 }
+.tf .metric { min-width: 0; padding-inline: var(--gutter) }
+.tf .metric:first-child { padding-left: 0 }
+main.tf .metric strong, main.tf .lab .numbers strong, main.tf .reading strong,
+main.tf .issuers .stat b {
+    font-size: var(--value-size);
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: normal;
+    margin-block: 2px;
+}
+.tf .duo, main.tf .intake { gap: 8px }
+.tf .duo { margin-top: 12px }
+main.tf :is(.panel, .origin, .reading, .themebox, .lab .numbers > div) {
+    min-width: 0;
+    border-radius: 4px;
+    padding: 10px 12px;
+    background: var(--bg);
+}
+main.tf .themebox { padding: 0; border: 0 }
+main.tf .card, main.tf .lab .tally span, main.tf .issuers .stat { border-radius: 4px }
+main.tf .card > header { padding: 8px 12px; border-radius: 4px 4px 0 0 }
+main.tf .inside { padding: 0 12px }
+main.tf .origin { gap: 4px }
+main.tf .origin details.evidence { margin: 0; border: 0 }
+.tf .rule { padding-block: 5px }
+main.tf .notice, main.tf .lab .insight {
+    padding: 8px 12px;
+    margin: 8px 0 0;
+    background: var(--hint);
+    border-left-width: 2px;
+    line-height: 1.5;
+}
+.tf .empty { padding: 16px; margin-top: 8px; background: var(--hint); border-radius: 4px }
+
+/* Keep wide tables scrollable inside the widget, including by keyboard. */
+.tf .scroll { min-width: 0; scrollbar-width: thin }
+.tf table { font-size: 13px; line-height: 1.45 }
+.tf td, .tf th { padding: 6px 8px }
+.tf th { color: var(--ink); font-size: 12px; font-weight: 600 }
+.tf .narrative { min-width: 16em; white-space: normal; text-align: left }
+.tf tbody tr:is(:hover, :focus-within) td { background: var(--hint) }
+.tf .chart text { font-family: inherit; font-size: 12px }
+.tf details.evidence { margin-top: 8px }
+.tf details.evidence > summary { padding: 8px 4px; font-size: 14px; min-height: 36px; gap: 8px }
+.tf details.evidence > summary:is(:hover, :focus-visible) { background: var(--hint); color: var(--blue) }
+.tf details.evidence > summary::after { border-color: currentColor }
+.tf details.evidence[open] { padding-bottom: 8px }
+.tf .panel > details.evidence:last-child:not([open]) { margin-bottom: -6px }
+.tf a:hover { text-decoration-thickness: 2px }
+@media (max-width: 675px) {
+    .tf .metrics { gap: 10px 0 }
+    .tf .metric:nth-child(odd) { padding-left: 0 }
+    .tf .titleline aside { text-align: left }
+    .tf .titleline > *, .tf .section-head > * { min-width: 0 }
+    main.tf .lab .decide { flex-wrap: wrap }
+}

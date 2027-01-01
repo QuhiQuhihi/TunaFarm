@@ -1,0 +1,64 @@
+/* Shared selectors, local record actions and the script-free report surface. */
+.work-head,.work-head h1,.work-date,.work-actions,.work-switch,#workFilters,#workFilters>div,
+#workFilters details>div { display:flex; align-items:center; gap:10px; }
+.work-head { padding:19px 0 8px; flex-wrap:wrap; }
+.work-head h1 { font-size:20px; margin-right:8px; white-space:nowrap; }
+.work-head h1 svg,.work-help .link { color:var(--mint); }
+.work-head select { max-width:min(100%,380px); text-overflow:ellipsis; }
+.work-date { gap:6px; font-size:13px; color:var(--muted); white-space:nowrap; }
+.work-actions { margin-left:auto; gap:7px; flex-wrap:wrap; }
+.work button:disabled { color:var(--muted); background:var(--surface); cursor:default; filter:none; }
+.work-switch { overflow-x:auto; gap:6px; margin-bottom:15px; padding:1px; }
+.work-switch button { padding:7px 13px; border-radius:7px; color:var(--secondary); font-size:13px; }
+.work-switch button:hover { background:var(--surface); }
+.work-switch button[aria-pressed=true] { background:var(--mint-bg); color:var(--mint); }
+.work-help { margin:0 0 16px; font-size:13px; }
+.work-help .link { margin-left:8px; }
+.work-field { min-width:0; display:flex; flex-direction:column; gap:6px; font-size:13px; }
+.work-field>span { color:var(--secondary); font-weight:600; }
+.work-field :is(input,textarea,select) { color:var(--fg); background:var(--surface); font:inherit;
+  border:1px solid var(--border); border-radius:7px; padding:6px 10px; width:100%; }
+.work-field textarea { min-height:78px; resize:vertical; }
+.work-field :is(input,textarea,select):focus { border-color:var(--mint); outline:1px solid var(--mint); outline-offset:0; }
+.work-field small { font-size:12px; }
+#workFilters { align-items:end; flex-wrap:wrap; margin:0 0 16px; gap:12px; }
+#workFilters .work-field { min-width:112px; max-width:245px; }
+#workFilters .work-field:has(input) { flex:1 1 155px; max-width:300px; }
+#workFilters .work-field>span { font-size:12px; color:var(--muted); }
+#workFilters>div { height:36px; gap:14px; font-size:13px; }
+#workFilters .pending:not(:empty) { color:var(--warn); font-size:13px; }
+#workFilters summary { cursor:pointer; font-size:13px; color:var(--secondary); line-height:36px; }
+#workFilters details[open] { order:1; width:100%; }
+#workFilters details>div { flex-wrap:wrap; padding:12px; background:var(--panel); border-radius:9px; }
+.work-wait { padding:48px 0; text-align:center; color:var(--muted); }
+.work-wait::before { content:""; display:inline-block; width:13px; height:13px; vertical-align:middle;
+  margin-right:9px; border:2px solid var(--border); border-top-color:var(--mint); border-radius:50%; animation:spin .85s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+#workResult iframe { display:block; width:100%; height:max(440px,calc(100dvh - var(--top) - 174px)); background:var(--panel);
+  border:1px solid var(--line); border-radius:13px; }
+.work:has(#workFilters) #workResult iframe { height:max(420px,calc(100dvh - var(--top) - 246px)); }
+.work:has(.work-switch) #workResult iframe { height:max(420px,calc(100dvh - var(--top) - 224px)); }
+.work:has(.work-switch):has(#workFilters) #workResult iframe { height:max(420px,calc(100dvh - var(--top) - 296px)); }
+.receipt { background:var(--mint-bg); color:var(--mint); border-radius:8px; padding:12px 15px;
+  font-size:13px; margin:0 0 15px; overflow-wrap:anywhere; }
+@media (max-width:930px) {
+  .work-head select { max-width:min(100%,300px); }
+  .work-head h1 { font-size:17px; }
+  .work-head h1 svg { display:none; }
+}
+@media (max-width:760px) {
+  :root { --top:94px; }
+  .global { padding-bottom:40px; }
+  #globalNav { display:flex; position:absolute; bottom:0; inset-inline:0; height:40px; gap:0; margin:0; justify-content:space-evenly; }
+  #globalNav button { font-size:13px; }
+  .work-head { gap:8px; padding:12px 0 7px; }
+  .work-head h1 { display:none; }
+  .work-head select { font-size:13px; padding:0 5px; max-width:100%; }
+  .work-actions { margin-left:auto; }
+  .work-switch button { font-size:12px; padding:7px 10px; }
+  #workFilters,#workFilters details>div { gap:9px; }
+  #workFilters .work-field { flex:1 1 135px; max-width:100%; }
+  #workFilters .pending { flex-basis:100%; }
+  #workFilters .pending:empty { display:none; }
+
+}

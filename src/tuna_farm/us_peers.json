@@ -1,0 +1,122 @@
+{
+  "469150": {
+    "code": "DRAM",
+    "mic": "BATS",
+    "name": "라운드힐 메모리 ETF (Roundhill Memory ETF)",
+    "style": "액티브",
+    "method": "고대역폭 메모리(HBM)와 저장장치 등 메모리 제품에서 매출이나 이익의 절반 이상을 내는 기업에 투자한다.",
+    "fee_pct": 0.65,
+    "fee_label": "총비용률",
+    "as_of": "2026-06-05",
+    "url": "https://www.roundhillinvestments.com/assets/pdfs/dram_summary_prospectus.pdf",
+    "fit": "HBM 관련주를 고르는 기준이 다르다. ACE는 한국 대표 3사에 집중하고, 라운드힐은 세계 메모리·저장장치 기업까지 담는다."
+  },
+  "446770": {
+    "code": "SMH",
+    "mic": "XNAS",
+    "name": "반에크 반도체 ETF (VanEck Semiconductor ETF)",
+    "style": "패시브",
+    "method": "반도체 제조와 장비 기업으로 구성한 MVIS US Listed Semiconductor 25 지수를 추종한다.",
+    "fee_pct": 0.35,
+    "fee_label": "총비용률",
+    "as_of": "2026-11-30",
+    "url": "https://www.vaneck.com/us/en/investments/semiconductor-etf-smh-fact-sheet.pdf",
+    "fit": "반도체 산업 내 분산 방식을 비교할 수 있다. ACE는 한국과 미국 상장사 중 10개 종목을 담고, 반에크는 미국 상장사로 범위를 정한다."
+  },
+  "0279G0": {
+    "code": "MAGS",
+    "mic": "BATS",
+    "name": "라운드힐 매그니피센트 세븐 ETF (Roundhill Magnificent Seven ETF)",
+    "style": "액티브",
+    "method": "미국 대형 기술주 7사의 투자 비중을 분기마다 동일하게 맞춘다. 스왑과 선도계약도 활용한다.",
+    "fee_pct": 0.3,
+    "fee_label": "총비용률",
+    "as_of": "2026-04-30",
+    "url": "https://www.roundhillinvestments.com/assets/pdfs/mags_summary_prospectus.pdf",
+    "fit": "미국 기술주 집중 전략의 비교 사례다. ACE는 AI 모델과 인프라 연관성을 따지고, 라운드힐은 지정한 7개 기업에 균등 배분한다."
+  },
+  "0252V0": {
+    "code": "SOXX",
+    "mic": "XNAS",
+    "name": "아이셰어즈 반도체 ETF (iShares Semiconductor ETF)",
+    "style": "패시브",
+    "method": "반도체와 장비 기업을 포괄하는 NYSE Semiconductor 지수를 추종한다.",
+    "fee_pct": 0.33,
+    "fee_label": "총비용률",
+    "as_of": "2026-09-30",
+    "url": "https://www.ishares.com/us/literature/fact-sheet/soxx-ishares-semiconductor-etf-fund-fact-sheet-en-us.pdf",
+    "fit": "CPU 관련 상위 3사에 집중하는 ACE와 반도체 업종 전반을 비교한다. 두 상품의 차이에는 CPU 이외의 사업 노출도 반영된다."
+  },
+  "483340": {
+    "code": "SKYY",
+    "mic": "XNAS",
+    "name": "퍼스트 트러스트 클라우드 컴퓨팅 ETF (First Trust Cloud Computing ETF)",
+    "style": "패시브",
+    "method": "클라우드 인프라·플랫폼·소프트웨어 사업을 점수화해 비중을 정하는 ISE CTA Cloud Computing 지수를 추종한다.",
+    "fee_pct": 0.6,
+    "fee_label": "총비용률",
+    "as_of": "2026-02-02",
+    "url": "https://www.ftportfolios.com/retail/etf/etfsummary.aspx?Ticker=SKYY",
+    "fit": "클라우드 산업의 공통 요인을 비교하기에 적합하다. ACE는 구글과 협력 기업을 중심으로 투자하고, 퍼스트 트러스트는 업종 내 사업별 점수를 따른다."
+  },
+  "483320": {
+    "code": "SEMI",
+    "mic": "ARCX",
+    "name": "컬럼비아 셀렉트 테크놀로지 ETF (Columbia Select Technology ETF)",
+    "style": "액티브",
+    "method": "세계 기술 기업의 성장 전망과 기업가치를 평가한다. 30~50개 종목을 고르고 투자 확신이 클수록 높은 비중을 준다.",
+    "fee_pct": 0.75,
+    "fee_label": "총비용률",
+    "as_of": "2026-09-30",
+    "url": "https://www.columbiathreadneedleus.com/binaries/content/assets/cti/public/columbia_select_technology_fs.pdf",
+    "fit": "두 상품 모두 엔비디아에 투자한다. 컬럼비아는 기술 산업 전반에서 종목을 고른다. 2025년 2월 28일 이전에는 다른 전략을 썼다."
+  },
+  "483330": {
+    "code": "CHAT",
+    "mic": "ARCX",
+    "name": "라운드힐 생성형 AI·기술 ETF (Roundhill Generative AI & Technology ETF)",
+    "style": "액티브",
+    "method": "세계 상장사 중 생성형 AI와 관련된 기업을 선별한다. 실적 발표 내용과 매출·이익·연구개발비 전망을 평가한다.",
+    "fee_pct": 0.75,
+    "fee_label": "총비용률",
+    "as_of": "2026-08-27",
+    "url": "https://www.roundhillinvestments.com/assets/pdfs/chat_summary_prospectus.pdf",
+    "fit": "생성형 AI라는 주제가 같다. ACE는 마이크로소프트의 가치사슬을 중심에 두고, 라운드힐은 여러 기업의 AI 관련 사업 비중을 평가한다."
+  },
+  "0127P0": {
+    "code": "CGGR",
+    "mic": "ARCX",
+    "name": "캐피털 그룹 성장주 ETF (Capital Group Growth ETF)",
+    "style": "액티브",
+    "method": "매출과 현금흐름 전망 등을 바탕으로 성장 기회를 평가한다. 통상 자산의 80% 이상을 성장 자산에 투자한다.",
+    "fee_pct": 0.39,
+    "fee_label": "총비용률",
+    "as_of": "2026-08-01",
+    "url": "https://www.sec.gov/Archives/edgar/data/1869991/000005193126000746/cggr497k.htm",
+    "fit": "미국 성장주를 선별하는 운용 방식을 비교한다. ACE의 비교지수는 미국 대형 성장주다. 캐피털 그룹은 미국 밖에도 자산의 25%까지 투자할 수 있다."
+  },
+  "494330": {
+    "code": "SYLD",
+    "mic": "BATS",
+    "name": "캠브리아 주주환원 ETF (Cambria Shareholder Yield ETF)",
+    "style": "액티브",
+    "method": "배당과 자사주 순매입을 합산해 순위를 매긴 뒤 가치와 재무 건전성을 고려해 약 100개사를 고른다.",
+    "fee_pct": 0.59,
+    "fee_label": "총비용률",
+    "as_of": "2026-09-30",
+    "url": "https://www.cambriafunds.com/assets/docs/syld-factsheet.pdf",
+    "fit": "주주환원 전략을 비교한다. ACE는 국내 기업의 구조 개선 가능성에 주목하고, 캠브리아는 이미 이뤄진 환원을 수치로 평가한다."
+  },
+  "0221Z0": {
+    "code": "XBI",
+    "mic": "ARCX",
+    "name": "스테이트 스트리트 SPDR S&P 바이오테크 ETF (State Street SPDR S&P Biotech ETF)",
+    "style": "패시브",
+    "method": "미국 바이오 기업에 수정 동일가중 방식을 적용한 S&P Biotechnology Select Industry 지수를 추종한다.",
+    "fee_pct": 0.35,
+    "fee_label": "총비용률",
+    "as_of": "2026-09-30",
+    "url": "https://www.ssga.com/library-content/products/factsheets/etfs/us/factsheet-us-en-xbi.pdf",
+    "fit": "바이오 업종 내 분산 방식을 비교한다. ACE는 코스닥 종목을 직접 고른다. 두 상품은 투자 국가와 운용 방식이 모두 달라 종목 선택 효과만 분리할 수 없다."
+  }
+}
