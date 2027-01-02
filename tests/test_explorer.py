@@ -1,5 +1,6 @@
 """Explorer uses the public snapshot with a local, session-bound workspace."""
 
+import errno
 import json
 import os
 import subprocess
@@ -47,12 +48,25 @@ class ExplorerTests(TestCase):
             explorer.main()
             build.assert_not_called()
             launch.assert_called_once()
+            self.assertEqual(make.call_args.kwargs, {"port": 7808})
             html, factory = make.call_args.args
             self.assertIn('"funds":[]', html)
             catalog = factory().handle({"op": "catalog"})
             self.assertEqual(catalog["owner"], "writer")
             self.assertNotIn("funds", catalog)
             self.assertIn("inbox", [tab["id"] for tab in catalog["tabs"]])
+
+    def test_fixed_port_failure_never_opens_a_different_server(self):
+        page = Path(self.enterContext(TemporaryDirectory())) / "index.html"
+        for error, message in ((errno.EADDRINUSE, "7808.*기존 탭"), (errno.EACCES, "127.0.0.1:7808.*설정")):
+            with (self.subTest(error=error), patch.object(explorer, "_owner", return_value="writer"),
+                  patch.object(explorer.explorer_server, "make_server", side_effect=OSError(error, "bind")) as make,
+                  patch.object(explorer, "open_page") as open_page):
+                with self.assertRaisesRegex(SystemExit, message):
+                    explorer.launch(page)
+                make.assert_called_once()
+                self.assertEqual(make.call_args.kwargs, {"port": 7808})
+                open_page.assert_not_called()
 
     def test_launcher_does_not_register_managed_cases_or_depend_on_replay(self):
         root = Path(self.enterContext(TemporaryDirectory()))

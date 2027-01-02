@@ -1,6 +1,7 @@
 """Export a public ETF snapshot or launch Explorer with the local research workspace."""
 
 import argparse
+import errno
 import getpass
 import json
 import os
@@ -23,6 +24,7 @@ from . import (
 
 WEB = Path(__file__).parent / "web" / "explorer"
 OUTPUT = Path("runs/explorer/index.html")
+EXPLORER_PORT = 7808
 
 
 class RefreshUnavailable(ValueError):
@@ -129,14 +131,20 @@ def launch(page):
     def workspace():
         return local_workspace(owner)
 
-    # Keep a stable browser origin for public favorites when possible.
+    # A second launcher must not change the browser origin or take over a session.
+    address = f"http://127.0.0.1:{EXPLORER_PORT}/"
     try:
-        server = explorer_server.make_server(html, workspace, port=7808)
-    except OSError:
-        server = explorer_server.make_server(html, workspace)
+        server = explorer_server.make_server(html, workspace, port=EXPLORER_PORT)
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048:
+            raise SystemExit(
+                f"{EXPLORER_PORT} 포트를 이미 사용 중입니다. Explorer가 실행 중이면 기존 탭을 사용하세요. "
+                "다시 열려면 작업을 저장하고 기존 Explorer 실행 창에서 Ctrl+C를 누른 뒤 재실행하세요."
+            ) from None
+        raise SystemExit(f"Explorer를 {address}에서 시작할 수 없습니다. 로컬 포트 설정을 확인하세요.") from None
     with server:
         open_page(server.url)
-        print("Explorer 실행 중입니다. 이 창을 닫거나 Ctrl+C를 누르면 로컬 연결이 종료됩니다.", flush=True)
+        print(f"Explorer 실행 중 {address}  이 창을 닫거나 Ctrl+C를 누르면 로컬 연결이 종료됩니다.", flush=True)
         try:
             server.serve_until_idle(8 * 3600)
         except KeyboardInterrupt:
