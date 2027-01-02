@@ -73,6 +73,8 @@ class AsiaSeriesTests(unittest.TestCase):
 
 @unittest.skipIf(np is None, "NumPy is required for stock SVD")
 class RegionalSVDTests(unittest.TestCase):
+    windows = (21, 40, 63, 120, 126, 252, 504)
+
     def setUp(self):
         root = Path(self.enterContext(TemporaryDirectory()))
         self.desk = workflow_workspace.WorkflowDesk(None, root / "pilot", root / "team")
@@ -107,7 +109,7 @@ class RegionalSVDTests(unittest.TestCase):
 
     def test_common_calendars_and_original_symbols(self):
         for seeds in (self.symbols[:3], self.symbols[3:], self.foundry):
-            for window in (252, 504):
+            for window in self.windows:
                 p = self.params(seeds, window)
                 result = self.handle(dict(op="neighbors", **p))
                 cross = seeds == self.foundry
@@ -118,6 +120,27 @@ class RegionalSVDTests(unittest.TestCase):
                 self.assertEqual(result["tracking_error"], 0)
         self.assertEqual(theme_markets.for_seeds(["0001A0"]), "kr")
         self.assertEqual(theme_markets.for_seeds(["AAPL", "NVDA", "MSFT"]), "us")
+
+    def test_windows_count_common_closes_and_preserve_krw_replay(self):
+        # Day 100 is missing from the foreign feed. Use the shared calendar.
+        common = [d for d in self.days[:-1] if d != self.days[100]]
+        for window in self.windows:
+            with self.subTest(window=window):
+                p = self.params(self.foundry, window)
+                p["as_of"] = common[window]
+                p["symbols"] = self.symbols[:3]
+                with self.assertRaisesRegex(ValueError, f"공통 종가 {window + 1}개"):
+                    self.handle(dict(p, op="neighbors", as_of=common[window-1]))
+                preview = self.handle(dict(op="neighbors", **p))
+                self.assertEqual(preview["start"], common[0])
+                values = dict(p, title=f"가상 연구 {window}", idea_id="", version="", investor_value="",
+                              source_ref="", weighting="equal")
+                result = self.handle(dict(op="save_basket", values=values, confirm=True))
+                basket = development_workspace._ideas(self.desk)[result["idea_id"]][1]["basket"]
+                replay = theme_backtest.analyze(basket)
+                self.assertEqual(replay["currency"], "KRW")
+                self.assertEqual(replay["growth"]["dates"], common[:window+1])
+                self.assertAlmostEqual(replay["metrics"]["basket"]["tracking_error"], preview["tracking_error"])
 
     def test_reject_mixed_markets_missing_close_short_window_or_stale_version(self):
         with self.assertRaises(ValueError):

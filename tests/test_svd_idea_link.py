@@ -125,6 +125,17 @@ class SvdIdeaLinkTests(TestCase):
         self.assertEqual(overview["ideas"][0]["basket"], proposal["basket"])
         self.assertEqual(overview["demos"], explorer_ideas.demo_choices(self.desk))
 
+    def test_six_month_revision_preserves_the_original_120_session_basket(self):
+        original = self.save(window=120, start="2025-07-14")
+        choice, = explorer_ideas.demo_choices(self.desk)["cyber"]
+        revised = self.save(choice=choice, window=126, start="2025-07-03")
+        key = original["idea_id"]
+        self.assertEqual((revised["idea_id"], revised["version"]), (key, 2))
+        for version, window, label in (("1", 120, "6개월 (기존)"), ("2", 126, "6개월")):
+            proposal = explorer_ideas.project(self.desk, "inbox", {"idea_id": key, "version": version})["selected"]
+            self.assertEqual(proposal["basket"]["period"], label)
+            self.assertEqual(timing_basket.read_basket(self.desk, key, version, "")["theme_basket"]["window"], window)
+
     def test_new_quarterly_attachment_keeps_the_daily_version_and_analyst_rules(self):
         key = self.save(**self.weighted())["idea_id"]
         before = development_workspace._ideas(self.desk)[key][1]
@@ -237,7 +248,7 @@ class SvdIdeaLinkTests(TestCase):
     def test_only_recognized_methods_and_valid_diagnostics_can_be_persisted(self):
         for change in (dict(seeds=["X", "Y"]), dict(seeds=list("ABCDEF")), dict(seeds=["A", "B", "B"]),
                        dict(seeds=["A", "", "B"]), dict(seeds=["A", "B", 1]), dict(method="unknown"),
-                       dict(window=126), dict(start="2026-01-02"), dict(market_corr=1.01),
+                       dict(window=127), dict(start="2026-01-02"), dict(market_corr=1.01),
                        dict(market_corr=-.1), dict(market_corr=float("nan")), dict(tracking_error=float("inf")),
                        dict(tracking_error=-.1), dict(eligible=0), dict(eligible=True), dict(weights=[.5, .5])):
             with self.subTest(change=change), self.assertRaises(ValueError):

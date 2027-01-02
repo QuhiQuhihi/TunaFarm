@@ -40,7 +40,7 @@ def _summary(key, versions, row):
         "versions": [_pick(v, *_STAMP) for v in reversed(versions.values())],
     }
     if basket := row.get("basket"):
-        summary["basket"] = {"as_of": basket["as_of"], "period": periods.LABELS[basket["window"]],
+        summary["basket"] = {"as_of": basket["as_of"], "period": periods.basket_label(basket["window"]),
                              "members": [_pick(m, "symbol", "name") for m in basket["members"]]}
         if "atlas_origin" in basket:
             summary["basket"]["atlas_origin"] = basket["atlas_origin"]

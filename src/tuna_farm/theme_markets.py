@@ -3,7 +3,13 @@ import re
 import sqlite3
 from functools import lru_cache
 
-from . import theme_asia, timing_data
+from . import periods, theme_asia, timing_data
+
+
+def history_hint(window):
+    if window > min(periods.THEME_WINDOWS):
+        return " 시세 기간이 짧은 종목은 관측 기간을 줄여 다시 조회하세요."
+    return ""
 
 
 def for_seeds(seeds):
@@ -67,7 +73,7 @@ def sample(panel, as_of, window):
         raise ValueError("해당 기준일의 공통 종가와 환율을 확인하세요.")
     end = days.index(as_of) + 1
     if end <= window:
-        raise ValueError(f"기준일까지 공통 종가 {window + 1}개가 필요합니다.")
+        raise ValueError(f"기준일까지 공통 종가 {window + 1}개가 필요합니다." + history_hint(window))
     days = tuple(days[end-window-1:end])
     pairs = panel["pairs"]
     return days, tuple(pairs[day] for day in days) if pairs else ()

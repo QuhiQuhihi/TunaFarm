@@ -291,7 +291,7 @@ def _basket_info(b):
     body = f'<p>{_e(", ".join(names))}</p>'
     if b.get("rebalance") in ("daily", "quarterly"):
         seeds = ", ".join(members.get(s, s) for s in saved["seeds"])
-        window = periods.LABELS[saved["window"]]
+        window = periods.basket_label(saved["window"])
         body += f'<p>대표 종목 · {_e(seeds)}</p>'
         alternative = ""
         if weighted:

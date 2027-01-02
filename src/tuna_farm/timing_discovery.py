@@ -11,7 +11,7 @@ def _name(row, coverage):
 
 
 def _selection(desk, as_of, snapshot, window, *, seeds=None):
-    windows = (252, 504) if seeds is not None else periods.SVD_WINDOWS
+    windows = periods.THEME_WINDOWS if seeds is not None else periods.SVD_WINDOWS
     if (not development_workspace._team(desk) or type(window) is not int or window not in windows
             or not isinstance(as_of, str) or date.fromisoformat(as_of).isoformat() != as_of):
         raise ValueError("종목 분석 조건을 확인하세요.")

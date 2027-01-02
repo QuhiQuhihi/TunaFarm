@@ -335,6 +335,97 @@ class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch("tuna_farm.stock_profiles.describe", return_value="가상 산업 소개"))
         self.enterContext(patch.object(timing_theme, "replay", return_value={
             "dates": panel["dates"], "levels": panel["prices"]["SPY"], "currency": "USD"}))
+        return panel
+
+    async def test_svd_requires_explicit_shorter_window_and_one_extra_close(self):
+        days = self.discovery_fixture()["dates"]
+        page = self.page
+        await page.locator("[data-desk=develop]").click()
+        await page.locator("#rail [data-step=discovery]").click()
+        form = page.locator("#seedForm")
+        seeds = form.locator("[name=seeds]")
+        window = form.locator("[name=window]")
+        date = form.locator("[name=as_of]")
+        submit = form.locator("[type=submit]")
+        await seeds.fill("2330.TW, 0981.HK, 005930")
+        await expect(window.locator("option")).to_have_text(["1개월", "3개월", "6개월", "12개월"])
+        await seeds.fill("AVGO, NVDA, MRVL")
+        await date.fill(days[21])
+        await submit.click()
+        await expect(page.locator(".seed-status")).to_contain_text("253개")
+        await expect(window).to_have_value("252")
+        await expect(page.locator(".stock-body")).to_be_hidden()
+        await window.select_option(label="1개월")
+        await date.fill(days[20])
+        await submit.click()
+        await expect(page.locator(".seed-status")).to_contain_text("22개")
+        await expect(page.locator(".stock-body")).to_be_hidden()
+        await date.fill(days[21])
+        await submit.click()
+        await expect(page.locator(".stock-rows")).to_be_visible()
+        await expect(page.locator(".screen-basis summary")).to_contain_text(f"{days[0]} ~ {days[21]}")
+        await expect(page.locator(".stock-rows th")).to_have_text(
+            ["", "종목", "잔차 상관", "1개월 수익률 (변동성)"])
+        await page.set_viewport_size({"width": 390, "height": 844})
+        cell = page.locator(".stock-rows tbody tr").first.locator("td").last
+        self.assertIn("1개월", await cell.evaluate("el => getComputedStyle(el, '::before').content"))
+        self.assertTrue(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        self.assertFalse(self.desk.idea_path.exists())
+
+    async def test_svd_windows_preserve_short_samples_and_reopen_each_revision(self):
+        self.discovery_fixture()
+        page = self.page
+        await page.locator("[data-desk=develop]").click()
+        await page.locator("#rail [data-step=discovery]").click()
+        await page.locator("[data-design-example]").click()
+        selector = page.locator("#seedForm [name=window]")
+        await expect(selector).to_have_value("252")
+        months = ["1개월", "3개월", "6개월", "12개월"]
+        await expect(selector.locator("option")).to_have_text(months)
+        await expect(page.locator(".chosen-row")).to_have_count(3)
+        for i, days in enumerate(("21", "63", "126", "252")):
+            await selector.select_option(label=months[i])
+            await expect(selector).to_have_value(days)
+            await expect(page.locator(".stock-body")).to_be_hidden()
+            await page.locator("#seedForm [type=submit]").click()
+            await expect(page.locator(".stock-rows")).to_be_visible()
+            horizon = "1개월" if days == "21" else "3개월"
+            await expect(page.locator(".stock-rows th").last).to_have_text(f"{horizon} 수익률 (변동성)")
+            await expect(page.locator(".stock-rows tbody tr").first.locator("td").last).to_contain_text("% (")
+            await page.locator(".screen-basis summary").click()
+            await expect(page.locator(".screen-basis")).to_contain_text(f"거래일 수익률 {days}개")
+            await page.locator(".theme-draft [type=submit]").click()
+            await expect(page.locator(".strategy-basis span")).to_have_text(months[i])
+            await expect(page.locator(".strategy-basis span")).to_have_attribute("title", f"거래일 수익률 {days}개")
+            await page.locator(".strategy-attribution summary").click()
+            await expect(page.locator(".strategy-attribution th")).to_have_text(
+                ["종목", "목표 비중", "기여도", *months[:i+1]])
+            await page.locator(".strategy-page [data-build-idea]").click()
+            await expect(selector).to_have_value(days)
+            await expect(page.locator(".chosen-row")).to_have_count(3)
+
+    async def test_svd_legacy_period_is_available_only_on_its_saved_basket(self):
+        panel = self.discovery_fixture()
+        handle = explorer_workspace.ExplorerWorkspace(self.desk).handle
+        page = self.page
+        seeds = ["AVGO", "NVDA", "MRVL"]
+        selector = page.locator("#seedForm [name=window]")
+        for days, label in [(40, "2개월"), (120, "6개월 (기존)"), (504, "24개월")]:
+            values = dict(title=f"이전 바스켓 {days}", as_of=panel["dates"][-1], snapshot=panel["snapshot"],
+                          seeds=seeds, symbols=seeds, window=days, investor_value="", idea_id="", version="",
+                          source_ref="", weighting="equal", seed_pct=60)
+            saved = handle(dict(op="save_basket", confirm=True, values=values))
+            await page.reload()
+            await page.locator("[data-desk=develop]").click()
+            await page.select_option("#workIdea", saved["idea_id"])
+            await page.locator(".idea-design [data-build-idea]").click()
+            await expect(selector.locator("option")).to_have_count(5)
+            await expect(selector.locator("option:checked")).to_have_text(label)
+            await expect(selector).to_have_value(str(days))
+            await expect(page.locator(".screen-basis summary")).to_contain_text(panel["dates"][-days-1])
+            await page.locator("[data-reset-draft]").click()
+            await expect(selector.locator("option")).to_have_text(["1개월", "3개월", "6개월", "12개월"])
+            await expect(selector).to_have_value("252")
 
     async def test_create_svd_theme_and_reopen_the_same_asset(self):
         self.discovery_fixture()

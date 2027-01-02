@@ -27,8 +27,8 @@ function strategyEvidence(study){
       <td>${weight(m.volatility)}</td><td>${weight(m.max_drawdown)}</td><td>${weight(m.tracking_error)}</td></tr>`;
   }).join("");
   return `<div class="strategy-print holdings">편입 비중　${names.map(v=>`<span>${h(v)}</span>`).join(" · ")}${held.length>8?" 외 "+(held.length-8)+"종목":""}</div>
-    <div class="strategy-basis">${h(study.start)} – ${h(study.as_of)} · 선정 구간 모의 성과 · ${h(study.currency||"USD")} · 비용 차감 전
-      ${study.market&&study.market!=="us"?`<br>${h(study.universe_label)} · ${h(study.basis)} · ${sessions} 수익률 ${study.window}개 · 분기 첫 ${sessions} 종가에 비중 조정`:""}</div>
+    <div class="strategy-basis">${h(study.start)} – ${h(study.as_of)} · <span title="${sessions} 수익률 ${study.window}개">${h(data.themeLabels[study.window])}</span> · 선정 구간 모의 성과 · ${h(study.currency||"USD")} · 비용 차감 전
+      ${study.market&&study.market!=="us"?`<br>${h(study.universe_label)} · ${h(study.basis)} · 분기 첫 ${sessions} 종가에 비중 조정`:""}</div>
     <dl class="strategy-stats">${stats.map(([key,value,cls])=>`<div><dt>${key}</dt><dd class="${cls||""}">${value}</dd></div>`).join("")}</dl>
     <div class="strategy-evidence">
       <div>
@@ -39,7 +39,10 @@ function strategyEvidence(study){
           <div class="strategy-cursor" hidden></div>
           <div class="strategy-tip" aria-hidden="true" hidden></div>
         </div>
-        <div class="strategy-dates">${[0,.25,.5,.75,1].map(part=>`<span style="left:${part*100}%">${h(g.dates[Math.round((g.dates.length-1)*part)].slice(0,7))}</span>`).join("")}</div>
+        <div class="strategy-dates">${[0,.25,.5,.75,1].map(part=>{
+          const date=g.dates[Math.round((g.dates.length-1)*part)];
+          return `<span style="left:${part*100}%">${h(study.window<126?date.slice(5):date.slice(0,7))}</span>`;
+        }).join("")}</div>
       </div>
       <div><div class="strategy-scroll">
         <table aria-label="모의 성과 비교"><thead><tr><th>구분</th><th>누적 수익률</th><th>변동성</th><th>최대 낙폭</th><th>추적오차</th></tr></thead>
@@ -51,22 +54,22 @@ function strategyEvidence(study){
 }
 
 function strategyContributions(study){
-  const months=[1,3,6,12];
-  const horizon=n=>study.market==="asia"?"공통 "+21*n+"일":n+"개월";
+  const months=[1,3,6,12].filter(n=>21*n<study.window);
+  const full=data.themeLabels[study.window];
   const metric=(change,vol)=>finite(change)&&finite(vol)?
     `<span class="${tone(change,0)}">${signed(change*100)}%</span> <small>(${weight(vol)})</small>`:"—";
   const rows=[...study.contributions].sort((a,b)=>b.contribution-a.contribution).map(m=>`
     <tr><td>${h(m.name)} <small>(${h(m.symbol)})</small> ${m.seed?pill("대표","blue"):""}</td>
       <td>${weight(m.weight)}</td><td class="${tone(m.contribution,0)}">${points(m.contribution)}</td>
       ${months.map(n=>`<td>${metric(m["change_"+n+"m"],m["vol_"+n+"m"])}</td>`).join("")}
-      ${study.window>252?`<td>${metric(m.change,m.volatility)}</td>`:""}</tr>`).join("");
+      <td>${metric(m.change,m.volatility)}</td></tr>`).join("");
   const total=points(study.metrics.basket.total_return-study.residual);
   return `<details class="strategy-attribution"><summary>종목별 기여도 · ${num(study.concentration.count,0)}개</summary>
     <div class="strategy-note">선정 기간 기여도 · 기간별 수익률 (연환산 변동성)</div>
     <div class="strategy-scroll" tabindex="0"><table aria-label="종목별 수익 기여도">
-      <thead><tr><th>종목</th><th>목표 비중</th><th>기여도</th>${months.map(n=>`<th>${horizon(n)}</th>`).join("")}${study.window>252?`<th>${horizon(24)}</th>`:""}</tr></thead>
+      <thead><tr><th>종목</th><th>목표 비중</th><th>기여도</th>${months.map(n=>`<th>${n}개월</th>`).join("")}<th>${h(full)}</th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td>합계</td><td>100%</td><td>${total}</td><td colspan="${study.window>252?5:4}"></td></tr></tfoot>
+      <tfoot><tr><td>합계</td><td>100%</td><td>${total}</td><td colspan="${months.length+1}"></td></tr></tfoot>
     </table></div></details>`;
 }
 

@@ -33,7 +33,9 @@ def render(data):
     def asset(filename):
         return (WEB / filename).read_text(encoding="utf-8")
 
-    payload = json.dumps({"researchDate": peer_study.RESEARCH_DATE, **data, "periodLabels": periods.LABELS},
+    payload = json.dumps({"researchDate": peer_study.RESEARCH_DATE, **data, "periodLabels": periods.LABELS,
+                          "themeWindows": periods.THEME_PRESETS,
+                          "themeLabels": {n: periods.basket_label(n) for n in periods.THEME_WINDOWS}},
                          ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     modules = ("icons", "chart", "comparisons", "views", "examples", "research_cards", "ideas",
                "timing", "launch", "regime_plot", "strategy", "discovery", "workspace", "editor", "dashboard")

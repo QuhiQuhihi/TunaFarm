@@ -21,6 +21,8 @@ else:
 @unittest.skipIf(np is None, "NumPy is required for stock comparisons")
 class ThemeNeighborsTests(unittest.TestCase):
     seeds = ["A1", "A2", "A3"]
+    periods = {21: "1개월", 40: "2개월", 63: "3개월", 120: "6개월 (기존)",
+               126: "6개월", 252: "12개월", 504: "24개월"}
 
     def setUp(self):
         self.home = Path(self.enterContext(TemporaryDirectory()))
@@ -93,7 +95,7 @@ class ThemeNeighborsTests(unittest.TestCase):
         preview = handle(dict(op="neighbors", **params))
         self.assertAlmostEqual(preview["tracking_error"], self.te([0,1,3]))
         values = dict(**params, title="가상 테마", idea_id="", version="", investor_value="", source_ref="")
-        for invalid in ({"tracking_error": 0}, {"seeds": ["A1","A2"]}, {"window": 126},
+        for invalid in ({"tracking_error": 0}, {"seeds": ["A1","A2"]}, {"window": 125},
                         {"seeds": ["A1","A2","GAP"]}, {"snapshot":"old"}, {"symbols":[]},
                         {"idea_id":"forged", "source_ref":"invalid"}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
@@ -154,7 +156,7 @@ class ThemeNeighborsTests(unittest.TestCase):
         self.assertNotIn("study", withheld)
 
     def test_direct_svd_signed_partial_correlation_and_spy_orientation(self):
-        for window in (252, 504):
+        for window in self.periods:
             out = self.run_model(window=window, query="a6")
             x = self.returns[-window:]
             z = (x-x.mean(0)) / x.std(0, ddof=1)
@@ -176,6 +178,61 @@ class ThemeNeighborsTests(unittest.TestCase):
             self.assertEqual(out["tracking_error"], 0.)
             self.assertEqual([r["symbol"] for r in out["seeds"]], self.seeds)
             json.dumps(out, allow_nan=False)
+
+    def test_windows_require_every_close_of_the_requested_history(self):
+        cases = ((21, "A3", 40), (40, "A4", 63), (63, "A5", 120),
+                 (120, "A6", 126), (126, "A7", 252), (252, "A8", 504))
+        with closing(sqlite3.connect(self.path)) as db:
+            db.executemany("UPDATE identifier_periods SET first_session=? WHERE symbol=?",
+                           [(self.days[-window-1], symbol) for window, symbol, _ in cases])
+            db.commit()
+        self.panel = timing_data.load_panel(self.home)
+        for window, symbol, longer in cases:
+            seeds = ["A1", "A2", symbol]
+            with self.subTest(window=window):
+                result = self.run_model(seeds, seeds=seeds, window=window)
+                self.assertEqual(result["start"], self.days[-window-1])
+                with self.assertRaisesRegex(ValueError, symbol):
+                    self.run_model(seeds, seeds=seeds, window=window, as_of=self.days[-2])
+                with self.assertRaisesRegex(ValueError, symbol):
+                    self.run_model(seeds, seeds=seeds, window=longer)
+                with self.assertRaisesRegex(ValueError, "GAP"):
+                    self.run_model(["GAP"], seeds=seeds, window=window)
+
+    def test_window_round_trip_keeps_dates_and_withholds_longer_metrics(self):
+        from tuna_farm import explorer_workspace, timing_basket, workflow_workspace
+        desk = workflow_workspace.WorkflowDesk(None, self.home / "pilot", self.home / "desk")
+        handle = explorer_workspace.ExplorerWorkspace(desk).handle
+        self.enterContext(patch.dict("os.environ", {"TUNA_FARM_DELIVERY": str(self.home)}))
+        ctx = handle({"op": "theme_context"})
+        for window, label in self.periods.items():
+            with self.subTest(window=window):
+                params = dict(as_of=ctx["latest"], snapshot=ctx["snapshot"], window=window,
+                              seeds=self.seeds, symbols=["A1", "A2", "A4"])
+                preview = handle(dict(op="neighbors", **params))
+                values = dict(**params, title=f"가상 테마 {window}", idea_id="", version="",
+                              investor_value="", source_ref="", weighting="optimized", seed_pct=60)
+                saved = handle(dict(op="save_basket", values=values, confirm=True))
+                ref = dict(idea_id=saved["idea_id"], version=str(saved["version"]))
+                reopened = handle(dict(op="theme_context", **ref))["selected"]
+                self.assertEqual(reopened["window"], window)
+                handoff = timing_basket.read_basket(desk, ref["idea_id"], ref["version"], "")["theme_basket"]
+                self.assertEqual(handoff["window"], window)
+                self.assertEqual(handoff["start"], self.days[-window-1])
+                selected = handle(dict(op="view", widget="strategy", params=ref))["overview"]["selected"]
+                self.assertEqual(selected["basket"]["period"], label)
+                study = selected["study"]
+                self.assertEqual(study["growth"]["dates"], self.days[-window-1:])
+                self.assertAlmostEqual(study["metrics"]["basket"]["tracking_error"], preview["optimized_te"])
+                if window in (21, 40):  # No quarter boundary in these samples.
+                    self.assertEqual(study["turnover_days"], 0)
+                    self.assertIsNone(study["metrics"]["basket"]["turnover"])
+                for row in (preview["members"][0], study["contributions"][0]):
+                    self.assertAlmostEqual(row["change"], np.prod(1 + self.returns[-window:, 0]) - 1)
+                    self.assertAlmostEqual(row["volatility"], self.returns[-window:, 0].std(ddof=1) * np.sqrt(252))
+                    for months, width in ((1, 21), (3, 63), (6, 126), (12, 252)):
+                        self.assertEqual(row[f"change_{months}m"] is None, window < width)
+                        self.assertEqual(row[f"vol_{months}m"] is None, window < width)
 
     def test_recent_returns_and_volatility_for_every_visible_row_at_selected_close(self):
         result = self.run_model(["A1", "A4"], as_of=self.days[-5], query="A6", window=504)
@@ -285,7 +342,9 @@ class ThemeNeighborsTests(unittest.TestCase):
         for basket in (["A2", "FLAT"], ["A2", "GAP"], ["SPY"], ["A1", "a1"], [f"A{i}" for i in range(1, 32)]):
             with self.subTest(basket=basket), self.assertRaises(ValueError):
                 self.run_model(basket)
-        for args in (dict(as_of=self.days[251]), dict(as_of="2023-12-31"), dict(window=20)):
+        for args in (dict(as_of=self.days[251]), dict(as_of="2023-12-31"), dict(window=20),
+                     dict(window=22), dict(window=39), dict(window=62), dict(window=64),
+                     dict(window=121), dict(window=127), dict(window=40.0), dict(window="120")):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 self.run_model(**args)
         self.panel["prices"]["SPY"][-20] = None

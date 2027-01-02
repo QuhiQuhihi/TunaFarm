@@ -309,9 +309,9 @@ def _strategy(row, versions):
         optimized = weighted and basket["weighting"] == "optimized"
         title = "추적오차 최적화 바스켓" if optimized else "동일비중 바스켓"
         region = theme_markets.market(basket["snapshot"])
-        interval = periods.LABELS[basket["window"]]
+        interval = periods.basket_label(basket["window"])
         if region != "us":
-            interval = f'{basket["window"]}거래일 · KRW'
+            interval += " · KRW"
         out += _section(title, f'{_e(basket["as_of"])} · SVD {interval}')
         if region != "us":
             info = theme_markets.describe(region)

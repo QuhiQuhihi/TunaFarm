@@ -13,8 +13,8 @@ import numpy as np
 
 from . import theme_markets, theme_rebalance, theme_weights, timing_data, timing_stocks
 from .history_source import exchange_date
+from .periods import THEME_PRESETS, THEME_WINDOWS as WINDOWS, basket_label
 
-WINDOWS = (252, 504)
 _MAX_SIZE = 30
 _EPS = 1e-12
 
@@ -119,7 +119,8 @@ def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_p
     basket = _symbols(symbols)
     theme_weights.validate_seed_pct(seed_pct)
     if type(window) is not int or window not in WINDOWS:
-        raise ValueError("비교 기간은 12개월 또는 24개월을 선택하세요.")
+        choices = "·".join(map(basket_label, THEME_PRESETS))
+        raise ValueError(f"비교 기간은 {choices} 중에서 선택하세요.")
     if not isinstance(query, str) or len(query) > 96:
         raise ValueError("검색할 종목명이나 티커를 확인하세요.")
     region = theme_markets.for_seeds(seed_tickers)
@@ -135,7 +136,8 @@ def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_p
                 path, stamp = timing_stocks._source(days, home, panel["snapshot"])
                 spy = tuple(panel["prices"]["SPY"][end-window-1:end])
             except (ValueError, KeyError, TypeError, AttributeError, OSError, sqlite3.Error):
-                raise ValueError(f"기준일과 직전 {window//252}년의 미국 시세 자료판을 확인하세요.") from None
+                raise ValueError(f"기준일까지 {window}거래일의 수익률을 계산할 미국 종가 {window + 1}개와 시세 자료판을 확인하세요."
+                                 + theme_markets.history_hint(window)) from None
             fit = _fit(path, stamp, days, spy)
         else:
             days, pairs = theme_markets.sample(panel, as_of, window)
@@ -149,7 +151,8 @@ def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_p
     position = {s["symbol"]: i for i, s in enumerate(stocks)}
     missing = [s for s in dict.fromkeys(seed_tickers + basket) if s not in position]
     if missing:
-        raise ValueError(f"{', '.join(missing)} · 해당 기간의 시세 또는 종목 식별 정보가 부족합니다.")
+        raise ValueError(f"{', '.join(missing)} · 해당 기간의 시세 또는 종목 식별 정보가 부족합니다."
+                         + theme_markets.history_hint(window))
     seed_indices = [position[s] for s in seed_tickers]
     selected = [position[s] for s in basket]
 

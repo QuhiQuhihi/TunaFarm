@@ -208,7 +208,7 @@ def _basket_members(basket):
             fields.update(("weighting", "seed_pct", "weights", "equal_te", "optimized_te"))
         if basket["method"] == "stock_pc1_quarterly" and "atlas_origin" in basket:
             fields.add("atlas_origin")
-    windows = (252, 504) if stock_pc1 else periods.SVD_WINDOWS
+    windows = periods.THEME_WINDOWS if stock_pc1 else periods.SVD_WINDOWS
     if (not isinstance(basket, dict) or basket.keys() != fields
             or not isinstance(basket["as_of"], str) or date.fromisoformat(basket["as_of"]).isoformat() != basket["as_of"]
             or not isinstance(basket["snapshot"], str) or not basket["snapshot"].strip()

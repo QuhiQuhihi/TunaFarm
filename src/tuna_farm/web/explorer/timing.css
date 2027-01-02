@@ -226,9 +226,8 @@ body.light .state-2{color:#b83354}
  .stock-rows tr td:nth-child(3){text-align:left}
  .stock-rows .correlation::before{content:"잔차 상관 ";color:var(--muted)}
  .stock-rows tr td:nth-child(4){grid-column:2;grid-row:3;text-align:left}
- .stock-rows tr td:nth-child(4)::before{content:"1개월 ";color:var(--muted)}
+ .stock-rows tr td[data-period]::before{content:attr(data-period) " ";color:var(--muted)}
  .stock-rows tr td:nth-child(5){grid-column:3;grid-row:3}
- .stock-rows tr td:nth-child(5)::before{content:"3개월 ";color:var(--muted)}
  .stock-rows tr td small{font-size:11px}
  .idea-allocation{grid-template-columns:1fr}
  .stock-rows td{padding:8px 6px}
