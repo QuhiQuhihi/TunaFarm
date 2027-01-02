@@ -19,5 +19,6 @@ pending-login.json
 /runs/
 /private/
 /output/playwright/
+/output/pdf/
 /.playwright-cli/
 /_workspace/
