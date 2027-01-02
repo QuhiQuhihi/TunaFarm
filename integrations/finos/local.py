@@ -101,6 +101,11 @@ def wait_until_ready():
     raise RuntimeError("FINOS API or web frontend did not become ready.")
 
 
+def refresh_web():
+    # Apply web-only config upgrades to existing desktops without rerunning DB initialization.
+    docker(*COMPOSE, "up", "-d", "--no-deps", "--no-build", "web")
+
+
 def main():
     RUNTIME.mkdir(parents=True, exist_ok=True)
     engine()
@@ -109,6 +114,7 @@ def main():
     if not {"web", "api", "valkey"}.issubset(services):
         print("Starting local FINOS Workspace...", flush=True)
         docker(*COMPOSE, "up", "-d", "--no-build", "--no-recreate", timeout=300)
+    refresh_web()
     wait_until_ready()
     if PENDING.exists():
         password = json.loads(PENDING.read_text(encoding="utf-8"))["password"]

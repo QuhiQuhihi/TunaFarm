@@ -90,7 +90,10 @@ services:
     environment:
       BACKEND_URL: http://localhost:8000
       AI_API_URL: http://localhost:7777
-      AI_COPILOT_ENABLED: "false"
+      AI_COPILOT_ENABLED: "true"
+      AI_COPILOT_DEFAULT_COPILOT: "false"
+      AI_COPILOT_AI_ENHANCEMENTS: "false"
+      AI_COPILOT_DOCUMENTATION_LINKS: "false"
       ALLOW_HTML_JS_EXECUTION: "false"
       UI_SHOW_COMPANION_MCP_MODE: "false"
     ports: ["127.0.0.1:3000:8080"]
