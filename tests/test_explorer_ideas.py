@@ -24,6 +24,17 @@ from tuna_farm.explorer_ideas import project
 from tuna_farm.workflow_workspace import WorkflowDesk
 
 
+def _candidate(key="local-candidate"):
+    stocks = [dict(symbol=s, name=f"가상 기업 {s}", role=f"공정 {n}", url=f"https://example.org/{s}")
+              for n, s in enumerate(("AAA", "BBB", "CCC"), 1)]
+    row = dict(key=key, stocks=stocks)
+    if key == "local-candidate":
+        row.update(title="가상 제조업", investor_value="공정별 분산", next_check="사업 보고서 확인")
+    elif key == "ace-469150":
+        row.update(title="국내 AI 반도체 분산형", brand="ACE AI반도체TOP3+")
+    return row
+
+
 class ExplorerIdeasTests(TestCase):
     def setUp(self):
         root = Path(self.enterContext(TemporaryDirectory()))
@@ -43,6 +54,93 @@ class ExplorerIdeasTests(TestCase):
         path = self.desk.inbox_path
         idea_inbox.ingest(path, {"captured_at": "2025-05-15T06:00:00Z", "records": [task, theme]})
         return idea_inbox.select(path, theme["source_id"])
+
+    def curate(self, *rows):
+        path = self.desk.team_home / "idea-candidates.json"
+        path.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+
+    def test_curated_sources_keep_order_and_identity_without_importing_other_rows(self):
+        theme = self.ingest()
+        self.ingest(theme={**_THEME, "source_id": "topic-two", "title": "목록에서 제외"})
+        original = self.read()
+        self.assertNotIn("curated", original)
+        self.assertEqual(len(original["sources"]), 3)
+        task_id, theme_id = map(product_ideas.theme_id, (_TASK, theme))
+        task = next(row for row in original["sources"] if row["idea_id"] == task_id)
+        saved = workflow_research.save_proposal(self.desk, "owner", {**_IDEA, "source_ref": task["ref"]})
+        rows = [_candidate(task_id), _candidate(), _candidate(theme_id), _candidate("ace-469150")]
+        self.curate(*rows)
+        view = self.read()
+        self.assertTrue(view["curated"])
+        self.assertEqual([s["kind"] for s in view["sources"]], ["task", "local", "theme", "sample"])
+        self.assertEqual([s["stocks"] for s in view["sources"]], [r["stocks"] for r in rows])
+        current, local, source, sample = view["sources"]
+        self.assertEqual((current["idea_id"], current["ref"]), (saved["idea_id"], task["ref"]))
+        self.assertTrue(current["saved"])
+        self.assertEqual(source["idea_id"], theme_id)
+        for row in (local, sample):
+            self.assertTrue(row["idea_id"])
+            self.assertTrue(row["ref"].startswith("C-"))
+        self.assertNotEqual(local["idea_id"], sample["idea_id"])
+        self.assertNotEqual(local["ref"], sample["ref"])
+
+    def test_curated_list_cannot_restore_a_withdrawn_source_from_its_dated_case(self):
+        self.batch()
+        self.curate(_candidate(product_ideas.theme_id(_THEME)), _candidate())
+        self.assertEqual([r["kind"] for r in self.read()["sources"]], ["theme", "local"])
+        withdrawn = {**_TASK, "작업유형": "기타", "edited_at": "2025-05-04T00:00:00Z"}
+        idea_inbox.ingest(self.desk.inbox_path, {"captured_at": "2025-05-15T06:00:00Z", "records": [withdrawn]})
+        view = self.read()
+        self.assertEqual([r["kind"] for r in view["sources"]], ["local"])
+        self.assertEqual(view["themes"], [])
+
+    def test_curated_case_uses_its_saved_basket_when_opened_by_code(self):
+        self.batch()
+        key = product_ideas.theme_id(_THEME)
+        self.curate(_candidate(key))
+        source, = self.read()["sources"]
+        workflow_research.save_basket(self.desk, "owner", self.basket(), "별도 저장",
+                                      idea_id=key, source_ref=source["ref"])
+        evidence = self.read(idea_id="T01")
+        saved, = evidence["ideas"]
+        self.assertEqual((saved["id"], saved["version"]), (key, 1))
+        self.assertTrue(saved["basket"]["members"])
+        self.assertEqual(evidence["sources"][0]["stocks"], source["stocks"])
+
+    def test_local_candidate_save_preserves_identity_and_rejects_changed_reference(self):
+        candidate = _candidate()
+        self.curate(candidate)
+        row, = self.read()["sources"]
+        self.assertFalse(self.desk.idea_path.exists())
+        draft = {**_IDEA, "source_ref": row["ref"]}
+        saved = workflow_research.save_proposal(self.desk, "owner", draft)
+        self.assertEqual(saved["idea_id"], row["idea_id"])
+        self.assertEqual(product_ideas.read(self.desk.idea_path, {})["ideas"], [])
+        candidate["stocks"][0]["role"] = "공정 변경"
+        self.curate(candidate)
+        updated, = self.read()["sources"]
+        self.assertTrue(updated["saved"])
+        self.assertEqual(updated["idea_id"], row["idea_id"])
+        self.assertNotEqual(updated["ref"], row["ref"])
+        first = development_workspace._ideas(self.desk)[saved["idea_id"]][1]
+        self.assertEqual(first["source"]["stocks"], row["stocks"])
+        before = self.snapshot()
+        with self.assertRaises(ValueError):
+            workflow_research.save_proposal(self.desk, "owner", draft)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_invalid_curated_stocks_withhold_candidates_without_hiding_saved_ideas(self):
+        source = self.ingest()
+        saved = workflow_research.save_proposal(self.desk, "owner", _IDEA)
+        a, b, c = _candidate()["stocks"]
+        for stocks in ([a, b], [a, b, c, dict(c, symbol="DDD")], [a, b, dict(c, symbol="AAA")],
+                       [a, b, dict(c, url="javascript:void(0)")], [a, b, dict(c, url="http://example.org")]):
+            with self.subTest(stocks=stocks):
+                self.curate(_candidate(product_ideas.theme_id(source)), dict(_candidate(), stocks=stocks))
+                view = self.read()
+                self.assertTrue(view["curated"])
+                self.assertEqual(view["sources"], [])
+                self.assertEqual([row["id"] for row in view["ideas"]], [saved["idea_id"]])
 
     def batch(self):
         source = self.ingest()

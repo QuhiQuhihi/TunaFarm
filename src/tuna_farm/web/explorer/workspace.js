@@ -173,7 +173,7 @@ function createWorkspace(){
     const row=current?.library?.[index];
     if(!row) return;
     rememberList();
-    if(row.saved&&row.idea_id){
+    if(row.saved&&row.idea_id&&!row.stocks){
       selectIdea(row.idea_id);
       shared.version=String(row.version||"");
       tabs.develop="inbox";
@@ -390,7 +390,7 @@ function createWorkspace(){
       const params=paramsFor(ctx.widget);
       if(ctx.widget.id==="discovery"){
         const key=ctx.idea?.id||"";
-        const init=await request({op:"theme_context",idea_id:key,version:key?shared.version:""});
+        const init=await discovery.context(key,key?shared.version:"",source);
         if(serial!==ticket) return;
         discovery.mount(result,init,key,source);
         // The editor consumes its initial values once. Back should resume
@@ -540,10 +540,12 @@ function createWorkspace(){
     } else if(d.draft){
       const row=current.library[Number(d.draft)];
       if(!row) return true;
-      if(row.kind==="sample") edit("idea_form",false,row.draft,true);
+      if(row.kind==="sample"&&!row.ref) edit("idea_form",false,row.draft,true);
       else if(row.ref){
         const proposal=current.params.idea_id===row.code&&row.analysis?.ref?row.analysis:row;
-        edit("idea_form",false,{title:proposal.title,...proposal.draft,source_ref:proposal.ref});
+        const initial={title:proposal.title,...proposal.draft,source_ref:proposal.ref};
+        if(row.stocks&&!initial.assets) initial.assets=row.stocks.map(stockLabel).join(", ");
+        edit("idea_form",false,initial);
       }
     } else if(d.example){
       go("hypothesis",byId(d.example));

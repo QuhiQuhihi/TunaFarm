@@ -1,13 +1,35 @@
-"""In-sample gross USD attribution of a saved stock-PC1 basket, without refitting."""
+"""In-sample gross attribution of a saved stock-PC1 basket, without refitting."""
 
 import math
 import sqlite3
 
 import numpy as np
 
-from . import theme_rebalance, timing_data, timing_stocks, timing_theme
+from . import theme_markets, theme_rebalance, timing_data, timing_stocks, timing_theme
 
 _ANNUAL = math.sqrt(252)
+
+
+def _regional_inputs(basket, members, region, home):
+    panel = theme_markets.panel(region, home, saved=basket["snapshot"])
+    days, pairs = theme_markets.sample(panel, basket["as_of"], basket["window"])
+    if days[0] != basket["start"] or theme_markets.for_seeds(basket["seeds"]) != region:
+        raise ValueError("선정 시장과 공통 거래일이 저장 당시와 다릅니다.")
+    _, stocks, prices, proxy = theme_markets.quotes(panel["path"], panel["stamp"], days, pairs)
+    if timing_data._stamp(panel["path"]) != panel["stamp"]:
+        raise ValueError("원화 시세 자료판이 변경됐습니다.")
+    position = {s["symbol"]: i for i, s in enumerate(stocks)}
+    held = [position[m["symbol"]] for m in members]
+    seeds = [position[s] for s in basket["seeds"]]
+    for i, m in zip(held, members, strict=True):
+        if timing_theme._identity(m) != timing_theme._identity(stocks[i]):
+            raise ValueError("선정 당시 종목 식별자와 시세가 일치하지 않습니다.")
+    selected = prices[held + seeds]
+    daily = selected[:, 1:] / selected[:, :-1] - 1
+    if not np.isfinite(daily).all() or (daily.std(axis=1) <= 1e-12).any():
+        raise ValueError("원화 수익률을 재현할 수 없습니다.")
+    names = {stocks[i]["symbol"]: stocks[i]["name"] for i in seeds}
+    return days, daily[:len(held)], daily[len(held):], proxy[1:] / proxy[:-1] - 1, names
 
 
 def _inputs(basket, home):
@@ -16,8 +38,11 @@ def _inputs(basket, home):
     if not isinstance(basket, dict) or basket.get("method") not in _STOCK_METHODS:
         raise ValueError("대표 종목과 선정 기간을 저장한 종목 SVD 바스켓이 필요합니다.")
     members = _basket_members(basket)
-    panel = timing_data.load_panel(home)
     snapshot = basket["snapshot"]
+    region = theme_markets.market(snapshot)
+    if region != "us":
+        return _regional_inputs(basket, members, region, home)
+    panel = timing_data.load_panel(home)
     if snapshot != panel["snapshot"]:
         raise ValueError("선정 당시 미국 시세 자료판과 일치하지 않습니다.")
     calendar = panel["dates"]
@@ -111,7 +136,8 @@ def _report(basket, days, stocks, seeds, spy, seed_names):
     return dict(start=days[0], as_of=days[-1], window=len(days)-1, turnover_days=len(rebalance_dates),
                 rebalance="quarterly", rebalance_dates=list(rebalance_dates), selection_rebalance=original,
                 weighting=basket.get("weighting", "equal"), snapshot=basket["snapshot"],
-                currency="USD", in_sample=True, seeds=list(basket["seeds"]), seed_names=seed_names,
+                **theme_markets.describe(theme_markets.market(basket["snapshot"])),
+                in_sample=True, seeds=list(basket["seeds"]), seed_names=seed_names,
                 metrics=metrics, growth=growth,
                 concentration=concentration, contributions=contributions, residual=residual)
 
@@ -122,4 +148,4 @@ def analyze(basket, *, home=None):
         with np.errstate(divide="raise", over="raise", invalid="raise"):
             return _report(basket, *_inputs(basket, home))
     except (KeyError, TypeError, IndexError, sqlite3.Error, OSError, ArithmeticError):
-        raise ValueError("저장한 바스켓의 분석 조건과 미국 시세 자료를 확인하세요.") from None
+        raise ValueError("저장한 바스켓의 분석 조건과 시세 자료를 확인하세요.") from None

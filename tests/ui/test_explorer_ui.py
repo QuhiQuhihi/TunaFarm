@@ -1,5 +1,6 @@
 """Exercise the offline ETF export and local workflows with synthetic Chrome fixtures."""
 
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -664,6 +665,97 @@ class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
         await page.locator("[data-register=missing]").click()
         await page.locator("#ideaRegister [data-pick-idea]").first.click()
         await expect(page.locator(".desk-lead")).to_have_text("분산 재검토")
+
+    async def test_workspace_candidates_keep_three_references_in_both_layouts_and_discovery(self):
+        self.discovery_fixture()
+        page = self.page
+        handle = explorer_workspace.ExplorerWorkspace(self.desk).handle
+        handle(dict(op="submit", widget="inbox", form="idea_form", params={}, confirm=True,
+                    values=dict(title="별도 가설", investor_value="순서 확인")))
+        before = self.desk.idea_path.read_bytes()
+        stocks = [dict(symbol=s, name="가상 제조사 "+str(i), role="공정 "+str(i), url="https://example.org/"+s)
+                  for i, s in enumerate(("AVGO", "NVDA", "MRVL"))]
+        local = dict(key="local-manufacturing", title="제조 설비", investor_value="공정 분산", next_check="수주 확인",
+                     stocks=stocks, checked="2025-05-15")
+        sample = dict(key="ace-469150", title="기존 가설", brand="모의 상품",
+                      stocks=[dict(s, symbol=c, name="가상 부품사 "+str(i))
+                              for i, (s, c) in enumerate(zip(stocks, ("PANW", "NET", "CSCO")))])
+        domestic = dict(local, key="local-kr", title="국내 설비",
+                        stocks=[dict(s, symbol=f"{i:06}", market="KR") for i, s in enumerate(stocks, 1)])
+        selection = json.dumps([local, sample, domestic])
+        (self.desk.team_home / "idea-candidates.json").write_text(selection, encoding="utf-8")
+        await page.reload()
+        rows = page.locator("[data-candidate-row]")
+        await expect(rows.locator("strong")).to_have_text(["제조 설비", "기존 가설", "국내 설비"])
+        await expect(rows.locator(".stock-line span")).to_have_count(9)
+        await expect(page.locator(".idea-resume")).to_have_count(0)
+        await rows.nth(2).locator("button").click()
+        await expect(page.locator(".stock-references")).to_contain_text("000001")
+        await expect(page.locator("[data-build-source]")).to_be_visible()
+        await expect(page.locator("[name=idea_seeds]")).to_have_value("000001, 000002, 000003")
+        await expect(page.locator("[data-draft]")).to_be_visible()
+        await page.locator("[data-idea-list]").click()
+        await page.locator("#ideaSearch").fill("가상부품사")
+        await expect(rows).to_have_count(1)
+        await page.locator("[data-mode=cards]").click()
+        await page.locator(".candidate-cards button").click()
+        await expect(page.locator("[name=idea_seeds]")).to_have_value("PANW, NET, CSCO")
+        await expect(page.locator(".stock-references a")).to_have_count(3)
+        await page.locator("[data-idea-list]").click()
+        await page.locator("#ideaSearch").fill("mrvl")
+        await page.locator(".candidate-cards button").click()
+        await page.locator("[data-draft]").click()
+        await expect(self.editor.locator("[name=assets]")).to_have_value(
+            "가상 제조사 0 (AVGO), 가상 제조사 1 (NVDA), 가상 제조사 2 (MRVL)")
+        await self.editor.get_by_role("button", name="취소").click()
+        await page.locator("[data-build-source]").click()
+        await expect(page.locator("#seedForm [name=title]")).to_have_value("제조 설비")
+        await expect(page.locator("#seedForm [name=seeds]")).to_have_value("AVGO, NVDA, MRVL")
+        await expect(page.locator(".chosen-row")).to_have_count(3)
+        self.assertEqual(before, self.desk.idea_path.read_bytes())
+
+    async def test_korean_candidate_switches_to_earlier_shared_calendar_and_replays_in_won(self):
+        days = self.timing_fixture()["dates"]
+        import numpy as np
+        from tuna_farm import theme_asia, theme_korea
+        symbols = ["005930", "000660", "042700", "000010"]
+        stocks = [dict(symbol=s, name="가상 "+s, original=s, listing_id=i, mic="XKRX", isin=f"KR7{s}000")
+                  for i, s in enumerate(symbols)]
+        prices = 100 * np.exp(np.random.default_rng(5).normal(0, .01, (7, len(days))).cumsum(axis=1))
+        pairs = {d: tuple(prices[4:6, i]) for i, d in enumerate(days[:-1])}
+
+        def quotes(_path, _stamp, dates):
+            indices = [days.index(d) for d in dates]
+            return len(stocks), stocks, prices[:4, indices], prices[-1, indices]
+
+        self.enterContext(patch.object(theme_korea, "source", return_value=(self.desk.team_home, 1, "1"*64)))
+        self.enterContext(patch.object(timing_data, "_stamp", return_value=1))
+        self.enterContext(patch.object(theme_korea, "calendar", return_value=days))
+        self.enterContext(patch.object(theme_korea, "quotes", side_effect=quotes))
+        self.enterContext(patch.object(theme_asia, "read", return_value=("2"*64, pairs)))
+        local = dict(key="local-kr", title="국내 설비", investor_value="공정 분산", next_check="수주 확인",
+                     stocks=[dict(s, role="부품", url="https://example.org/") for s in stocks[:3]])
+        path = self.desk.team_home / "idea-candidates.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps([local]), encoding="utf-8")
+        page = self.page
+        await page.reload()
+        await page.locator("[data-candidate-row] button").click()
+        await page.locator("[data-build-source]").click()
+        await expect(page.locator(".screen-stats")).to_contain_text("KRW")
+        await expect(page.locator("#seedForm [name=as_of]")).to_have_value(days[-1])
+        await page.locator(".theme-draft [type=submit]").click()
+        await expect(page.locator(".strategy-page")).to_contain_text("KODEX 200")
+        await expect(page.locator(".strategy-page [data-timing-idea]")).to_have_count(0)
+        await page.locator("#rail [data-step=inbox]").click()
+        await page.locator("[name=idea_seeds]").fill("2330.TW, 005930, 0981.HK")
+        await page.locator("#rail [data-step=discovery]").click()
+        await expect(page.locator(".screen-stats")).to_contain_text("대만·홍콩")
+        await expect(page.locator("#seedForm [name=as_of]")).to_have_value(days[-2])
+        await expect(page.locator(".chosen-row")).to_have_count(3)
+        await page.locator(".theme-draft [type=submit]").click()
+        await expect(page.locator(".strategy-basis")).to_contain_text("공통 거래일")
+        await expect(page.locator(".strategy-page")).not_to_contain_text("SPY")
 
     async def test_demo_candidates_are_listed_before_saved_ideas_without_writes(self):
         page = self.page

@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from math import fsum, isfinite
 
-from . import timing_data
+from . import theme_markets, timing_data
 from .history_source import exchange_date
 
 
@@ -94,6 +94,10 @@ def replay(panel, basket, end, *, home=None):
                   currency="USD", hedge_policy="환노출", basis="수정종가 · 비용 차감 전",
                   data_kind="retrospective", as_of="", start=None, end=None,
                   feasibility="비용·유동성 미검증", feasibility_history={})
+    if isinstance(basket, dict) and theme_markets.market(basket.get("snapshot", "")) != "us":
+        result.update(currency="KRW", hedge_policy="", basis="배당 제외 · 비용 차감 전", as_of=basket.get("as_of", ""))
+        result["issues"].append("원화 SVD 바스켓은 미국 시장 기준 출시 타이밍 분석에서 제외합니다. 전략 연구에서 모의 성과를 확인하세요.")
+        return result
     try:
         members, weights, label = _allocation(basket)
     except (ValueError, KeyError, TypeError, ArithmeticError):

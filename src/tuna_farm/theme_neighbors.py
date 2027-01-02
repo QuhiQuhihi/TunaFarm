@@ -11,7 +11,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from . import theme_rebalance, theme_weights, timing_data, timing_stocks
+from . import theme_markets, theme_rebalance, theme_weights, timing_data, timing_stocks
 from .history_source import exchange_date
 
 WINDOWS = (252, 504)
@@ -25,18 +25,18 @@ def _symbols(values, *, seed=False):
         raise ValueError("대표 종목은 3~5개를 선택하세요." if seed else "바스켓은 최대 30종목입니다.")
     if not all(isinstance(s, str) and s.isascii()
                and re.fullmatch("[A-Za-z0-9]{1,8}([./-][A-Za-z0-9]{1,3})?", s.strip()) for s in values):
-        raise ValueError("미국 상장 주식의 티커를 확인하세요.")
+        raise ValueError("상장 주식의 종목 코드를 확인하세요.")
     tickers = [s.strip().upper() for s in values]
     if len(set(tickers)) != len(tickers):
         raise ValueError("중복된 종목은 한 번만 선택하세요.")
     return tickers
 
 
-def _basis(returns, spy):
+def _basis(returns, spy, label="미국 대형주(SPY)"):
     """Columns of the time-space Gram matrix span the left singular vectors.
 
     Each stock is centered and unit length, equivalent to z-scoring then
-    dividing by sqrt(T-1). SPY orients PC1 but is never part of the fit.
+    dividing by sqrt(T-1). The reference ETF orients PC1 but is not in the fit.
     """
     z = returns - returns.mean(axis=1, keepdims=True)
     z /= np.linalg.norm(z, axis=1, keepdims=True)
@@ -47,10 +47,10 @@ def _basis(returns, spy):
     proxy = spy - spy.mean()
     size = np.linalg.norm(proxy)
     if size <= _EPS or not np.isfinite(size):
-        raise ValueError("미국 대형주(SPY)의 변동을 확인할 수 없습니다.")
+        raise ValueError(f"{label}의 변동을 확인할 수 없습니다.")
     corr = float(axis @ (proxy / size))
     if not math.isfinite(corr) or abs(corr) <= _EPS:
-        raise ValueError("첫 번째 요인과 미국 대형주(SPY)의 관계를 확인할 수 없습니다.")
+        raise ValueError(f"첫 번째 요인과 {label}의 관계를 확인할 수 없습니다.")
     if corr < 0:
         axis = -axis
     z -= np.outer(z @ axis, axis)
@@ -63,18 +63,27 @@ def _basis(returns, spy):
 @lru_cache(maxsize=2)
 def _fit(path, stamp, days, spy_prices):
     universe, stocks, prices, _ = timing_stocks._quotes(path, stamp, days)
+    return _project(universe, stocks, prices, spy_prices, "미국 대형주(SPY)")
+
+
+@lru_cache(maxsize=3)
+def _regional_fit(path, stamp, days, pairs):
+    return _project(*theme_markets.quotes(path, stamp, days, pairs), "KODEX 200 (069500)")
+
+
+def _project(universe, stocks, prices, reference, label):
     valid = np.isfinite(prices).all(axis=1) & (prices > 0).all(axis=1)
     with np.errstate(invalid="ignore", divide="ignore", over="ignore"):
         raw = prices[:, 1:] / prices[:, :-1] - 1
         valid &= np.isfinite(raw).all(axis=1) & (raw.std(axis=1) > _EPS)
     members = [s for s, ok in zip(stocks, valid, strict=True) if ok]
     if len(members) < 3:
-        raise ValueError("전체 기간의 유효한 미국 주식 시세가 부족합니다.")
+        raise ValueError("전체 기간의 유효한 주식 시세가 부족합니다.")
     x = raw[valid]
-    spy = np.asarray(spy_prices, dtype=float)
-    if spy.shape != (len(days),) or not np.isfinite(spy).all() or (spy <= 0).any():
-        raise ValueError("미국 대형주(SPY)의 시세가 빠진 날짜가 있습니다.")
-    axis, residual, market_corr = _basis(x, spy[1:] / spy[:-1] - 1)
+    proxy = np.asarray(reference, dtype=float)
+    if proxy.shape != (prices.shape[1],) or not np.isfinite(proxy).all() or (proxy <= 0).any():
+        raise ValueError(f"{label}의 시세가 빠진 날짜가 있습니다.")
+    axis, residual, market_corr = _basis(x, proxy[1:] / proxy[:-1] - 1, label)
     for a in (axis, residual, x):
         a.flags.writeable = False
     return universe, members, x, axis, residual, market_corr
@@ -103,7 +112,7 @@ def _comparison(days, x, selected, target, indices):
 def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_pct=60):
     """Rank positive PC1-residual correlations. Return decimal annualized TE.
 
-    as_of is an exact US session. The window ends at its close. Neither a
+    as_of is an exact common session. The window ends at its close. Neither a
     missing name nor a missing price can shorten the common observation set.
     """
     seed_tickers = _symbols(seeds, seed=True)
@@ -113,21 +122,30 @@ def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_p
         raise ValueError("비교 기간은 12개월 또는 24개월을 선택하세요.")
     if not isinstance(query, str) or len(query) > 96:
         raise ValueError("검색할 종목명이나 티커를 확인하세요.")
+    region = theme_markets.for_seeds(seed_tickers)
+    if region != panel.get("market", "us"):
+        raise ValueError("대표 종목과 선택한 시장의 시세 자료판이 다릅니다.")
     try:
-        end = panel["dates"].index(exchange_date(as_of)) + 1
-        days = tuple(panel["dates"][end-window-1:end])
-        if end <= window or not panel["snapshot"]:
-            raise ValueError
-        path, stamp = timing_stocks._source(days, home, panel["snapshot"])
-        spy = tuple(panel["prices"]["SPY"][end-window-1:end])
-    except (ValueError, KeyError, TypeError, AttributeError, OSError, sqlite3.Error):
-        raise ValueError(f"기준일과 직전 {window//252}년의 미국 시세 자료판을 확인하세요.") from None
-    try:
-        universe, stocks, x, axis, residual, market_corr = _fit(path, stamp, days, spy)
+        if region == "us":
+            try:
+                end = panel["dates"].index(exchange_date(as_of)) + 1
+                days = tuple(panel["dates"][end-window-1:end])
+                if end <= window or not panel["snapshot"]:
+                    raise ValueError
+                path, stamp = timing_stocks._source(days, home, panel["snapshot"])
+                spy = tuple(panel["prices"]["SPY"][end-window-1:end])
+            except (ValueError, KeyError, TypeError, AttributeError, OSError, sqlite3.Error):
+                raise ValueError(f"기준일과 직전 {window//252}년의 미국 시세 자료판을 확인하세요.") from None
+            fit = _fit(path, stamp, days, spy)
+        else:
+            days, pairs = theme_markets.sample(panel, as_of, window)
+            path, stamp = panel["path"], panel["stamp"]
+            fit = _regional_fit(path, stamp, days, pairs)
+        universe, stocks, x, axis, residual, market_corr = fit
         if timing_data._stamp(path) != stamp:
             raise ValueError("분석 중 시세가 바뀌었습니다. 다시 조회하세요.")
     except (sqlite3.Error, OSError, KeyError, TypeError, ArithmeticError, np.linalg.LinAlgError):
-        raise ValueError("미국 종목 식별 정보와 수정종가를 확인하세요.") from None
+        raise ValueError("종목 식별 정보와 종가를 확인하세요.") from None
     position = {s["symbol"]: i for i, s in enumerate(stocks)}
     missing = [s for s in dict.fromkeys(seed_tickers + basket) if s not in position]
     if missing:
@@ -166,7 +184,7 @@ def analyze(panel, as_of, window, seeds, symbols, query="", *, home=None, seed_p
         return dict(result, corr=float(scores[i]) if np.isfinite(scores[i]) else None,
                     after_te=after.get(i), **recent[i])
 
-    return dict(method="stock_pc1_quarterly", rebalance="quarterly",
+    return dict(**theme_markets.describe(region), method="stock_pc1_quarterly", rebalance="quarterly",
                 eligible=len(stocks), universe=universe, start=days[0], market_corr=market_corr,
                 weights=weights, optimized_te=optimized_te, group_equal_te=equal_te,
                 seed_pct=seed_pct, effective_pct=effective_pct,

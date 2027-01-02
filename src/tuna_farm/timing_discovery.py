@@ -1,8 +1,8 @@
-"""Local stock screen and explicitly saved themes, pinned to one US delivery."""
+"""Local stock screen and explicitly saved themes pinned to a market snapshot."""
 from bisect import bisect_right
 from datetime import date
 
-from . import development_workspace, periods, timing_data
+from . import development_workspace, periods, theme_markets
 
 
 def _name(row, coverage):
@@ -10,24 +10,28 @@ def _name(row, coverage):
     return name.removesuffix(f'({row["symbol"]})').strip() or name
 
 
-def _selection(desk, as_of, snapshot, window, *, stock_pc1=False):
-    windows = (252, 504) if stock_pc1 else periods.SVD_WINDOWS
+def _selection(desk, as_of, snapshot, window, *, seeds=None):
+    windows = (252, 504) if seeds is not None else periods.SVD_WINDOWS
     if (not development_workspace._team(desk) or type(window) is not int or window not in windows
             or not isinstance(as_of, str) or date.fromisoformat(as_of).isoformat() != as_of):
         raise ValueError("종목 분석 조건을 확인하세요.")
-    panel = timing_data.load_panel()
+    region = theme_markets.for_seeds(seeds) if seeds is not None else "us"
+    panel = theme_markets.panel(region)
     end = bisect_right(panel["dates"], as_of)
-    if not end or panel["dates"][end-1] != as_of or panel["snapshot"] != snapshot:
+    if panel["snapshot"] != snapshot:
         raise ValueError("시세가 변경되었습니다. 다시 조회하세요.")
+    if not end or panel["dates"][end-1] != as_of:
+        raise ValueError("선택한 기준일의 공통 종가를 확인하세요.")
     return panel, end
 
 
-def context(desk, row):
+def context(desk, row, seeds=None):
     """Load dates only when entering the builder. Keep external page IDs off the wire."""
     from . import explorer_ideas
-    panel = timing_data.load_panel()
     demos = explorer_ideas.demo_choices(desk)
     basket = (row or {}).get("basket") or {}
+    region = theme_markets.for_seeds(basket.get("seeds", []) if seeds is None else seeds)
+    panel = theme_markets.panel(region)
     selected = None
     if row:
         selected = dict(title=row["title"], version=row["version"],
@@ -38,23 +42,24 @@ def context(desk, row):
                         weighting=basket.get("weighting", "equal" if basket else "optimized"),
                         seed_pct=basket.get("seed_pct", 60))
     return dict(snapshot=panel["snapshot"], latest=panel["dates"][-1], first=panel["dates"][0],
-                demos=demos, selected=selected)
+                demos=demos, selected=selected, **theme_markets.describe(region))
 
 
 def _analysis(desk, p):
     from . import theme_neighbors
-    panel, _ = _selection(desk, p.get("as_of"), p.get("snapshot"), p.get("window"), stock_pc1=True)
+    panel, _ = _selection(desk, p.get("as_of"), p.get("snapshot"), p.get("window"), seeds=p.get("seeds", []))
     return theme_neighbors.analyze(panel, p["as_of"], p["window"], p.get("seeds"),
                                    p.get("symbols"), p.get("query", ""), seed_pct=p.get("seed_pct", 60))
 
 
 def neighbors(desk, request):
     """Enrich the local screen only after computing stock-level rankings."""
-    from . import stock_profiles
     result = _analysis(desk, request)
-    for key in ("rows", "matches"):
-        for r in result[key]:
-            r["industry"] = stock_profiles.describe(r["symbol"], r["isin"], request["as_of"])
+    if result["market"] == "us":
+        from . import stock_profiles
+        for key in ("rows", "matches"):
+            for r in result[key]:
+                r["industry"] = stock_profiles.describe(r["symbol"], r["isin"], request["as_of"])
     return result
 
 

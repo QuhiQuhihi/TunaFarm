@@ -13,7 +13,7 @@ from .analysis import identity
 from .workflow_workspace import _PREFIX, DEVELOP
 
 _REQUESTS = {
-    "theme_context": {"op", "idea_id", "version"},
+    "theme_context": {"op", "idea_id", "version", "seeds"},
     "neighbors": {"op", "as_of", "snapshot", "window", "seeds", "symbols", "query", "seed_pct"},
     "stocks": {"op", "as_of", "snapshot", "window", "query"},
     "save_basket": {"op", "values", "confirm"},
@@ -119,7 +119,7 @@ class ExplorerWorkspace:
                 if not isinstance(key, str) or not isinstance(version, str) or (version and not key):
                     raise ValueError(_INVALID)
                 row = _revision(self.desk, key, version) if key else None
-                return timing_discovery.context(self.desk, row)
+                return timing_discovery.context(self.desk, row, request.get("seeds"))
             if op == "neighbors":
                 return timing_discovery.neighbors(self.desk, request)
             if op == "stocks":

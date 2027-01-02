@@ -56,6 +56,9 @@ def _ref(source):
 
 
 def _source_for_ref(desk, ref):
+    if ref.startswith("C-"):
+        from . import idea_candidates
+        return idea_candidates.resolve(desk, ref)
     matches = [s for s in idea_inbox.read(desk.inbox_path) if _ref(s) == ref]
     if len(matches) != 1:
         raise ValueError("연구 자료가 변경됐습니다. 원본을 다시 선택하세요.")

@@ -51,7 +51,7 @@ def _text(value, limit, *, optional=False, label="입력값"):
 
 def theme_id(source):
     """An intake item has one identity across edits, previews and authors."""
-    if not source or source.get("kind") not in ("theme", "task", "demo"):
+    if not source or source.get("kind") not in ("theme", "task", "demo", "candidate"):
         return ""
     return "idea-" + lab_log.digest([source["kind"], identity(source["source_id"])])[:16]
 
@@ -69,7 +69,7 @@ def theme_origins(first_drafts):
 def _resolve_theme(path, source):
     candidate = theme_id(source)
     # Local examples never share a source namespace with imported tasks.
-    if not candidate or source["kind"] == "demo" or not Path(path).is_file():
+    if not candidate or source["kind"] in ("demo", "candidate") or not Path(path).is_file():
         return candidate
     # Original proposals may predate stable theme IDs. Never rewrite them or
     # join two historical experiments simply because their source is shared.
@@ -174,7 +174,8 @@ def read(path, params, *, private=False):
     groups = {}
     matches = set()
     if not private:
-        private_ids = {row["experiment_id"] for row in rows if row.get("basket")}
+        private_ids = {row["experiment_id"] for row in rows
+                       if row.get("basket") or row.get("source", {}).get("kind") == "candidate"}
         rows = [row for row in rows if row["experiment_id"] not in private_ids]
     fields = (*_FIELDS, "source", "brand") + (("market", "assets", "basket") if private else ())
     for row in rows:

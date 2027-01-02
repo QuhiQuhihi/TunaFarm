@@ -281,6 +281,8 @@ def _citation(source):
     if not isinstance(source, dict) or source.get("kind") == "demo":
         return ""
     title = _e(source.get("title"))
+    if source.get("kind") == "candidate":
+        return f'<p class="caption">아이디어 후보　{title} · 버전　<code>{_e(source["version"])}</code></p>'
     try:
         # Reuse the inbox's strict HTTPS host and path checks on output as well as intake.
         url = idea_inbox._metadata({"title": source.get("title"), "url": source.get("url")})["url"]
@@ -300,12 +302,21 @@ def basket_names(basket):
 def _strategy(row, versions):
     names, out = "", ""
     if basket := row.get("basket"):
+        from . import theme_markets
         names = basket_names(basket)
         quarterly = basket.get("method") == "stock_pc1_quarterly"
         weighted = quarterly or basket.get("method") == "stock_pc1_weighted"
         optimized = weighted and basket["weighting"] == "optimized"
         title = "추적오차 최적화 바스켓" if optimized else "동일비중 바스켓"
-        out += _section(title, f'{_e(basket["as_of"])} · SVD {periods.LABELS[basket["window"]]}')
+        region = theme_markets.market(basket["snapshot"])
+        interval = periods.LABELS[basket["window"]]
+        if region != "us":
+            interval = f'{basket["window"]}거래일 · KRW'
+        out += _section(title, f'{_e(basket["as_of"])} · SVD {interval}')
+        if region != "us":
+            info = theme_markets.describe(region)
+            out += _line("수익률 기준", _e(info["basis"]))
+            out += _line("1요인 부호 기준", _e(info["benchmark"]))
         if weighted or basket.get("method") == "stock_pc1":
             out += _line("비중 조정", "분기 리밸런싱" if quarterly else "매일")
             labels = {m["symbol"]: f'{m["name"]} ({m["symbol"]})' for m in basket["members"]}

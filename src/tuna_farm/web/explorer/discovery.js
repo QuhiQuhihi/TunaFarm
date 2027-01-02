@@ -7,6 +7,19 @@ function createThemeDiscovery(request,saved,open,calculated){
   const reset=()=>{drafts.delete("");draft=null;};
   const tickers=rows=>rows.map(r=>r.symbol);
   const split=s=>s.trim().toUpperCase().split(/[\s,;，]+/).filter(Boolean);
+  const marketOf=seeds=>seeds.some(s=>s==="2330.TW"||s==="0981.HK")?"asia":
+    seeds.length&&seeds.every(s=>/^\d{4}[A-Z0-9]\d$/.test(s))?"kr":"us";
+  const fetchContext=(idea_id,version,seeds)=>request({op:"theme_context",idea_id,version,
+    ...(seeds?.length?{seeds}:{})});
+  function context(id,version,source){
+    const working=drafts.get(id||source?.idea_id||"");
+    // Preserve a manually switched market on Back. Saved baskets without
+    // local edits use the server's original symbols for this exact version.
+    const resume=working&&working.version===version&&working.ref===(id?"":source?.ref||"");
+    const seeds=source?.inputs?split(source.inputs.seeds):
+      resume&&working.calendarSeeds||(!id&&source?.stocks?tickers(source.stocks):undefined);
+    return fetchContext(id,version,seeds);
+  }
   const errorPct=n=>finite(n)?num(n*100,2)+"%":"—";
   const delta=(before,after)=>{
     if(!finite(before)||!finite(after)) return "—";
@@ -17,15 +30,15 @@ function createThemeDiscovery(request,saved,open,calculated){
     const prior=init.selected;
     const ref=id?"":source?.ref||"";
     const asset=id||source?.idea_id||"", version=String(prior?.version||"");
-    const key=JSON.stringify([asset,version,ref,init.snapshot]);
+    const draftKey=()=>JSON.stringify([asset,version,ref,init.snapshot]);
     const demo=source?.demo||Object.keys(init.demos).find(k=>init.demos[k].some(t=>t.idea_id===asset));
-    const defaults=themeSeeds[demo]||[];
+    const defaults=source?.stocks?.map(s=>s.symbol)||themeSeeds[demo]||[];
     const legacy=prior?.symbols||[];
     const initial=prior?.seeds.length?prior.seeds:defaults.length?defaults:
       legacy.length>=3&&legacy.length<=5?legacy:[];
     draft=drafts.get(asset);
-    const fresh=draft?.key!==key;
-    if(fresh) draft={key,id:asset,version,pct:prior?.seed_pct??60,mode:prior?.weighting||"optimized",title:prior?.title||source?.title||"",purpose:prior?.investor_value||"",
+    const fresh=draft?.key!==draftKey();
+    if(fresh) draft={key:draftKey(),id:asset,version,ref,pct:prior?.seed_pct??60,mode:prior?.weighting||"optimized",title:prior?.title||source?.title||"",purpose:prior?.investor_value||source?.draft?.investor_value||"",
       input:initial.join(", "),window:prior?.window===504?504:252,date:prior?.as_of||init.latest,
       symbols:legacy.length?legacy:initial,query:"",history:[],original:initial};
     drafts.set(asset,draft);
@@ -34,9 +47,13 @@ function createThemeDiscovery(request,saved,open,calculated){
       const {seeds,extras,pct,mode}=source.inputs;
       delete source.inputs;
       const tickers=split(seeds),more=split(extras);
+      draft.calendarSeeds=tickers;
       const original=draft.spec?.seeds||initial;
       const other=draft.symbols.filter(s=>!original.includes(s));
       const replaced=tickers.join()!==original.join();
+      if(marketOf(original)!==marketOf(tickers)&&(draft.date<init.first||draft.date>init.latest)){
+        draft.date=init.latest;
+      }
       if(replaced||more.join()!==other.join()||pct!==draft.pct||mode!==draft.mode){
         draft.pct=pct;draft.mode=mode;
         draft.input=seeds;
@@ -58,7 +75,7 @@ function createThemeDiscovery(request,saved,open,calculated){
         <label class="work-field"><span>테마명</span><input name="title" maxlength="160" placeholder="테마명 입력" value="${h(state.title)}"></label>
         <label class="work-field"><span>대표 종목 3~5개</span><input name="seeds" required maxlength="96" spellcheck="false" placeholder="AVGO, NVDA, MRVL" value="${h(state.input)}"></label>
         <label class="work-field"><span>관측 기간</span><select name="window">${[252,504].map(n=>`<option value="${n}" ${n===state.window?"selected":""}>${data.periodLabels[n]}</option>`).join("")}</select></label>
-        <label class="work-field"><span>미국 기준일</span><input name="as_of" type="date" required min="${h(init.first)}" max="${h(init.latest)}" value="${h(state.date)}"></label>
+        <label class="work-field"><span data-date-label>기준일</span><input name="as_of" type="date" required value="${h(state.date)}"></label>
         <button type="submit" class="primary">${icon("search",16)}후보 찾기</button>
       </form>
       ${demos?`<div class="seed-examples"><span>예시</span>
@@ -91,6 +108,18 @@ function createThemeDiscovery(request,saved,open,calculated){
     const message=$(".save-status",root);
     const spec=()=>({snapshot:init.snapshot,as_of:state.date,window:state.window,seeds:split(state.input)});
     const changed=()=>JSON.stringify(spec())!==JSON.stringify(state.spec);
+    function calendar(){
+      const market=marketOf(split(state.input)),known=market===(init.market||"us");
+      // A date valid on the new exchange must not be blocked by the old one.
+      fields.as_of.min=known?init.first:"";
+      fields.as_of.max=known?init.latest:"";
+      $("[data-date-label]",root).textContent={us:"미국 기준일",kr:"국내 기준일",asia:"공통 기준일"}[market];
+      for(const option of fields.window.options){
+        option.textContent=market==="us"?data.periodLabels[option.value]:
+          market==="asia"?"공통 "+option.value+"일":option.value+"거래일";
+      }
+    }
+    calendar();
     let busy=false;
     function lock(value){
       busy=value;
@@ -146,13 +175,17 @@ function createThemeDiscovery(request,saved,open,calculated){
       const scroll=$(".stock-rows",root);
       const position=scroll?[scroll.scrollLeft,scroll.scrollTop]:[0,0];
       const expanded=new Set([...results.querySelectorAll("[data-business][open]")].map(el=>el.dataset.business));
-      results.innerHTML=`<div class="screen-stats"><span>미국 주식 ${num(s.eligible,0)}개 · 1요인과 SPY 상관 ${num(s.market_corr,3)}</span>
+      const universe=h(s.universe_label||"미국 주식"),currency=h(s.currency||"USD");
+      const sessions=s.market==="asia"?"공통 거래일":"거래일";
+      const periods=s.market==="asia"?["21일","63일"]:["1개월","3개월"];
+      results.innerHTML=`<div class="screen-stats"><span>${universe} ${num(s.eligible,0)}개 · ${currency} · 1요인과 ${h(s.benchmark||"SPY")} 상관 ${num(s.market_corr,3)}</span>
         ${state.query?'<button class="link" type="button" data-clear-query>전체 후보</button>':""}</div>
-        ${list.length?table(["","종목","잔차 상관","1개월 수익률 (변동성)","3개월 수익률 (변동성)"],list.map(row).join(""),"stock-rows"):boardEmpty("조건에 맞는 후보 없음")}
+        ${list.length?table(["","종목","잔차 상관",...periods.map(t=>t+" 수익률 (변동성)")],list.map(row).join(""),"stock-rows"):boardEmpty("조건에 맞는 후보 없음")}
         <details class="screen-basis"><summary>산출 기준 · ${h(s.start)} ~ ${h(state.date)}</summary>
-        <p>미국 상장 주식 ${num(s.universe,0)}개 중 전체 구간의 수정종가가 있는 ${num(s.eligible,0)}개로 SVD 계산. 개별 종목과 대표 종목 동일비중 수익률에서 1요인 제거 후 잔차 상관이 양수인 상위 100개 표시.</p>
-        <p>1개월·3개월은 최근 21·63거래일 누적 수익률. 괄호는 일수익률의 연환산 변동성.</p>
-        <p>추적오차는 대표 종목 동일비중 대비 달러 일수익률 차이의 표본 표준편차 × √252. 비용 차감 전 모의값 (분기 리밸런싱).</p>
+        <p>${h(s.basis||"미국 주식·ETF 수정종가")} · ${sessions} 수익률 ${state.window}개</p>
+        <p>${universe} ${num(s.universe,0)}개 중 전체 구간을 확인한 ${num(s.eligible,0)}개로 SVD 계산. 개별 종목과 대표 종목 동일비중 수익률에서 1요인 제거 후 잔차 상관이 양수인 상위 100개 표시.</p>
+        <p>${sessions} 기준 최근 21일·63일 누적 수익률. 괄호는 일수익률의 연환산 변동성.</p>
+        <p>추적오차는 대표 종목 동일비중 대비 ${currency} 일수익률 차이의 표본 표준편차 × √252. 비용 차감 전 모의값으로 분기 첫 ${sessions} 종가에 비중 조정.</p>
         <p>최적화는 그룹별 합계 고정, 개별 종목은 0% 이상. 한 그룹만 남으면 해당 그룹에 100% 배분. 전체 동일비중은 그룹 제한 없이 종목마다 같은 비중 적용.</p></details>`;
       results.querySelectorAll("[data-business]").forEach(el=>el.open=expanded.has(el.dataset.business));
       $(".stock-rows",root)?.scrollTo(...position);
@@ -160,14 +193,24 @@ function createThemeDiscovery(request,saved,open,calculated){
     }
     async function run(symbols,label="",term=state.query,pct=state.pct,mode=state.mode){
       if(busy||saving) return;
-      const p=spec();
+      let p=spec();
       if(p.seeds.length<3||p.seeds.length>5){status.textContent="대표 종목을 3~5개 입력하세요.";return;}
       if(new Set(p.seeds).size!==p.seeds.length){status.textContent="중복 티커를 확인하세요.";return;}
       lock(true);
       const restart=changed();
-      status.textContent=restart?"미국 주식 분석 중":"";
+      status.textContent=restart?"주식 분석 중":"";
       message.textContent="";
       try{
+        if(marketOf(p.seeds)!==(init.market||"us")){
+          const next=await fetchContext(id,version,p.seeds);
+          if(!attached()) return;
+          if(state.date===init.latest) fields.as_of.value=state.date=next.latest;
+          init=next;
+          state.key=draftKey();
+          state.calendarSeeds=p.seeds;
+          calendar();
+          p=spec();
+        }
         const result=await request({op:"neighbors",...p,symbols,query:term,seed_pct:pct});
         if(!attached()) return;
         const before=state.result?selectedTE(state.result):null;
@@ -181,12 +224,13 @@ function createThemeDiscovery(request,saved,open,calculated){
         body.hidden=false;
         render(result);
         if(!label) $(".stock-rows",root)?.scrollTo(0,0);
-      }catch(e){ if(attached()){status.textContent=e.message;if(state.result) chosen(state.result);else $("[data-reset-members]",root).hidden=false;} }
+      }catch(e){ if(attached()){status.textContent=e.message;if(state.result&&!changed()) chosen(state.result);else $("[data-reset-members]",root).hidden=false;} }
       finally{ if(attached()) lock(false); }
     }
     function sync(){
       state.title=fields.title.value;state.input=fields.seeds.value;
       state.window=Number(fields.window.value);state.date=fields.as_of.value;
+      calendar();
       status.textContent="";
       if(!busy) lock(false);
     }
@@ -259,9 +303,9 @@ function createThemeDiscovery(request,saved,open,calculated){
     const draft=drafts.get(id);
     if(!draft?.id||!draft.result) return null;
     const s=draft.result;
-    return {as_of:draft.spec.as_of,id:draft.id,version:draft.version,title:draft.title,seeds:tickers(s.seeds),
+    return {as_of:draft.spec.as_of,id:draft.id,version:draft.version,title:draft.title,seeds:tickers(s.seeds),market:s.market,
       members:s.members,weights:draft.mode==="optimized"?s.weights:s.members.map(()=>1/s.members.length),
       seed_pct:draft.pct,weighting:draft.mode,equal_te:s.tracking_error,optimized_te:s.optimized_te};
   }
-  return {mount,reset,preview};
+  return {context,mount,reset,preview};
 }

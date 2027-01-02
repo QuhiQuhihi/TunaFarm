@@ -1,10 +1,12 @@
-const strategySeries=[
+const strategySeries=study=>[
   ["basket","바스켓","mint"],["seeds","대표 종목","blue"],
-  ["equal","동일비중","purple"],["spy","SPY","warn"]
+  ["equal","동일비중","purple"],["spy",study.benchmark||"SPY","warn"]
 ];
 
 function strategyEvidence(study){
   const {metrics,growth:g,concentration:c}=study;
+  const labels=strategySeries(study);
+  const sessions=study.market==="asia"?"공통 거래일":"거래일";
   const seedLabels=study.seeds.map(symbol=>{
     const name=study.seed_names[symbol];
     return name&&name!==symbol?name+" ("+symbol+")":symbol;
@@ -18,18 +20,19 @@ function strategyEvidence(study){
     ["상위 3종목 비중",weight(c.top3)],
     ["편도 회전율 (분기 리밸런싱)",weight(metrics.basket.turnover)]
   ];
-  const series=strategySeries.map(([key,label,color])=>{
+  const series=labels.map(([key,label,color])=>{
     const m=metrics[key];
-    return `<tr><td><i class="strategy-key" style="--series:var(--${color})"></i>${label}</td>
+    return `<tr><td><i class="strategy-key" style="--series:var(--${color})"></i>${h(label)}</td>
       <td class="${tone(m.total_return,0)}">${signed(m.total_return*100)}%</td>
       <td>${weight(m.volatility)}</td><td>${weight(m.max_drawdown)}</td><td>${weight(m.tracking_error)}</td></tr>`;
   }).join("");
   return `<div class="strategy-print holdings">편입 비중　${names.map(v=>`<span>${h(v)}</span>`).join(" · ")}${held.length>8?" 외 "+(held.length-8)+"종목":""}</div>
-    <div class="strategy-basis">${h(study.start)} – ${h(study.as_of)} · 선정 구간 모의 성과 · USD · 비용 차감 전</div>
+    <div class="strategy-basis">${h(study.start)} – ${h(study.as_of)} · 선정 구간 모의 성과 · ${h(study.currency||"USD")} · 비용 차감 전
+      ${study.market&&study.market!=="us"?`<br>${h(study.universe_label)} · ${h(study.basis)} · ${sessions} 수익률 ${study.window}개 · 분기 첫 ${sessions} 종가에 비중 조정`:""}</div>
     <dl class="strategy-stats">${stats.map(([key,value,cls])=>`<div><dt>${key}</dt><dd class="${cls||""}">${value}</dd></div>`).join("")}</dl>
     <div class="strategy-evidence">
       <div>
-        <div class="strategy-legend"><strong>누적 수익률</strong>${strategySeries.map(([key,label,color])=>`<button type="button" data-strategy-series="${key}" aria-pressed="true"><i class="strategy-key" style="--series:var(--${color})"></i>${label}</button>`).join("")}</div>
+        <div class="strategy-legend"><strong>누적 수익률</strong>${labels.map(([key,label,color])=>`<button type="button" data-strategy-series="${key}" aria-pressed="true"><i class="strategy-key" style="--series:var(--${color})"></i>${h(label)}</button>`).join("")}</div>
         <div class="strategy-chart" role="slider" tabindex="0" aria-label="일별 누적 수익률" aria-valuemin="0" aria-valuemax="${g.dates.length-1}">
           <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"></svg>
           <div class="strategy-axis" aria-hidden="true"></div>
@@ -49,6 +52,7 @@ function strategyEvidence(study){
 
 function strategyContributions(study){
   const months=[1,3,6,12];
+  const horizon=n=>study.market==="asia"?"공통 "+21*n+"일":n+"개월";
   const metric=(change,vol)=>finite(change)&&finite(vol)?
     `<span class="${tone(change,0)}">${signed(change*100)}%</span> <small>(${weight(vol)})</small>`:"—";
   const rows=[...study.contributions].sort((a,b)=>b.contribution-a.contribution).map(m=>`
@@ -60,7 +64,7 @@ function strategyContributions(study){
   return `<details class="strategy-attribution"><summary>종목별 기여도 · ${num(study.concentration.count,0)}개</summary>
     <div class="strategy-note">선정 기간 기여도 · 기간별 수익률 (연환산 변동성)</div>
     <div class="strategy-scroll" tabindex="0"><table aria-label="종목별 수익 기여도">
-      <thead><tr><th>종목</th><th>목표 비중</th><th>기여도</th>${months.map(n=>`<th>${n}개월</th>`).join("")}${study.window>252?"<th>24개월</th>":""}</tr></thead>
+      <thead><tr><th>종목</th><th>목표 비중</th><th>기여도</th>${months.map(n=>`<th>${horizon(n)}</th>`).join("")}${study.window>252?`<th>${horizon(24)}</th>`:""}</tr></thead>
       <tbody>${rows}</tbody>
       <tfoot><tr><td>합계</td><td>100%</td><td>${total}</td><td colspan="${study.window>252?5:4}"></td></tr></tfoot>
     </table></div></details>`;
@@ -86,7 +90,7 @@ function strategyPage(ctx,r){
     ${b?.risk?notes([{label:"위험",text:b.risk}]):""}
     <dl class="strategy-blanks">${[["outlook","시장 전망"],["demand","투자자 수요"],["differentiation","상품 차별점"]].map(([key,label])=>
       `<div><dt>${label}</dt><dd data-brief="${key}">${h(b?.[key]||"")}</dd></div>`).join("")}</dl>
-    ${study?strategyContributions(study)+`<div class="strategy-print study-source">미국 주식·ETF 수정종가　·　자료판 ${h(study.snapshot.slice(0,12))}　·　${h(r.id)}</div>`:""}
+    ${study?strategyContributions(study)+`<div class="strategy-print study-source">${h(study.basis||"미국 주식·ETF 수정종가")}　·　자료판 ${h(study.snapshot.split(":").map(part=>part.slice(0,12)).join(":"))}　·　${h(r.id)}</div>`:""}
   </article>`;
 }
 
@@ -95,11 +99,12 @@ function bindStrategy(root,ctx){
   if(!page||!g) return;
   const plot=$(".strategy-chart",page),svg=$("svg",plot),axis=$(".strategy-axis",plot);
   const tip=$(".strategy-tip",plot),cursor=$(".strategy-cursor",plot);
-  const last=g.dates.length-1,shown=new Set(strategySeries.map(([key])=>key));
+  const labels=strategySeries(ctx.overview.selected.study);
+  const last=g.dates.length-1,shown=new Set(labels.map(([key])=>key));
   let current=last;
   function focusDay(i,show=true){
     current=Math.min(last,Math.max(0,i));
-    const active=strategySeries.filter(([key])=>shown.has(key));
+    const active=labels.filter(([key])=>shown.has(key));
     const values=active.map(([key,label,color])=>[label,color,signed(g[key][current]-100)+"%"]);
     const date=g.dates[current],x=100*current/last;
     plot.setAttribute("aria-valuenow",current);
@@ -110,10 +115,10 @@ function bindStrategy(root,ctx){
     tip.style.left=x>50?"auto":x+"%";
     tip.style.right=x>50?(100-x)+"%":"auto";
     tip.innerHTML=`<strong>${h(date)}</strong>${values.map(([label,color,value])=>`<div>
-      <i class="strategy-key" style="--series:var(--${color})"></i>${label}<b>${value}</b></div>`).join("")}`;
+      <i class="strategy-key" style="--series:var(--${color})"></i>${h(label)}<b>${value}</b></div>`).join("")}`;
   }
   function draw(){
-    const active=strategySeries.filter(([key])=>shown.has(key));
+    const active=labels.filter(([key])=>shown.has(key));
     const all=active.flatMap(([key])=>g[key]);
     const min=Math.min(...all),max=Math.max(...all);
     const margin=Math.max(.5,.05*(max-min)),lo=min-margin,hi=max+margin;

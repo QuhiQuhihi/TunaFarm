@@ -22,7 +22,7 @@ function ideaLibrary(ctx){
   // investigations separate, and keep the source ref for stock discovery.
   const linked=new Set();
   const intake=[...examples,...sources.filter(t=>!seen.has(t.idea_id))].map(t=>{
-    if(!t.code||!t.idea_id) return t;
+    if(!t.code||!t.idea_id||t.kind==="sample") return t;
     const matches=themes.filter(v=>v.idea_id===t.idea_id&&v.code===t.code);
     if(matches.length!==1) return t;
     const analysis=matches[0];
@@ -34,13 +34,13 @@ function ideaLibrary(ctx){
     const edit=ctx.ui.preview(t.idea_id);
     const draft=t.idea_id&&edit?.id===t.idea_id&&edit.version===String(saved?.version||"")?edit:null;
     const basket=draft||saved?.basket;
-    return {...t,title:draft?.title||saved?.title||t.title,category:"아이디어 후보",
-      date:basket?.as_of||t.date||t.edited_at,version:saved?.version||t.version,basket,
+    return {...t,title:t.stocks?t.title:draft?.title||saved?.title||t.title,category:"아이디어 후보",
+      date:basket?.as_of||t.date||t.edited_at||(t.kind==="sample"&&byId(t.code)?.date)||t.checked,version:saved?.version||t.version,basket,
       status:draft?"편집 중":t.saved?"저장":t.status||"검토 전",
-      seeds:basket?.seeds||themeSeeds[t.demo]||[]};
+      seeds:basket?.seeds||t.stocks?.map(s=>s.symbol)||themeSeeds[t.demo]||[]};
   });
   // Keep prompts from ETF research separate from analyst records.
-  if(!ctx.params.idea_id&&!ctx.params.query&&(!ctx.params.kind||ctx.params.kind==="all")){
+  if(!ctx.overview.curated&&!ctx.params.idea_id&&!ctx.params.query&&(!ctx.params.kind||ctx.params.kind==="all")){
     for(const f of data.funds){
       if(!f.proposal) continue;
       const draft=exampleDraft(f);
@@ -49,6 +49,18 @@ function ideaLibrary(ctx){
     }
   }
   return rows;
+}
+
+function stockLabel(s){
+  return s.name+" ("+s.symbol+")";
+}
+
+function candidateStocks(row){
+  return `<section class="stock-references"><h3>대표 종목${row.checked?`<small>자료 확인 · ${boardDate(row.checked)}</small>`:""}</h3>
+    ${row.stocks.map(s=>`<div><strong>${h(s.name)} <b>(${h(s.symbol)})</b></strong>
+      <span>${h(s.role)}</span><a href="${h(s.url)}" target="_blank" rel="noopener noreferrer"
+        aria-label="${h(s.name)} 선정 근거 열기">출처 ↗</a></div>`).join("")}
+    ${row.note?`<p>${h(row.note)}</p>`:""}</section>`;
 }
 
 function allocationEditor(basket,seeds=[]){
@@ -70,7 +82,7 @@ function ideaKey(r){
 function candidatePreview(row,index,ctx){
   const sample=row.kind==="sample",basket=row.basket,seeds=row.seeds||[];
   const canWrite=row.kind!=="demo"&&!row.saved&&!row.choices&&(sample||row.ref);
-  const edit=row.idea_id&&(row.saved||row.ref&&["theme","task","demo"].includes(row.kind));
+  const edit=row.idea_id&&(row.saved||row.ref&&["theme","task","demo","local","sample"].includes(row.kind));
   const linked=row.saved?`<button class="primary" data-strategy-id="${h(row.idea_id)}" data-version-id="${h(row.version)}">전략 연구 ${icon("right",15)}</button>
     ${basket?timingIdeaLink({...row,id:row.idea_id}):""}`:
     (row.choices||[]).map(id=>`<button class="outline" data-pick-idea="${h(id)}">${h(ctx.overview.ideas.find(v=>v.id===id)?.title||id)}</button>`).join("");
@@ -82,6 +94,10 @@ function candidatePreview(row,index,ctx){
     cyber:"양자내성암호 전환과 관련된 보안 기업 사이에 공통된 주가 흐름이 있는지 검토"
   }[row.demo];
   const info=selected&&row.analysis||row;
+  const evidence=sample
+    ? (byId(row.code)?.proposal?`<button class="outline" data-example="${h(row.code)}">가설 원문</button>`:"")
+    : row.kind==="demo"||row.kind==="local"?""
+    : row.code&&!selected?`<button class="outline" data-case="${h(row.code)}">분석 근거 ${icon("right",14)}</button>`:proofLink("원자료");
   const detail=`${info.summary?boardText("투자 가설",info.summary):example?boardText("검토 가설",example):""}
     ${info.observation?boardText(sample?"반론":"관측 근거",info.observation):""}
     ${info.next_check?boardText("다음 확인",info.next_check):""}
@@ -91,13 +107,12 @@ function candidatePreview(row,index,ctx){
       <div class="idea-meta">${pill(row.saved?"저장 · "+row.version+"차":row.status||"검토 전",row.saved?"violet":"aqua")}
         ${row.date?`<small>${boardDate(row.date)}</small>`:""}</div>
       <h2>${h(row.title)}</h2>
-      ${names?`<div class="idea-seeds">${names}</div>`:""}
+      ${row.stocks?candidateStocks(row):names?`<div class="idea-seeds">${names}</div>`:""}
       ${detail}
       ${!row.ref&&!sample&&!row.saved?note("원본 확인 필요"):""}
       <div class="preview-actions">${linked}
       ${canWrite?`<button class="${edit&&seeds.length?"outline":"primary"}" data-draft="${index}">제안 작성</button>`:""}
-      ${sample?`<button class="outline" data-example="${h(row.code)}">가설 원문</button>`:
-        row.kind==="demo"?"":row.code&&!selected?`<button class="outline" data-case="${h(row.code)}">분석 근거 ${icon("right",14)}</button>`:proofLink("원자료")}</div>
+      ${evidence}</div>
     </section>
     ${edit?`<section class="card idea-design">${boardHead(basket?"바스켓 수정":"바스켓 설계")}
       ${allocationEditor(basket,seeds)}
@@ -109,7 +124,7 @@ function candidatePreview(row,index,ctx){
 function ideaCatalog(ctx){
   const {library,ui,overview}=ctx;
   const saved=[...overview.ideas].sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at));
-  const recent=saved[0],mode=ui.progress||"candidates",cards=ui.layout==="cards";
+  const recent=overview.curated?null:saved[0],mode=ui.progress||"candidates",cards=ui.layout==="cards";
   const resume=recent&&mode==="candidates"?`<section class="idea-resume" aria-label="최근 제안" ${ui.search?"hidden":""}>
     <div class="resume-mark">${icon("flask",21)}</div>
     <button class="resume-title" data-pick-idea="${h(recent.id)}"><small>최근 제안 · ${recent.version}차</small><strong>${h(recent.title)}</strong></button>
@@ -135,13 +150,14 @@ function ideaCatalog(ctx){
 function ideaResults(ctx){
   const {ui,overview,library}=ctx,mode=ui.progress||"candidates",cards=ui.layout==="cards";
   const proposals=mode!=="candidates";
+  if(!proposals&&overview.candidate_error) return boardEmpty(overview.candidate_error);
   const norm=v=>String(v||"").toLowerCase().replace(/[\s·-]/g,"");
   const q=norm(ui.search);
   const values=proposals?[...overview.ideas].sort((a,b)=>b.recorded_at.localeCompare(a.recorded_at)):library;
   const entries=values.map((row,i)=>({row,i})).filter(({row:r})=>
     (mode!=="missing"||r.missing.length)&&(!q||[r.title,r.id,r.idea_id,r.code,r.summary,r.investor_value,r.next_check,r.observation,
       r.analysis?.summary,r.analysis?.observation,...(r.seeds||r.basket?.seeds||[]).flatMap(s=>[s,seedCompanies[s]]),
-      ...(r.basket?.members||[]).flatMap(m=>[m.name,m.symbol])].some(t=>norm(t).includes(q))));
+      ...(r.stocks||[]).flatMap(s=>[s.name,s.symbol]),...(r.basket?.members||[]).flatMap(m=>[m.name,m.symbol])].some(t=>norm(t).includes(q))));
   if(!entries.length) return boardEmpty(q?"검색 결과 없음":proposals?"해당 제안 없음":"아이디어 후보 없음",
     q?'<button class="link" data-clear-search>검색 초기화</button>':'<button class="link" data-edit="idea_form">새 아이디어</button>');
   const list=entries.map(({row:r,i})=>{
@@ -152,7 +168,8 @@ function ideaResults(ctx){
     const attrs=proposals?`data-pick-idea="${h(r.id)}"`:`data-scope="candidate" data-mode="${i}"`;
     const meta=pill(status,r.saved||r.basket?"aqua":r.kind==="sample"?"violet":"");
     const text=`<strong>${h(r.title)}${proposals?` <small>${r.version}차</small>`:""}</strong>
-      ${line?`<small class="${seeds.length?"seedline":""}">${boardShort(line,118)}</small>`:""}`;
+      ${r.stocks?`<small class="stock-line">${r.stocks.map(s=>`<span>${h(stockLabel(s))}</span>`).join("")}</small>`:
+        line?`<small class="${seeds.length?"seedline":""}">${boardShort(line,118)}</small>`:""}`;
     if(cards) return `<button ${attrs}><span>${meta}<small>${date?boardDate(date):""}</small></span>${text}</button>`;
     return `<div class="idea-line" ${!proposals?`data-candidate-row="${i}"`:""}>
       <button class="candidate-name" ${attrs}>${text}</button>${meta}<small>${date?boardDate(date):"—"}</small>${icon("right",17)}</div>`;
@@ -172,6 +189,7 @@ function basketSummary(b){
     ${finite(b.optimized_te)?`<br>추적오차　최소화 ${timingPct(b.optimized_te,2)} · 전체 동일비중 ${timingPct(b.equal_te,2)}`:""}</div>`;
 }
 function timingIdeaLink(row){
+  if(row.basket?.market&&row.basket.market!=="us") return '<small>출시 타이밍은 미국 주식만 지원합니다.</small>';
   return `<button class="desk-jump" data-timing-idea="${h(row.id)}" data-timing-version="${row.version}">출시 타이밍 ${icon("right",14)}</button>`;
 }
 

@@ -49,6 +49,19 @@
 .idea-board .candidate-cards>button>span{width:100%}
 .idea-board .candidate-cards>button>strong{margin:0}
 .idea-board .candidate-cards>button>small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idea-board .candidate-name .stock-line,.idea-board .candidate-cards>button>.stock-line{
+  display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--secondary);font-size:12.5px;line-height:1.5;white-space:normal}
+.idea-board .stock-line span{overflow-wrap:anywhere;word-break:keep-all}
+.idea-board .candidate-cards .stock-line{flex-direction:column}
+.stock-references{margin:20px 0;line-height:1.55}
+.stock-references h3{display:flex;align-items:center;justify-content:space-between;font-size:14px;margin-bottom:8px}
+.stock-references h3 small{font-size:12px;font-weight:400;color:var(--muted)}
+.stock-references>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px;
+  border-top:1px solid var(--line);padding:11px 0;font-size:14px;overflow-wrap:anywhere}
+.stock-references span,.stock-references p{color:var(--secondary);font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
+.stock-references a{grid-column:2;grid-row:1/3;font-size:12px}
+.stock-references b,.stock-references a{color:var(--mint);font-weight:550}
+.stock-references p{background:var(--strip);padding:12px;border-radius:7px;margin-top:4px}
 .idea-detail.can-build{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(345px,1fr);gap:var(--gap);align-items:start}
 .idea-detail .preview-card,.idea-detail .idea-design{padding:clamp(18px,2.1vw,32px)}
 .idea-detail .preview-card h2{font-size:clamp(21px,2vw,27px);line-height:1.4}

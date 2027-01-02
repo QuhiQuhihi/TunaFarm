@@ -6,6 +6,7 @@ from unicodedata import normalize
 
 from . import development_workspace as development
 from . import (
+    idea_candidates,
     idea_inbox,
     lab,
     lab_log,
@@ -14,6 +15,7 @@ from . import (
     proposal_score,
     theme_cases,
     theme_lab,
+    theme_markets,
     workflow_research,
 )
 
@@ -41,6 +43,9 @@ def _summary(key, versions, row):
         summary["basket"] = {"as_of": basket["as_of"], "period": periods.LABELS[basket["window"]],
                              "members": [_pick(m, "symbol", "name") for m in basket["members"]]}
         if basket.get("method") in workflow_research._STOCK_METHODS:
+            summary["basket"]["market"] = theme_markets.market(basket["snapshot"])
+            if summary["basket"]["market"] != "us":
+                summary["basket"]["period"] = f'{basket["window"]}거래일'
             summary["basket"].update(_pick(basket, "method", "seeds", "window", "tracking_error",
                                             "start", "market_corr", "eligible"))
         if basket.get("method") in workflow_research._WEIGHTED_METHODS:
@@ -227,6 +232,30 @@ def _source_rows(desk, batch, rows, kind, key, query, origins):
     return result
 
 
+def _curate(desk, result, ideas, key):
+    try:
+        entries = idea_candidates.read(desk)
+    except (OSError, ValueError, TypeError, KeyError):
+        entries = {}
+        result["candidate_error"] = "아이디어 후보 설정과 대표 종목을 확인하세요."
+    if entries is None:
+        return
+    if key:
+        # An explicit research code still opens its own dated evidence.
+        for row in result["sources"]:
+            idea_id = row.get("idea_id")
+            row.update(entries.get(idea_id, {}))
+            if row.get("stocks") and row.get("saved"):
+                versions = ideas[idea_id]
+                result["ideas"].append(_summary(idea_id, versions, versions[max(versions)]))
+        return
+    result["curated"] = True
+    result["demos"] = {}
+    result["sources"] = idea_candidates.select(entries, result["sources"], ideas)
+    links = {(r["idea_id"], r["code"]) for r in result["sources"] if r.get("kind") == "theme"}
+    result["themes"] = [r for r in result["themes"] if (r["idea_id"], r["code"]) in links]
+
+
 def project(desk, slug, params):
     """Expose only the rows permitted by the same selection as the detailed report."""
     if (not development._team(desk) or slug not in _FIELDS or not isinstance(params, dict)
@@ -262,4 +291,6 @@ def project(desk, slug, params):
         result["themes"] = _theme_rows(batch, rows, key.upper(), origins)
         if slug == "inbox" or candidate:
             result["sources"] = _source_rows(desk, batch, rows, kind, key.upper(), query, origins)
+        if slug == "inbox" and not query and kind == "all":
+            _curate(desk, result, ideas, key)
     return result
