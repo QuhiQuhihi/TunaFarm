@@ -38,9 +38,15 @@ def render(data):
     modules = ("icons", "chart", "comparisons", "views", "examples", "research_cards", "ideas",
                "timing", "launch", "regime_plot", "strategy", "discovery", "workspace", "editor", "dashboard")
     js = "\n".join(asset(name + ".js") for name in modules)
+    # The shell contains the interface only. Load dated observations on demand
+    # through the session-bound workspace, never from a saved ETF page.
+    atlas_js = "\n;\n".join(asset("atlas/" + name + ".js") for name in ("atlas", "terrain", "detail", "controls"))
+    js += "\nfunction mountMarketAtlas(root, D, bridge) {\n" + atlas_js + "\n}\n"
     sheets = ("dashboard", "workspace", "research_cards", "editor", "timing", "strategy", "product", "launch")
     css = "\n".join(asset(name + ".css") for name in sheets)
     return (asset("index.html").replace("/*CSS*/", css)
+            .replace("/*ATLAS_CSS*/", asset("atlas/atlas.css"))
+            .replace("<!--ATLAS_VIEW-->", asset("atlas/view.html"))
             .replace("/*JS*/", js).replace("/*DATA*/", payload.replace("<", "\\u003c")))
 
 

@@ -175,6 +175,29 @@ def _stock_weights(basket):
         raise ValueError("대표 종목과 나머지 종목의 합산 비중을 확인하세요.")
 
 
+def _check_atlas_origin(origin, as_of):
+    """Validate the frozen observation without requiring today's Atlas data to replay a basket."""
+    fields = {"snapshot_id", "cluster_id", "lineage_id", "as_of", "title", "seeds"}
+    if (not isinstance(origin, dict) or origin.keys() != fields
+            or not all(isinstance(origin[k], str) for k in fields - {"seeds"})
+            or not origin["title"].strip()
+            or date.fromisoformat(origin["as_of"]).isoformat() != origin["as_of"]
+            or not isinstance(origin["seeds"], list) or len(origin["seeds"]) != 3
+            or not all(isinstance(s, str) and s.strip() for s in origin["seeds"])
+            or len(set(origin["seeds"])) != 3):
+        raise ValueError("저장한 시장 지형도 관측과 대표 종목을 확인하세요.")
+    day = origin["as_of"].replace("-", "")
+    cluster = origin["cluster_id"]
+    monthly = re.fullmatch(r"M-" + day + r"-[AF][0-9]{3}", cluster)
+    key = cluster if monthly else day + "-" + cluster.replace("-", "")
+    lineage = r"TH-[0-9]{4}" if cluster.startswith("CL-") else ""
+    if (not monthly and not re.fullmatch(r"(CL|RG)-[0-9]{4}", cluster)
+            or not re.fullmatch(lineage, origin["lineage_id"]) or origin["snapshot_id"] != key + "-V1"):
+        raise ValueError("시장 지형도 관측 ID와 기준일이 일치하지 않습니다.")
+    if origin["as_of"] > as_of:
+        raise ValueError("바스켓 기준일은 시장 지형도 관측일보다 빠를 수 없습니다.")
+
+
 def _basket_members(basket):
     """Accept server-verified memberships and their original method-specific evidence."""
     fields = {"as_of", "snapshot", "members", "window"}
@@ -183,6 +206,8 @@ def _basket_members(basket):
         fields.update(("method", "seeds", "tracking_error", "market_corr", "eligible", "start"))
         if basket["method"] in _WEIGHTED_METHODS:
             fields.update(("weighting", "seed_pct", "weights", "equal_te", "optimized_te"))
+        if basket["method"] == "stock_pc1_quarterly" and "atlas_origin" in basket:
+            fields.add("atlas_origin")
     windows = (252, 504) if stock_pc1 else periods.SVD_WINDOWS
     if (not isinstance(basket, dict) or basket.keys() != fields
             or not isinstance(basket["as_of"], str) or date.fromisoformat(basket["as_of"]).isoformat() != basket["as_of"]
@@ -192,6 +217,8 @@ def _basket_members(basket):
         raise ValueError("기준일과 바스켓 구성을 확인하세요.")
     if stock_pc1:
         _stock_diagnostics(basket)
+    if "atlas_origin" in basket:
+        _check_atlas_origin(basket["atlas_origin"], basket["as_of"])
     members = basket["members"]
     for m in members:
         if (not isinstance(m, dict) or m.keys() != {"symbol", "name", "isin", "listing_id", "mic"}
@@ -207,13 +234,17 @@ def _basket_members(basket):
     return members
 
 
-def save_basket(desk, owner, basket, title, investor_value="", *, idea_id="", version="", source_ref=""):
+def save_basket(desk, owner, basket, title, investor_value="", *, idea_id="", version="", source_ref="",
+                atlas_snapshot_id=""):
     """Save one explicitly requested basket draft. Never register a trial."""
     if not development._team(desk):
         raise ValueError("팀 연구 화면에서 바스켓을 저장하세요.")
     members = _basket_members(basket)
     key = product_ideas._text(idea_id, 96, optional=True)
     ref = product_ideas._text(source_ref, 64, optional=True)
+    if "atlas_origin" in basket or (atlas_snapshot_id and (
+            key or ref or version or basket.get("method") != "stock_pc1_quarterly")):
+        raise ValueError("시장 지형도의 새 바스켓에는 관측 ID만 지정하세요.")
     source = None
     if ref:
         if ref.startswith("demo-"):
@@ -231,6 +262,19 @@ def save_basket(desk, owner, basket, title, investor_value="", *, idea_id="", ve
     if bool(key) != (version != ""):
         raise ValueError("아이디어 ID와 제안 버전을 함께 선택하세요.")
     base = development._select(development._ideas(desk).get(identity(key), {}), version) if key else {}
+    previous = base.get("basket") or {}
+    if atlas_snapshot_id:
+        from . import explorer_atlas
+        origin = explorer_atlas.origin(atlas_snapshot_id, basket["snapshot"])
+        _check_atlas_origin(origin, basket["as_of"])
+        basket = {**basket, "atlas_origin": origin}
+    elif (not ref and basket.get("method") == "stock_pc1_quarterly" and "atlas_origin" in previous
+          and previous["snapshot"] == basket["snapshot"]):
+        # Derive the link from the selected revision, never the newest draft or a browser copy.
+        origin = previous["atlas_origin"]
+        _check_atlas_origin(origin, previous["as_of"])
+        if origin["as_of"] <= basket["as_of"]:
+            basket = {**basket, "atlas_origin": origin}
     purpose = product_ideas._text(investor_value, 2048, optional=True)
     proposal = {k: base.get(k, "") for k in product_ideas._FIELDS}
     stock_pc1 = basket.get("method") in _STOCK_METHODS

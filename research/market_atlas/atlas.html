@@ -1,32 +1,6 @@
 <div id="tuna-atlas" lang="ko">
   <style>/*ATLAS_CSS*/</style>
-  <header class="mast">
-    <div class="brand"><svg viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="currentColor"/><g fill="none" stroke="#e4fff7" stroke-width="1.8" stroke-linejoin="round"><path d="M7 20l8-10 8 5 7-5-4 10 4 7-9-4-6 4z"/><path d="M7 20l14-1 5 1M15 10l6 9-6 8"/></g></svg><span>Tuna Farm</span><i></i><h1>시장 지형도</h1></div>
-    <div class="find"><span data-icon="search"></span><input id="ma-search" type="search" placeholder="테마, 종목, 계보 ID 검색" aria-label="테마, 종목, 군집 또는 계보 ID 검색" autocomplete="off"><div class="popup" id="ma-results" hidden></div></div>
-    <div class="tools"><div class="seg" id="ma-period"><button data-period="m">월간</button><button data-period="q">분기</button></div>
-      <div class="when"><button id="ma-date" aria-label="기준일 선택" aria-expanded="false"></button><div class="popup" id="ma-dates" hidden></div></div>
-      <button id="ma-help" class="square" aria-label="지도 읽는 법" data-icon="help"></button></div>
-  </header>
-  <nav id="ma-filters" aria-label="구조 변화 탐색"></nav>
-  <div class="workspace">
-    <div class="stage">
-      <div id="ma-field">
-        <canvas aria-label="미국 주식 잔차상관 거리 지도"></canvas>
-        <div id="ma-marks"></div>
-        <div id="ma-map-title"></div>
-        <div id="ma-modes" class="seg"><button data-mode="map">지형도</button><button data-mode="flow">계보</button></div>
-        <div id="ma-zoom"><button data-zoom="1" aria-label="확대" data-icon="plus"></button><button data-zoom="-1" aria-label="축소" data-icon="minus"></button><button data-zoom="0" aria-label="전체 보기" data-icon="home"></button></div>
-        <div id="ma-legend"></div>
-        <div id="ma-tip" hidden></div>
-        <div id="ma-flow" hidden></div>
-      </div>
-      <div class="time"><button id="ma-play" class="square" aria-label="재생"></button><div id="ma-time"></div><div id="ma-arrows"><button data-step="-1" class="square" aria-label="이전 시점" data-icon="left"></button><button data-step="1" class="square" aria-label="다음 시점" data-icon="right"></button></div></div>
-    </div>
-    <aside id="ma-panel" aria-label="선택한 테마"></aside>
-  </div>
-  <footer><span>미국 주식 · USD 수정종가 <b>·</b> 사후 연구 시안</span><button id="ma-method">자료와 판정 기준 <span data-icon="info"></span></button></footer>
-  <div id="ma-shade" hidden><section role="dialog" aria-modal="true" aria-label="연구 상세" id="ma-modal"></section></div>
-  <div id="ma-toast" role="status" hidden></div>
+  <!--ATLAS_VIEW-->
   <script type="application/octet-stream" id="ma-binary">__ATLAS_DATA__</script>
   <script>
   (async function(){

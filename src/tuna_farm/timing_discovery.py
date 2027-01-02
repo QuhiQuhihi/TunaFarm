@@ -41,6 +41,18 @@ def context(desk, row, seeds=None):
                         as_of=basket.get("as_of", ""), method=basket.get("method", ""),
                         weighting=basket.get("weighting", "equal" if basket else "optimized"),
                         seed_pct=basket.get("seed_pct", 60))
+        if "atlas_origin" in basket:
+            from . import explorer_atlas
+            origin = selected["atlas_origin"] = basket["atlas_origin"]
+            # A missing map must not prevent an existing basket from reopening.
+            if panel["snapshot"] == basket["snapshot"]:
+                try:
+                    known, members = explorer_atlas.observation(origin["snapshot_id"], panel["snapshot"])
+                except ValueError:
+                    pass
+                else:
+                    if known == origin:
+                        selected["atlas_members"] = members
     return dict(snapshot=panel["snapshot"], latest=panel["dates"][-1], first=panel["dates"][0],
                 demos=demos, selected=selected, **theme_markets.describe(region))
 
@@ -102,6 +114,11 @@ def save(desk, owner, request):
     stock_pc1 = type(p) is dict and "seeds" in p
     if stock_pc1:
         fields |= {"seeds", "source_ref"}
+        if "atlas_snapshot_id" in p:
+            fields.add("atlas_snapshot_id")
+            if (not isinstance(p["atlas_snapshot_id"], str) or not 1 <= len(p["atlas_snapshot_id"]) <= 64
+                    or p.get("idea_id") or p.get("version") or p.get("source_ref")):
+                raise ValueError("시장 지형도에서 선택한 관측은 새 바스켓에만 연결할 수 있습니다.")
         if "weighting" in p or "seed_pct" in p:
             fields |= {"weighting", "seed_pct"}
             if p.get("weighting") not in ("optimized", "equal"):
@@ -138,4 +155,5 @@ def save(desk, owner, request):
                            for m in members])
     return workflow_research.save_basket(desk, owner, basket, p["title"], p["investor_value"],
                                          idea_id=p["idea_id"], version=p["version"],
-                                         source_ref=p.get("source_ref", ""))
+                                         source_ref=p.get("source_ref", ""),
+                                         atlas_snapshot_id=p.get("atlas_snapshot_id", ""))

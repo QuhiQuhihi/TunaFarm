@@ -1,4 +1,5 @@
 const artwork = {
+  atlas:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17',
   menu:'M3 6h18M3 12h18M3 18h18',
   refresh:'M20 10a8 8 0 1 0-2 7M20 4v6h-6',
   search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5',

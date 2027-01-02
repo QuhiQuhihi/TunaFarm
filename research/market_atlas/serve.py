@@ -13,6 +13,7 @@ else:
 
 
 ASSETS = Path(__file__).resolve().parent
+UI = ROOT / "src" / "tuna_farm" / "web" / "explorer" / "atlas"
 SCRIPTS = ("atlas.js", "terrain.js", "detail.js", "controls.js")
 DEFAULT_PORT = 52483
 POLICY = (
@@ -24,17 +25,20 @@ POLICY = (
 def render(compact=False):
     """Inline the local assets and only the assembled public atlas payload."""
     template = (ASSETS / "atlas.html").read_text(encoding="utf-8")
-    for marker in ("/*ATLAS_CSS*/", "/*ATLAS_JS*/", "__ATLAS_DATA__"):
+    for marker in ("/*ATLAS_CSS*/", "<!--ATLAS_VIEW-->", "/*ATLAS_JS*/", "__ATLAS_DATA__"):
         if template.count(marker) != 1:
             raise ValueError(f"atlas.html에서 {marker} 위치를 확인하세요.")
-    css = (ASSETS / "atlas.css").read_text(encoding="utf-8")
+    css = (UI / "atlas.css").read_text(encoding="utf-8")
+    view = (UI / "view.html").read_text(encoding="utf-8")
     scripts = "\n;\n".join(
-        (ASSETS / name).read_text(encoding="utf-8") for name in SCRIPTS
+        path.read_text(encoding="utf-8")
+        for path in (ASSETS / "preview.js", *(UI / name for name in SCRIPTS))
     )
     path = DATA / ("core.json.gz" if compact else "atlas.json.gz")
     encoded = base64.b64encode(path.read_bytes()).decode("ascii")
     return (
         template.replace("/*ATLAS_CSS*/", css)
+        .replace("<!--ATLAS_VIEW-->", view)
         .replace("/*ATLAS_JS*/", scripts)
         .replace("__ATLAS_DATA__", encoded)
     )

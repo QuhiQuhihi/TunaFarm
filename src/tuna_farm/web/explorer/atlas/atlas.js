@@ -1,4 +1,4 @@
-const $=s=>root.querySelector(s), all=s=>Array.from(root.querySelectorAll(s));
+const $=(s,scope=root)=>scope.querySelector(s), all=s=>Array.from(root.querySelectorAll(s));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const paths={
   search:"M16 16l5 5M18 10a8 8 0 1 0-16 0 8 8 0 1 0 16 0",left:"M15 5l-7 7 7 7",right:"M9 5l7 7-7 7",down:"M5 9l7 7 7-7",
@@ -62,7 +62,7 @@ function phase(g){
   return g.event;
 }
 function eventLabel(g){return eventText[phase(g)]||keys[g.k]}
-const state={n:21,month:false,sel:get(2101,21),mode:'map',filter:'all',tab:'story',zoom:1,dx:0,dy:0,hover:null,focusStock:null};
+const state={n:dates.length-1,month:false,sel:null,mode:'map',filter:'all',tab:'story',zoom:1,dx:0,dy:0,hover:null,focusStock:null};
 const cur=()=>dates[state.n];
 const previousMonth=g=>overlaps(g,dates[g.n-1]?.[g.k])[0]?.g;
 const oldOf=g=>state.month?previousMonth(g):get(g.t,g.n-3)||parents(g)[0]?.g;
@@ -105,7 +105,7 @@ const stockText=i=>esc(company(i))+(company(i)===sec(i)?'':' ('+esc(sec(i))+')')
 function stageTitle(t,s){$('#ma-map-title').innerHTML='<h2>'+esc(t)+'</h2><p>'+esc(s)+'</p>'}
 function boxTitle(text){return '<div class="line"><h2>'+esc(text)+'</h2><button class="square" aria-label="닫기" data-dismiss>'+ico('close')+'</button></div>'}
 function modal(text){
-  if($('#ma-shade').hidden)above=document.activeElement;
+  if($('#ma-shade').hidden)above=root.getRootNode().activeElement;
   $('#ma-modal').innerHTML=text;$('#ma-shade').hidden=false;
   $('#ma-modal').scrollTop=0;$('#ma-modal [data-dismiss]').focus({preventScroll:true});
 }
@@ -139,10 +139,6 @@ function selectDate(n,track){
   if(!next&&t&&current&&!state.month&&!timer)notice('이 시점에는 같은 군집 ID가 없습니다.');
   if(next&&!passes(next,state.filter))state.filter='all';
 }
-function remember(){
-  const s=state;
-  window.openai?.setWidgetState?.({modelContent:{date:cur().d,cluster:s.sel?cl(s.sel):null},privateContent:{n:s.n,id:s.sel?.id,month:s.month,mode:s.mode,filter:s.filter,tab:s.tab}})?.catch(()=>{});
-}
 function restore(s){
   if(!s||!dates[s.n])return;
   const g=addr.get(s.id);
@@ -150,4 +146,11 @@ function restore(s){
   Object.assign(state,{n:s.n,sel:g,month:!!s.month,mode:g&&s.mode==='flow'?'flow':'map',
     tab:['story','members','tests'].includes(s.tab)?s.tab:'story',
     filter:['all','birth','split','merge','ind','stay','less','more','flat'].includes(s.filter)?s.filter:'all'});
+}
+// The observation supplies a starting comparison, not a saved proposal.
+function observation(g){
+  const symbols=Array.from(new Set(g.m.map(sec)));
+  const preset=D.baskets[D.examples[g.t]]?.seeds;
+  const seeds=preset?.every(t=>symbols.includes(t))?preset:symbols.slice(0,3);
+  return {title:name(g),snapshot_id:sid(g),cluster_id:cl(g),lineage_id:th(g),as_of:dates[g.n].d,seeds};
 }

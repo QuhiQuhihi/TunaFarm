@@ -222,6 +222,7 @@ function ideaRecord(ctx){
   const allocation=inbox&&(!working||working.seeds);
   const thesis=`
     ${boardHead(r.title,r.version+"차")}
+    ${atlasOriginLink(r.basket?.atlas_origin)}
     <div class="desk-lead">${h(r.investor_value)}</div>
     ${members?boardText(`저장한 바스켓 · ${r.basket.as_of} · SVD ${r.basket.period}`,members):""}
     ${members&&(!allocation||editing)?basketSummary(r.basket):""}

@@ -22,7 +22,7 @@ function workspacePages(placed){
   const single=(id,name,params)=>({id,name,widgets:[{id,name,params}]});
   const discovery=single("discovery","종목 발굴 · SVD",[{paramName:"idea_id"},{paramName:"version"}]);
   return {
-    develop:[byId.inbox,discovery,byId.strategy,{...byId.timing,name:"출시 타이밍"}],
+    develop:[byId.inbox,single("atlas","시장 지형도",[]),discovery,byId.strategy,{...byId.timing,name:"출시 타이밍"}],
     library:libraryPages.map(({id})=>byId[id]).filter(Boolean)
   };
 }
@@ -81,7 +81,8 @@ function createWorkspace(){
   const active=()=>Object.hasOwn(modes,view);
   const isTiming=()=>view==="develop"&&tabs.develop==="timing";
   const tabKey=()=>isTiming()?timingPage:tabs[view];
-  const cancelView=()=>{ document.body.classList.remove("proof-wide"); serial++; current=null; example=null; receipt=""; };
+  let leaveAtlas,lastAtlas;
+  const cancelView=()=>{ leaveAtlas?.(); document.body.classList.remove("proof-wide"); serial++; current=null; example=null; receipt=""; };
 
   // The browser stores an index only. Queries, local IDs and unfinished edits
   // are kept in memory and discarded when this document is closed.
@@ -151,7 +152,7 @@ function createWorkspace(){
     const prev=trail[cursor-1];
     const step=prev?.screen;
     const names={inbox:prev?.landing.detail||prev?.shared.idea_id?"아이디어 상세":"아이디어 목록",
-      discovery:"종목 발굴",strategy:"전략 연구",...timingTitles};
+      atlas:"시장 지형도",discovery:"종목 발굴",strategy:"전략 연구",...timingTitles};
     const title=prev?.view==="develop"?names[step]:"연구 자료";
     return `<nav class="idea-trail" aria-label="이전 화면">
       ${prev&&title!=="아이디어 목록"?`<button data-route-back><span>${icon("right",14)}</span>${title}</button>`:""}
@@ -266,7 +267,7 @@ function createWorkspace(){
     selectIdea(row?.saved?id:"");
     if(row?.saved) shared.version=String(row.version||"");
     source=row;
-    if(row&&!row.saved) landing.detail=ideaKey(row);
+    if(row&&!row.saved&&!row.atlas) landing.detail=ideaKey(row);
     tabs.develop="discovery";
     if(!row) discovery.reset();
     go("develop");
@@ -295,9 +296,9 @@ function createWorkspace(){
       ${option("",`최신 · ${idea.version}차`,shared.version)}
       ${idea.versions.map(v=>option(v,v+"차",shared.version)).join("")}</select>`:"";
     const builder=tabs[view]==="discovery";
-    const label=builder?(source?.ref?source.title||"리서치 연결":"새 테마"):isTiming()?"시장만 보기 · 바스켓 선택":
+    const label=builder?(source?.atlas?"지형도에서 가져온 테마":source?.ref?source.title||"리서치 연결":"새 테마"):isTiming()?"시장만 보기 · 바스켓 선택":
       !shared.idea_id&&tabs.develop==="inbox"?"저장한 제안 바로가기":"모든 아이디어";
-    return `<select id="workIdea" aria-label="아이디어 선택"><option value="">${label}</option>
+    return `<select id="workIdea" aria-label="아이디어 선택"><option value="">${h(label)}</option>
       ${options}${named}${builder?"":'<option value=":lookup">테마 번호 또는 ID 입력…</option>'}</select>${versions}`;
   }
 
@@ -315,7 +316,7 @@ function createWorkspace(){
       `<button data-tab="${h(t.id)}" ${t===tab?'aria-current="page"':""}>${h(t.name)}</button>`).join("")}</nav>`;
     const timingTabs=isTiming()?`<nav id="timingTabs" class="work-switch" aria-label="출시 타이밍">${timingNav(timingPage)}</nav>`:"";
     $("#instrument").innerHTML=`<div class="wrap work ${view==="library"?"":"workflow"}">
-      <div class="work-head"><h1>${icon(view==="library"?"book":isTiming()?"line":"flask",23)}<span>${heading}</span></h1>${selectors(ctx)}
+      <div class="work-head"><h1>${icon(view==="library"?"book":isTiming()?"line":tab.id==="atlas"?"atlas":"flask",23)}<span>${heading}</span></h1>${selectors(ctx)}
         <div class="work-actions">${actions}<button class="icon" title="연구 기록 새로고침" aria-label="연구 기록 새로고침" data-reload>${icon("refresh",18)}</button></div>
       </div>${view==="library"?libraryTabs():productTabs+timingTabs}</div>`;
     const selected=$("#tabs [aria-current]");
@@ -363,6 +364,7 @@ function createWorkspace(){
   }
 
   async function show(refresh=false){
+    leaveAtlas?.();
     const ticket=++serial;
     current=null;
     document.title=modes[view]+" | Tuna Farm";
@@ -388,10 +390,39 @@ function createWorkspace(){
       const result=$("#workResult");
       result.innerHTML=waiting;
       const params=paramsFor(ctx.widget);
+      if(ctx.widget.id==="atlas"){
+        const page=trail[cursor];
+        const {atlas}=await request({op:"market_atlas"});
+        if(serial!==ticket) return;
+        const host=document.createElement("div");
+        host.className="market-atlas";
+        const shadow=host.attachShadow({mode:"open"});
+        shadow.append($("#atlasView").content.cloneNode(true));
+        result.replaceChildren(host);
+        const dispose=mountMarketAtlas(shadow.querySelector("#tuna-atlas"),atlas,{
+          view:page.atlas||lastAtlas,observationId:page.observationId,
+          review(origin,members){
+            if(serial!==ticket||!host.isConnected) return;
+            openDiscovery({atlas:origin,atlasMembers:members,snapshot:atlas.digest,title:origin.title,
+              stocks:origin.seeds.map(symbol=>({symbol}))});
+          }
+        });
+        leaveAtlas=()=>{
+          page.atlas=lastAtlas=dispose();
+          delete page.observationId;
+          leaveAtlas=null;
+        };
+        returnScroll();
+        return;
+      }
       if(ctx.widget.id==="discovery"){
         const key=ctx.idea?.id||"";
         const init=await discovery.context(key,key?shared.version:"",source);
         if(serial!==ticket) return;
+        if(source?.atlas&&(init.snapshot!==source.snapshot||init.market!=="us"||
+           source.atlas.as_of<init.first||source.atlas.as_of>init.latest)){
+          return failure(result,"지형도의 미국 시세 자료판 또는 기준일이 현재 분석 자료와 다릅니다. 같은 자료판을 등록한 뒤 다시 조회하세요.");
+        }
         discovery.mount(result,init,key,source);
         // The editor consumes its initial values once. Back should resume
         // subsequent edits instead of overwriting them with that first form.
@@ -624,6 +655,11 @@ function createWorkspace(){
       return;
     }
     if("routeBack" in d) return history.back();
+    if(d.atlasObservation){
+      open("atlas");
+      trail[cursor].observationId=d.atlasObservation;
+      return;
+    }
     if("ideaList" in d) return returnToList();
     if(d.edit) return edit(d.edit,"revise" in d);
     if(d.timingPage) return showTiming(d.timingPage,d.month);

@@ -1,9 +1,20 @@
 const themeSeeds={semiconductor:["AVGO","NVDA","MRVL"],cyber:["PANW","NET","CSCO"]};
+function atlasOriginLink(origin){
+  if(!origin) return "";
+  const ids=[origin.lineage_id,origin.cluster_id].filter(Boolean).join(" · ");
+  return `<div class="atlas-origin">
+    <span>${icon("atlas",17)}지형도 출처</span>
+    <strong>${h(origin.title)}</strong>
+    <span>${h(origin.as_of)} · ${h(ids)}</span>
+    <button type="button" class="link" data-atlas-observation="${h(origin.snapshot_id)}"
+      title="${h(origin.snapshot_id)}">지도에서 보기 ${icon("right",14)}</button></div>`;
+}
 // The target and working basket are independent. Only an explicit save writes an idea.
 function createThemeDiscovery(request,saved,open,calculated){
   let draft,saving=false;
   // Each idea keeps its own unsaved basket in this document only.
   const drafts=new Map();
+  const draftId=(id,source)=>source?.atlas?JSON.stringify(["atlas",source.atlas.snapshot_id]):id||source?.idea_id||"";
   const reset=()=>{drafts.delete("");draft=null;};
   const tickers=rows=>rows.map(r=>r.symbol);
   const split=s=>s.trim().toUpperCase().split(/[\s,;，]+/).filter(Boolean);
@@ -12,7 +23,7 @@ function createThemeDiscovery(request,saved,open,calculated){
   const fetchContext=(idea_id,version,seeds)=>request({op:"theme_context",idea_id,version,
     ...(seeds?.length?{seeds}:{})});
   function context(id,version,source){
-    const working=drafts.get(id||source?.idea_id||"");
+    const working=drafts.get(draftId(id,source));
     // Preserve a manually switched market on Back. Saved baskets without
     // local edits use the server's original symbols for this exact version.
     const resume=working&&working.version===version&&working.ref===(id?"":source?.ref||"");
@@ -30,18 +41,26 @@ function createThemeDiscovery(request,saved,open,calculated){
     const prior=init.selected;
     const ref=id?"":source?.ref||"";
     const asset=id||source?.idea_id||"", version=String(prior?.version||"");
-    const draftKey=()=>JSON.stringify([asset,version,ref,init.snapshot]);
+    const key=draftId(id,source);
+    const draftKey=()=>JSON.stringify([key,version,ref,init.snapshot]);
+    const origin=prior?.atlas_origin||source?.atlas;
+    const members=new Map(source?.atlasMembers||prior?.atlas_members||[]);
+    // Membership is known on the observation date only. Never carry ticker
+    // matches over a listing change, another market or a different date.
+    const sameDay=()=>origin&&state.date===origin.as_of&&init.market==="us";
+    const inGroup=r=>sameDay()&&members.has(r.symbol);
+    const displayName=r=>inGroup(r)&&/[가-힣]/.test(members.get(r.symbol))?members.get(r.symbol):r.name;
     const demo=source?.demo||Object.keys(init.demos).find(k=>init.demos[k].some(t=>t.idea_id===asset));
     const defaults=source?.stocks?.map(s=>s.symbol)||themeSeeds[demo]||[];
     const legacy=prior?.symbols||[];
     const initial=prior?.seeds.length?prior.seeds:defaults.length?defaults:
       legacy.length>=3&&legacy.length<=5?legacy:[];
-    draft=drafts.get(asset);
+    draft=drafts.get(key);
     const fresh=draft?.key!==draftKey();
     if(fresh) draft={key:draftKey(),id:asset,version,ref,pct:prior?.seed_pct??60,mode:prior?.weighting||"optimized",title:prior?.title||source?.title||"",purpose:prior?.investor_value||source?.draft?.investor_value||"",
-      input:initial.join(", "),window:prior?.window===504?504:252,date:prior?.as_of||init.latest,
+      input:initial.join(", "),window:prior?.window===504?504:252,date:prior?.as_of||origin?.as_of||init.latest,
       symbols:legacy.length?legacy:initial,query:"",history:[],original:initial};
-    drafts.set(asset,draft);
+    drafts.set(key,draft);
     let edited=false;
     if(source?.inputs){
       const {seeds,extras,pct,mode}=source.inputs;
@@ -66,11 +85,12 @@ function createThemeDiscovery(request,saved,open,calculated){
     const state=draft;
     const attached=()=>root.isConnected&&draft===state;
     const selectedTE=s=>state.mode==="optimized"?s.optimized_te:s.tracking_error;
-    const demos=!asset&&!source?.demo;
+    const demos=!asset&&!source?.demo&&!origin;
     root.innerHTML=`<section id="stockDiscovery" class="card stock-screen">
       <div class="board-head"><h2>대표 종목으로 바스켓 만들기</h2>
         <div class="seed-actions">${asset?`<small title="${h(asset)}">${prior?version+"차":"조사 후보"} · ${h(asset)}</small>`:""}
           <button type="button" class="link" data-reset-draft>새 테마</button></div></div>
+      ${atlasOriginLink(origin)}
       <form id="seedForm" autocomplete="off">
         <label class="work-field"><span>테마명</span><input name="title" maxlength="160" placeholder="테마명 입력" value="${h(state.title)}"></label>
         <label class="work-field"><span>대표 종목 3~5개</span><input name="seeds" required maxlength="96" spellcheck="false" placeholder="AVGO, NVDA, MRVL" value="${h(state.input)}"></label>
@@ -111,7 +131,7 @@ function createThemeDiscovery(request,saved,open,calculated){
     function calendar(){
       const market=marketOf(split(state.input)),known=market===(init.market||"us");
       // A date valid on the new exchange must not be blocked by the old one.
-      fields.as_of.min=known?init.first:"";
+      fields.as_of.min=source?.atlas?.as_of||(known?init.first:"");
       fields.as_of.max=known?init.latest:"";
       $("[data-date-label]",root).textContent={us:"미국 기준일",kr:"국내 기준일",asia:"공통 기준일"}[market];
       for(const option of fields.window.options){
@@ -149,7 +169,7 @@ function createThemeDiscovery(request,saved,open,calculated){
           const remove=held.has(r.symbol);
           const action=remove?"제외":"복원";
           return `<div class="chosen-row ${remove?"":"held-out"}">
-            <span>${h(r.name)} (${h(r.symbol)})${seeds.has(r.symbol)?'<em>대표</em>':""}</span>
+            <span>${h(displayName(r))} (${h(r.symbol)})${seeds.has(r.symbol)?'<em>대표</em>':""}</span>
             <b>${remove?errorPct(opt?s.weights[i]:1/size):"—"}</b>
             <button type="button" ${remove?"data-remove-stock":"data-choose-stock"}="${h(r.symbol)}"
               ${!remove&&size>=30?"data-limit":""} aria-label="${h(r.symbol)} ${action}">${remove?"×":"＋"}</button></div>`;
@@ -161,13 +181,17 @@ function createThemeDiscovery(request,saved,open,calculated){
     }
     function render(s){
       const held=new Set(state.symbols);
-      const list=state.query?s.matches:s.rows;
+      const matched=s.rows.filter(inGroup);
+      if(state.query||!matched.length) state.groupOnly=false;
+      const list=state.query?s.matches:state.groupOnly?matched:s.rows;
+      const groupFilter=matched.length&&!state.query?`<button type="button" class="link" data-group-only
+        aria-pressed="${!!state.groupOnly}">${state.groupOnly?"전체 후보 보기":"같은 군집 "+matched.length+"개만 보기"}</button>`:"";
       const change=(n,vol)=>`<td>${finite(n)?signed(n*100,2)+"%":"—"} <small>(${errorPct(vol)})</small></td>`;
       const row=r=>{
         const active=held.has(r.symbol);
         return `<tr><td><button type="button" data-choose-stock="${h(r.symbol)}" aria-pressed="${active}"
-          aria-label="${h(r.name+" "+r.symbol)} ${active?"제외":"추가"}" ${!active&&held.size>=30?"data-limit":""}>${active?"✓":"＋"}</button></td>
-          <td class="stock-name"><details data-business="${h(r.symbol)}"><summary><strong>${h(r.name)}</strong> (${h(r.symbol)})</summary>
+          aria-label="${h(displayName(r)+" "+r.symbol)} ${active?"제외":"추가"}" ${!active&&held.size>=30?"data-limit":""}>${active?"✓":"＋"}</button></td>
+          <td class="stock-name"><details data-business="${h(r.symbol)}"><summary><strong>${h(displayName(r))}</strong> (${h(r.symbol)})${inGroup(r)?'<em>같은 군집</em>':""}</summary>
             <div>${h(r.industry||"산업 분류 미확인")}</div></details></td>
           <td class="correlation"><b>${finite(r.corr)?num(r.corr,3):"—"}</b></td>
           ${change(r.change_1m,r.vol_1m)}${change(r.change_3m,r.vol_3m)}</tr>`;
@@ -179,7 +203,7 @@ function createThemeDiscovery(request,saved,open,calculated){
       const sessions=s.market==="asia"?"공통 거래일":"거래일";
       const periods=s.market==="asia"?["21일","63일"]:["1개월","3개월"];
       results.innerHTML=`<div class="screen-stats"><span>${universe} ${num(s.eligible,0)}개 · ${currency} · 1요인과 ${h(s.benchmark||"SPY")} 상관 ${num(s.market_corr,3)}</span>
-        ${state.query?'<button class="link" type="button" data-clear-query>전체 후보</button>':""}</div>
+        ${state.query?'<button class="link" type="button" data-clear-query>전체 후보</button>':groupFilter}</div>
         ${list.length?table(["","종목","잔차 상관",...periods.map(t=>t+" 수익률 (변동성)")],list.map(row).join(""),"stock-rows"):boardEmpty("조건에 맞는 후보 없음")}
         <details class="screen-basis"><summary>산출 기준 · ${h(s.start)} ~ ${h(state.date)}</summary>
         <p>${h(s.basis||"미국 주식·ETF 수정종가")} · ${sessions} 수익률 ${state.window}개</p>
@@ -196,6 +220,9 @@ function createThemeDiscovery(request,saved,open,calculated){
       let p=spec();
       if(p.seeds.length<3||p.seeds.length>5){status.textContent="대표 종목을 3~5개 입력하세요.";return;}
       if(new Set(p.seeds).size!==p.seeds.length){status.textContent="중복 티커를 확인하세요.";return;}
+      if(source?.atlas&&(marketOf(p.seeds)!=="us"||p.as_of<origin.as_of)){
+        status.textContent="지형도의 관측일부터 미국 종목을 검토할 수 있습니다. 다른 시장은 새 테마에서 시작하세요.";return;
+      }
       lock(true);
       const restart=changed();
       status.textContent=restart?"주식 분석 중":"";
@@ -219,7 +246,7 @@ function createThemeDiscovery(request,saved,open,calculated){
         if(restart) state.history=[];
         else if(label) state.history.push({label,before,after:selectedTE(result)});
         Object.assign(state,{spec:p,pct,result,query:term,symbols:tickers(result.members)});
-        calculated(asset,version);
+        if(!source?.atlas) calculated(asset,version);
         status.textContent="";
         body.hidden=false;
         render(result);
@@ -266,6 +293,13 @@ function createThemeDiscovery(request,saved,open,calculated){
       if("designExample" in a) return open({...init.demos.semiconductor[Number(a.designExample)],demo:"semiconductor"});
       if("cyberExample" in a) return open({...init.demos.cyber[Number(a.cyberExample)],demo:"cyber"});
       if(!state.result||changed()) return;
+      if("groupOnly" in a){
+        state.groupOnly=!state.groupOnly;
+        render(state.result);
+        $(".stock-rows",root)?.scrollTo(0,0);
+        $("[data-group-only]",root)?.focus({preventScroll:true});
+        return;
+      }
       if(a.weight&&a.weight!==state.mode){
         const before=selectedTE(state.result);
         state.mode=a.weight;
@@ -288,9 +322,10 @@ function createThemeDiscovery(request,saved,open,calculated){
       try{
         const result=await request({op:"save_basket",confirm:true,values:{...state.spec,
           title:state.title.trim(),investor_value:state.purpose.trim(),idea_id:asset,version,
+          ...(source?.atlas?{atlas_snapshot_id:origin.snapshot_id}:{}),
           source_ref:ref,symbols:state.symbols,seed_pct:state.pct,weighting:state.mode}});
         const navigate=attached();
-        if(drafts.get(asset)===state) drafts.delete(asset);
+        if(drafts.get(key)===state) drafts.delete(key);
         if(state===draft) draft=null;
         saved(result,state.date,navigate);
       }catch(e){message.textContent=e.message;}

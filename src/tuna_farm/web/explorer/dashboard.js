@@ -59,7 +59,8 @@ function themeButton(){
 function installRail(){
   const shortcut=(key,glyph,title)=>`<button data-step="${key}" title="${title}">
     <span>${icon(glyph,22)}</span>${title}</button>`;
-  $("#rail").innerHTML=shortcut("inbox","idea","아이디어 발굴")+shortcut("discovery","grid","종목 발굴")+
+  $("#rail").innerHTML=shortcut("inbox","idea","아이디어 발굴")+shortcut("atlas","atlas","시장 지형도")+
+    shortcut("discovery","grid","종목 발굴")+
     shortcut("strategy","flask","전략 연구")+"<hr>"+
     shortcut("launch","calendar","출시 판단")+shortcut("outlook","line","종합 전망")+
     shortcut("analysis","compare","타이밍 분석")+"<hr>"+
@@ -202,6 +203,7 @@ const actions={
   },
   help:()=>openPanel("연구 화면 사용법",`<h3>연구 자료 · ETF 리서치</h3><p>상단 검색 또는 / 키로 ETF·공시 종목 검색. 좌우 방향키로 날짜 이동, 표 버튼으로 같은 기간의 가격 확인. 공개 설정 바스켓과 실제 보유 내역은 구분 필요</p>
     <h3>신상품 개발</h3><p>조사 후보 선택 후 자료를 바탕으로 제안 작성. 기존 제안의 수정은 같은 아이디어 ID에 새 버전으로 추가</p>
+    <h3>시장 지형도</h3><p>미국 시장에서 분화·융합한 테마를 고르고 바스켓 검토를 누르세요. 선택한 날짜와 대표 3종목으로 후보를 찾습니다. 저장 후에도 지형도 출처에서 당시 군집으로 돌아올 수 있습니다.</p>
     <h3>출시 타이밍</h3><p>시장·섹터·바스켓별 출시 시점 비교. 종합 전망과 타이밍 분석에서 국면별 근거 확인</p>
     <h3>그 밖의 연구 자료</h3><p>시장·전략 비교, 팀 연구 기록, 공시 검색과 VC 투자 동향</p>
     <p class="caption">이 PC의 연구 원장에 저장 버튼으로 기록 추가. ETF 리서치 저장본 갱신 명령 <code>&amp; ".\\Tuna Farm Explorer.cmd" --refresh</code></p>`)

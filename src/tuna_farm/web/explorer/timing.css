@@ -163,7 +163,8 @@ body.light .state-2{color:#b83354}
 .te-choices b{display:block;font-size:21px;letter-spacing:-.5px;margin-top:5px}
 .te-change{margin-top:8px;font-size:12px}
 .te-box small{color:var(--muted);font-size:12px}
-.chosen-row b{margin-left:auto}
+.chosen-row b{margin-left:auto;white-space:nowrap}
+.stock-name em{font-size:11px;font-style:normal;color:var(--mint);margin-left:6px;white-space:nowrap}
 .te-history{max-height:145px;overflow:auto}
 .te-history div{display:flex;justify-content:space-between;gap:6px;margin:6px 0;font-size:12px}
 .basket-count{color:var(--secondary);font-size:12px}

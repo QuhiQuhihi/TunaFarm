@@ -320,8 +320,8 @@ body:has(dialog[open]) { overflow:hidden; }
   .badge { width:30px; height:30px; font-size:11px; }
   :is(#tabs,#fundTabs) { gap:20px; }
   :is(#tabs,#fundTabs) button { font-size:13.5px; padding:8px 0 11px; }
-  .workflow #tabs { gap:12px; justify-content:space-between; }
-  .workflow #tabs button { font-size:clamp(11px,3.25vw,13.5px); }
+  .workflow #tabs { gap:6px; justify-content:space-between; }
+  .workflow #tabs button { font-size:clamp(10.5px,3.1vw,13.5px); }
   #fundTabs :is([data-go=list],[data-go=favorites]) { order:-1; margin-left:0; }
   .date,.ticker { font-size:12px; }
   .date { margin-left:0; }

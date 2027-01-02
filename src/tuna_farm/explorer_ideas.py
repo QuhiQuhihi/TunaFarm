@@ -42,6 +42,8 @@ def _summary(key, versions, row):
     if basket := row.get("basket"):
         summary["basket"] = {"as_of": basket["as_of"], "period": periods.LABELS[basket["window"]],
                              "members": [_pick(m, "symbol", "name") for m in basket["members"]]}
+        if "atlas_origin" in basket:
+            summary["basket"]["atlas_origin"] = basket["atlas_origin"]
         if basket.get("method") in workflow_research._STOCK_METHODS:
             summary["basket"]["market"] = theme_markets.market(basket["snapshot"])
             if summary["basket"]["market"] != "us":

@@ -135,7 +135,7 @@ function checks(g){
 function archiveCases(){
   let out='';
   for(const t of cases){
-    const h=tracks.get(t).filter(g=>g.n<=state.n);
+    const h=(tracks.get(t)||[]).filter(g=>g.n<=state.n);
     if(!h.length)continue;
     const g=h.at(-1),lead=h[0];
     const outcome=state.n>=lead.n+6?dates[lead.n+6].end[t]:null;
@@ -231,6 +231,12 @@ function panel(){
   }
   const title=name(g),k=state.tab,prev=oldOf(g);
   const n=g.m.length;
+  const seeds=observation(g).seeds;
+  const action=!bridge.standalone?(seeds.length<3?
+    '<small>대표 종목이 3개 이상인 테마에서 바스켓을 검토할 수 있습니다.</small>':
+    `<div class="seed-line"><small>대표 종목</small><b>${esc(seeds.join(' · '))}</b></div>
+      <button class="cta" data-basket>바스켓 검토 ${ico('arrow')}</button>`):
+    `<button class="cta" data-basket>${state.month?'구성 종목 검토':'바스켓 검토'} ${ico('arrow')}</button>`;
   el.innerHTML=`<div class="panel-head"><div class="line"><div class="flex"><span class="chip">${state.month?'월간 관측':highlight(g)}</span><small>통계적 가칭</small></div>
       <div class="flex"><button class="link" data-compare>사례 비교</button><button data-unselect aria-label="선택 해제">${ico('close')}</button></div></div>
       <h2>${esc(title)}</h2>
@@ -241,7 +247,7 @@ function panel(){
     </div>
     <nav class="tabs">${[['story','진화 과정'],['members','구성 종목'],['tests','검증 근거']].map(([v,l])=>`<button data-tab="${v}" aria-pressed="${k===v}">${l}</button>`).join('')}</nav>
     <div class="body"></div>
-    <div class="panel-foot"><button class="cta" data-basket>${state.month?'구성 종목 검토':'바스켓 검토'} ${ico('arrow')}</button></div>`;
+    <div class="panel-foot">${action}</div>`;
   const body=$('.body',el);
   body.innerHTML=k==='story'?story(g,Math.max(215,el.clientWidth-44)):k==='tests'?checks(g):members(g);
 }
@@ -272,34 +278,6 @@ function flow(){
     ${prev?`<div class="line"><h3>${ym(prev.n)} → ${ym(g.n)}</h3><button class="link" data-tab="members">종목별 확인 ${ico('right')}</button></div>
       ${['keep','enter','exit'].map((k,i)=>{const a=deltas(g,prev)[k];return sumRow(['유지','유입','이탈'][i]+' '+a.length+'개',esc(a.slice(0,w>500?7:3).map(sec).join(' · '))+(a.length>(w>500?7:3)?' 외':'')||'—')}).join('')}`:''}
     <p class="sub">단계별 번호는 관측 당시 번호입니다. 날짜를 선택하면 해당 시점으로 이동합니다.</p>`;
-}
-let basketState=null;
-function basket(windowSize=252,chosen=-1){
-  const g=state.sel;
-  if(state.month){
-    modal(boxTitle('월말 구성 종목')+`<p>${stamp(g.n)} · 분기 바스켓 후보는 완료된 분기말에 계산합니다.</p>${stockList(g.m)}`);return;
-  }
-  const fixed=D.baskets[D.examples[g.t]],other=D.extra?.[cur().d]?.[g.t];
-  const seeds=fixed?.seeds||other?.seeds||g.m.slice(0,3).map(sec);
-  const b=(fixed?.dates[cur().d]||other?.dates)?.[windowSize];
-  const label=s=>{const i=g.m.find(j=>sec(j)===s);return i==null?esc(s):stockText(i)};
-  basketState={g,windowSize,chosen,seeds,rows:b?.rows||[]};
-  const rows=b?.rows||[];
-  const selected=rows[chosen];
-  let s=boxTitle('바스켓 검토')+`<p>${esc(name(g))} · ${stamp(g.n)} 기준</p>
-    <h3>대표 종목</h3><div>${seeds.map(a=>'<span class="stock">'+label(a)+'</span>').join('')}</div>`;
-  if(!b){
-    s+='<p>이 보기에는 해당 군집의 후보 계산 자료가 없습니다. 전체 시안에서 확인할 수 있습니다.</p>';
-  }else{
-    s+=`<div class="seg">${[[40,2],[120,6],[252,12],[504,24]].map(([v,t])=>`<button data-window="${v}" aria-pressed="${windowSize===v}">${t}개월</button>`).join('')}</div>`;
-    if(b.error)s+='<p class="callout">'+esc(b.error)+'</p>';
-    else s+=`<p>${b.start} ~ ${cur().d} · ${windowSize}거래일 · ${b.eligible.toLocaleString()}종목 분석</p>
-      <div class="row candidate"><span>종목 한 개 추가</span><span>잔차상관</span><span>추적오차</span><span></span></div>
-      ${rows.map((r,i)=>`<button class="row candidate" aria-pressed="${i===chosen}" data-candidate="${i}"><span>${esc(r.name||r.symbol)} <small>${esc(r.symbol)}</small></span><span>${fmt(r.corr)}</span><span>${pct(r.after_te,2)}</span><span>${i===chosen?'✓':'＋'}</span></button>`).join('')}
-      <div class="callout">${selected?'선정 후보 '+esc(selected.symbol)+' · 네 종목 각각 25% · 연환산 추적오차 '+pct(selected.after_te,2):'대표 3종목에 한 종목을 더한 동일비중 바스켓을 비교합니다.'}</div>
-      <p>대표 3종목 동일비중 대비 분기 조정 모의값입니다. 선정 구간 안에서 계산했으며 비용을 차감하지 않았습니다. 저장이나 주문은 실행되지 않습니다.</p>`;
-  }
-  modal(s+`<button class="cta" data-copy-basket>검토용 종목 코드 복사 ${ico('copy')}</button>`);
 }
 function identify(){
   const g=state.sel;

@@ -193,3 +193,33 @@
  #tuna-atlas #ma-time button[aria-current=true] span{font-weight:800}
  #tuna-atlas #ma-legend span:last-child{display:none}
 }
+
+/* In Explorer the surrounding product supplies the title, theme and gutters. */
+#tuna-atlas.integrated{
+  color-scheme:inherit;font-family:inherit;background:transparent;
+  --paper:var(--panel);--ink:var(--fg);--sub:var(--secondary);--dim:var(--muted);
+  --pale:var(--surface);--edge:var(--line);--sea:var(--mint);--soft:var(--mint-bg);
+  .brand{display:none}
+  .mast{padding:0 0 10px;gap:10px;flex-wrap:wrap}
+  .find{max-width:480px}
+  .find input,.seg,#ma-date,#ma-help{background:var(--paper)}
+  .seg button[aria-pressed=true]{background:var(--soft);color:var(--sea)}
+  #ma-filters{padding:9px 0}
+  .workspace{padding:0;--tall:clamp(500px,calc(100dvh - 310px),1080px)}
+  .stage{background:var(--paper)}
+  .time{min-height:66px;padding-block:6px}
+  footer{padding-inline:0}
+  .seed-line{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px}
+  .seed-line b{letter-spacing:.02em}
+  .panel-foot{background:var(--paper)}
+  button.cta{background:var(--mint);color:var(--bg)}
+  button.cta:hover:not(:disabled){background:var(--mint);filter:brightness(.93)}
+}
+@container ma (max-width:760px){
+ #tuna-atlas.integrated .find{max-width:none}
+ #tuna-atlas.integrated .tools{justify-content:space-between;width:100%}
+ #tuna-atlas.integrated .panel-foot{order:1}
+ #tuna-atlas.integrated .tabs{order:2}
+ #tuna-atlas.integrated .body{order:3}
+ #tuna-atlas.integrated .stage{height:clamp(380px,78cqw,500px)}
+}

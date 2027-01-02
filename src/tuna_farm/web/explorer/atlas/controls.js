@@ -18,7 +18,7 @@ function nav(){
   $('#ma-play').setAttribute('aria-label',timer?'일시 정지':'시간순 재생');
 }
 function render(save=true){
-  tip(null);nav();panel();flow();if(save)remember();
+  tip(null);nav();panel();flow();if(save)bridge.remember?.();
 }
 function stop(){if(timer){clearInterval(timer);timer=0;nav()}}
 function hidePop(){
@@ -106,13 +106,8 @@ function activate(b){
   if('dismiss'in a)return closeModal();
   if('compare'in a)return comparison();
   if('case'in a)return caseReview(+a.case);
-  if('basket'in a)return basket();
-  if('window'in a)return basket(+a.window);
-  if('candidate'in a)return basket(basketState.windowSize,basketState.chosen===+a.candidate?-1:+a.candidate);
-  if('copyBasket'in a){
-    const {rows,seeds,chosen}=basketState;
-    return copy(seeds.concat(chosen>=0?[rows[chosen].symbol]:[]).join(', '));
-  }
+  if('basket'in a)return bridge.review(observation(s.sel),s.sel.m.map(i=>D.s[i]));
+  if(bridge.standalone&&bridge.handleOption(a))return;
   if('share'in a)return identify();
   if('copyId'in a)return copy(sid(s.sel));
   if('filter'in a)return filter(a.filter);
@@ -167,13 +162,23 @@ root.onkeydown=e=>{
     else if(!e.shiftKey&&e.target===els.at(-1)){e.preventDefault();els[0].focus()}
   }
 };
-const preset=location.hash.replace('#','');
-if(preset==='flow'){state.mode='flow';state.tab='members'}
-if(preset==='discover'){state.n=15;state.filter='split';state.sel=null}
-restore(window.openai?.widgetState?.privateContent);
-window.addEventListener('openai:set_globals',e=>{
-  const u=e.detail?.globals?.widgetState?.privateContent;
-  if(u){restore(u);render(false)}
-});
-new ResizeObserver(()=>{if(root.isConnected){flow();panel()}}).observe(field);
+if(bridge.standalone){
+  bridge.start();
+}else if(bridge.observationId){
+  const selected=Array.from(addr.values()).find(g=>sid(g)===bridge.observationId);
+  if(!selected)throw new Error('저장한 관측을 현재 지형도에서 찾을 수 없습니다.');
+  setSelection(selected);
+  state.month=!selected.t;
+}else if(bridge.view){
+  const {zoom,dx,dy,focusStock}=bridge.view;
+  restore(bridge.view);
+  Object.assign(state,{zoom,dx,dy,focusStock});
+}
+const resize=new ResizeObserver(()=>{if(root.isConnected){flow();panel()}});
+resize.observe(field);
 render(false);
+if(!bridge.standalone)return ()=>{
+  resize.disconnect();cancelAnimationFrame(frame);clearTimeout(toastHandle);stop();
+  const {n,sel,month,mode,filter,tab,zoom,dx,dy,focusStock}=state;
+  return {n,id:sel?.id,month,mode,filter,tab,zoom,dx,dy,focusStock};
+};

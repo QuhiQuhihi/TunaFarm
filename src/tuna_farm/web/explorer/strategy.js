@@ -84,7 +84,8 @@ function strategyPage(ctx,r){
         ${study?'<button type="button" class="outline" data-strategy-print>인쇄</button>':""}
       </div>
     </div>
-    ${b?.headline?`<p class="strategy-lead">${h(b.headline)}</p>`:""}
+      ${atlasOriginLink(r.basket?.atlas_origin)}
+      ${b?.headline?`<p class="strategy-lead">${h(b.headline)}</p>`:""}
     ${b?.points?.length?notes(b.points):""}
     ${study?strategyEvidence(study):`<p class="strategy-error">${h(r.study_error||"모의 성과 산출 전")}</p>`}
     ${b?.risk?notes([{label:"위험",text:b.risk}]):""}

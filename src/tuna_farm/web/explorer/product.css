@@ -5,6 +5,13 @@
 .idea-trail button{color:var(--secondary);font-size:13px}
 .idea-trail button span{transform:rotate(180deg)}
 .idea-trail button:hover,.resume-title:hover strong{color:var(--mint)}
+.atlas-origin,.atlas-origin span{display:flex;align-items:center;gap:7px}
+.atlas-origin{flex-wrap:wrap;gap:6px 14px;margin:12px 0 18px;padding:10px 14px;font-size:13px;
+  background:var(--mint-bg);color:var(--secondary);border-radius:8px}
+.atlas-origin span:first-child,.atlas-origin .link{color:var(--mint);font-weight:600}
+.atlas-origin strong{color:var(--fg)}
+.atlas-origin .link{margin-left:auto;font-size:13px}
+@media print{.atlas-origin button{display:none}}
 .idea-hub{display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
 .idea-resume[hidden]{display:none}
 .idea-resume{background:linear-gradient(105deg,color-mix(in srgb,var(--mint) 8%,var(--panel)),var(--panel) 70%);

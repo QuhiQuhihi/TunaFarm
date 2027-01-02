@@ -13,6 +13,7 @@ from .analysis import identity
 from .workflow_workspace import _PREFIX, DEVELOP
 
 _REQUESTS = {
+    "market_atlas": {"op"},
     "theme_context": {"op", "idea_id", "version", "seeds"},
     "neighbors": {"op", "as_of", "snapshot", "window", "seeds", "symbols", "query", "seed_pct"},
     "stocks": {"op", "as_of", "snapshot", "window", "query"},
@@ -112,6 +113,9 @@ class ExplorerWorkspace:
         op = request.get("op") if isinstance(request, dict) else None
         if not isinstance(op, str) or op not in _REQUESTS or request.keys() - _REQUESTS[op]:
             raise ValueError(_INVALID)
+        if op == "market_atlas":
+            from .explorer_atlas import load_atlas
+            return {"atlas": load_atlas()}
         if op in ("stocks", "save_basket", "theme_context", "neighbors"):
             from . import timing_discovery
             if op == "theme_context":

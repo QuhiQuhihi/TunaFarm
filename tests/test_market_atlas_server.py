@@ -18,14 +18,16 @@ class AtlasServerTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(serve, "ASSETS", self.root))
+        self.enterContext(patch.object(serve, "UI", self.root))
         self.enterContext(patch.object(serve, "DATA", self.root))
         (self.root / "atlas.html").write_text(
-            '<style>/*ATLAS_CSS*/</style><main data-input="__ATLAS_DATA__">관측</main>'
+            '<style>/*ATLAS_CSS*/</style><main data-input="__ATLAS_DATA__"><!--ATLAS_VIEW--></main>'
             "<script>/*ATLAS_JS*/</script>",
             encoding="utf-8",
         )
         (self.root / "atlas.css").write_text("main{display:grid}", encoding="utf-8")
-        for file in ("atlas.js", "terrain.js", "detail.js", "controls.js"):
+        (self.root / "view.html").write_text("관측", encoding="utf-8")
+        for file in ("preview.js", "atlas.js", "terrain.js", "detail.js", "controls.js"):
             (self.root / file).write_text(f"// {file}", encoding="utf-8")
         for part in ("atlas", "core"):
             payload = gzip.compress(f'["{part}"]'.encode())
@@ -36,9 +38,10 @@ class AtlasServerTest(unittest.TestCase):
             fragment = serve.render(compact)
             self.assertNotIn("<html", fragment)
             self.assertIn("<style>main{display:grid}</style>", fragment)
+            self.assertIn("관측</main>", fragment)
             order = [
                 fragment.index(file)
-                for file in ("atlas.js", "terrain.js", "detail.js", "controls.js")
+                for file in ("preview.js", "atlas.js", "terrain.js", "detail.js", "controls.js")
             ]
             self.assertEqual(order, sorted(order))
             encoded = fragment.split('data-input="')[1].split('"')[0]

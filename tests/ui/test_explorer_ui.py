@@ -578,9 +578,9 @@ class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
         await expect(page.locator("#globalNav [aria-current]")).to_have_text("신상품 개발")
         await expect(page.locator("#rail [aria-current]")).to_have_text("아이디어 발굴")
         await expect(page.locator("#tabs button")).to_have_text(
-            ["아이디어 발굴", "종목 발굴 · SVD", "전략 연구", "출시 타이밍"])
+            ["아이디어 발굴", "시장 지형도", "종목 발굴 · SVD", "전략 연구", "출시 타이밍"])
         steps = page.locator("#rail [data-step]")
-        labels = ["아이디어 발굴", "종목 발굴", "전략 연구", "출시 판단", "종합 전망", "타이밍 분석", "ETF 리서치", "연구 기록"]
+        labels = ["아이디어 발굴", "시장 지형도", "종목 발굴", "전략 연구", "출시 판단", "종합 전망", "타이밍 분석", "ETF 리서치", "연구 기록"]
         await expect(steps).to_have_text(labels)
         await expect(page.locator("#tabs")).to_be_hidden()
         await page.locator("#rail [data-step=analysis]").click()
@@ -863,7 +863,7 @@ class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
         await page.set_viewport_size({"width": 390, "height": 844})
         self.timing_fixture()
         screens = {
-            "develop": ["inbox", "discovery", "strategy", "timing"],
+            "develop": ["inbox", "atlas", "discovery", "strategy", "timing"],
             "library": ["etf", "compare", "knowledge", "filings", "venture"],
         }
         tested=set()
@@ -885,6 +885,9 @@ class WorkspaceTest(unittest.IsolatedAsyncioTestCase):
                 if tab=="etf":
                     await expect(page.locator("#fundTabs [aria-current]")).to_have_text("ETF 개요")
                     self.assertTrue(await page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+                    continue
+                if tab=="atlas":
+                    await expect(page.locator("#workResult")).to_have_attribute("aria-label", "시장 지형도")
                     continue
                 if tab=="discovery":
                     await expect(page.locator("#seedForm")).to_be_visible()
